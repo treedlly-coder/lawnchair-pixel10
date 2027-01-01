@@ -121,7 +121,7 @@
     <string name="sort_active_items_action">对已启用的项目排序</string>
 
     <!-- A11y description -->
-    <string name="accessibility_service_description">当您使用手势执行某些操作（如锁定手机）时，PixelChair 需要无障碍权限。\n\nPixelChair 不会监视您的操作，尽管所有无障碍服务都要求此项权限。PixelChair 会丢弃系统发送的任何事件。\n\n要锁定手机或打开最近任务界面，PixelChair 会使用 performGlobalAction 无障碍服务。</string>
+    <string name="accessibility_service_description">PixelChair 使用无障碍服务响应你设置的桌面手势，例如锁定屏幕、查看最近任务、打开通知面板或快速设置。\n\n这项服务不监听其他应用的操作，也不读取屏幕内容。你可以随时在系统设置中关闭它。</string>
 
     <string name="iconPackPackageDefault" translatable="false">""</string>
 
@@ -485,19 +485,18 @@
 
     <string name="pick_app_for_gesture">选择应用</string>
 
-    <string name="dt2s_admin_hint_title">需要管理员权限</string>
-    <string name="dt2s_admin_hint">要使设备进入睡眠状态，请将 PixelChair 设置为设备管理员应用。点击“打开设置”，然后点击“激活此设备管理员应用”。</string>
-    <string name="dt2s_admin_warning">关闭使设备进入睡眠状态的手势功能。</string>
+    <string name="dt2s_admin_hint_title">启用设备管理员锁屏</string>
+    <string name="dt2s_admin_hint">你选择了通过设备管理员锁屏。请在系统设置中激活 PixelChair 的设备管理员权限，以便使用手势锁定屏幕。</string>
+    <string name="dt2s_admin_warning">停用后，将无法再通过设备管理员锁屏。你可以在桌面设置中选择其他熄屏方式。</string>
 
     <string name="d2ts_recents_a11y_hint_title">打开无障碍服务</string>
 
-    <string name="sleep_a11y_hint">熄屏</string>
+    <string name="sleep_a11y_hint">锁定屏幕</string>
     <string name="notifications_fallback_a11y_hint">打开通知面板</string>
     <string name="quick_settings_a11y_hint">打开快速设置面板</string>
     <string name="recents_screen_a11y_hint">打开最近任务界面</string>
 
-    <string name="generic_a11y_hint">如需%1$s，请打开设置，选择 PixelChair 并启用其无障碍服务。</string>
-    <string name="generic_a11y_disclaimer">PixelChair 使用无障碍的 `performGlobalAction` 方法来执行此操作。这是一个敏感权限，允许监控其他应用。但是，PixelChair 未配置此功能，因此不会收到任何事件。</string>
+    <string name="generic_a11y_hint">要用手势%1$s，请在系统的无障碍设置中选择 PixelChair 并开启服务。\n\n这项服务只执行你设置的手势操作，不监听其他应用的操作，也不读取屏幕内容。</string>
 
     <string name="sleep_mode_label">熄屏方式</string>
     <string name="sleep_mode_auto">自动</string>
@@ -787,4 +786,7 @@
     <string name="profile_restore_unavailable">无法安全匹配工作资料或私密空间。请在原设备解锁相应资料，并使用当前安装版本创建的备份。原布局未更改。</string>
     <string name="pixelchair_ok">确定</string>
     <string name="pixelchair_cancel">取消</string>
+    <string name="backup_recovery_pending">暂时无法还原原来的桌面，已暂停编辑。请检查存储空间后重试，或先在系统设置中选择其他桌面。</string>
+    <string name="backup_retry_recovery">重试还原</string>
+    <string name="backup_choose_home">更改默认桌面</string>
 </resources>

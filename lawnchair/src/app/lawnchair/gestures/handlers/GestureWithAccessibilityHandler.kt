@@ -2,9 +2,7 @@ package app.lawnchair.gestures.handlers
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.Button
@@ -32,7 +30,7 @@ object GestureWithAccessibilityHandler {
             ComposeBottomSheet.show(launcher) {
                 ServiceWarningDialog(
                     title = R.string.d2ts_recents_a11y_hint_title,
-                    action = stringAction,
+                    message = stringResource(R.string.generic_a11y_hint, stringResource(stringAction)),
                     settingsIntent = intent,
                 ) { close(true) }
             }
@@ -45,7 +43,7 @@ object GestureWithAccessibilityHandler {
 @Composable
 fun ServiceWarningDialog(
     title: Int,
-    action: Int,
+    message: String,
     settingsIntent: Intent,
     modifier: Modifier = Modifier,
     handleClose: () -> Unit,
@@ -54,18 +52,7 @@ fun ServiceWarningDialog(
     ModalBottomSheetContent(
         modifier = modifier.padding(top = 16.dp),
         title = { Text(text = stringResource(id = title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(
-                        R.string.generic_a11y_hint,
-                        stringResource(action),
-                    ),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(text = stringResource(R.string.generic_a11y_disclaimer))
-            }
-        },
+        text = { Text(text = message) },
         buttons = {
             OutlinedButton(
                 onClick = handleClose,

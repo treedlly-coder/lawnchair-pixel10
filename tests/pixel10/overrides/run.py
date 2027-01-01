@@ -15,13 +15,18 @@ ICONS = HERE.parents[2] / "platform_frameworks_libs_systemui/iconloaderlib/src/c
 
 STUBS = {
     "Context": """package android.content
-class Context {
+class Context : TestReceiverRegistry() {
+    companion object { const val RECEIVER_NOT_EXPORTED = 4 }
     val users = android.os.UserManager()
     fun <T> getSystemService(type: Class<T>): T? = if (type.isInstance(users)) type.cast(users) else null
 }
 data class ComponentName(val packageName: String, val className: String)
 """,
+    "Log": """package android.util
+object Log { fun w(tag: String, msg: String, ex: Exception) = 0 }
+""",
     "OS": """package android.os
+class Handler
 interface Parcelable
 data class UserHandle(val id: Int) {
     companion object { fun getUserHandleForUid(uid: Int) = UserHandle(uid / 100000) }
@@ -98,7 +103,7 @@ interface LauncherAppComponent {
 """,
     "Util": """package com.android.launcher3.util
 data class ComponentKey(val componentName: android.content.ComponentName, val user: android.os.UserHandle)
-interface SafeCloseable { fun close() }
+fun interface SafeCloseable { fun close() }
 class DaggerSingletonObject<T>(get: (com.android.launcher3.dagger.LauncherAppComponent) -> T)
 """,
     "Launcher": """package com.android.launcher3
@@ -229,6 +234,7 @@ def main():
                  "ui/preferences/destinations/SelectIconPreference.kt", "override/CustomizeDialog.kt"):
         assert ".onAppIconChanged(" not in (APP / path).read_text(), path
     sources = [
+        APP / "icons/IconBroadcasts.kt",
         APP / "icons/CustomIconRefresh.kt",
         APP / "util/AvailableProfiles.kt",
         ICONS / "cache/CachingLogic.kt",
@@ -249,7 +255,7 @@ def main():
         jar = dest / "tests.jar"
         subprocess.run([
             *compiler, "-no-stdlib", "-no-reflect", "-cp", cp, "-d", jar,
-            *sources, *sorted(dest.glob("*.kt")), HERE / "Database.kt", HERE / "OverridesTest.kt",
+            *sources, *sorted(dest.glob("*.kt")), *sorted(HERE.glob("*.kt")),
         ], check=True)
         subprocess.run(["java", "-ea", "-cp", str(jar) + os.pathsep + cp, "OverridesTestKt"],
                        check=True, timeout=30)

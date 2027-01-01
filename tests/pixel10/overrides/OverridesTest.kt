@@ -35,6 +35,7 @@ private fun icon(name: String) = IconPickerItem("pack", name, name, IconType.Nor
 
 @OptIn(ExperimentalCoroutinesApi::class)
 fun main() {
+    checkIconBroadcasts()
     Dispatchers.setMain(StandardTestDispatcher())
     try {
         runTest {

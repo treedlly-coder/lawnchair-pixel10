@@ -18,6 +18,7 @@ package app.lawnchair
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -27,6 +28,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.View
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.Button
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.profileinstaller.ProfileInstaller
 import app.lawnchair.backup.LawnchairBackup
+import app.lawnchair.backup.LawnchairBackup.StartupAction
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.destinations.openAppInfo
 import app.lawnchair.util.DecorReattachGuard
@@ -64,19 +68,66 @@ class LawnchairApp : LauncherApplication() {
     internal var accessibilityService: LawnchairAccessibilityService? = null
     val isVibrateOnIconAnimation: Boolean by unsafeLazy { getSystemUiBoolean("config_vibrateOnIconAnimation", false) }
 
+    @Volatile
+    var restoreBlocked = false
+        private set
+
     override fun onCreate() {
         // A restored backup is moved into place before super.onCreate() starts loading the
         // launcher's settings and databases (see LawnchairBackup.restore).
         val isMainProcess = isMainProcess()
-        if (isMainProcess) LawnchairBackup.applyPendingRestore(this)
+        if (isMainProcess) {
+            restoreBlocked = true
+            LawnchairBackup.applyPendingRestore(this)
+        }
         super.onCreate()
         instance = this
         QuickStepContract.sRecentsDisabled = !recentsEnabled
         registerActivityLifecycleCallbacks(activityHandler)
         // Framework crash workaround on Android 15 and below, see DecorReattachGuard.
         DecorReattachGuard.install(this)
-        scheduleBaselineProfileInstall()
-        if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
+        if (isMainProcess) {
+            val action = LawnchairBackup.finishPendingRestore(this)
+            restoreBlocked = action != StartupAction.CONTINUE
+            if (action == StartupAction.RESTART_FOR_ROLLBACK) restartForRecovery()
+        }
+        if (!restoreBlocked) scheduleBaselineProfileInstall()
+    }
+
+    private fun restartForRecovery() {
+        // Before any activity can accept edits, restart into applyPendingRestore. If the
+        // system refuses to launch HOME, keep the recovery screen until the user retries.
+        try {
+            restartLauncher(this)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not restart to recover the original layout", e)
+        }
+    }
+
+    private fun showRecoveryOptions(activity: Activity): AlertDialog {
+        // The saved originals are intact but cannot be put back yet. Do not let a user
+        // customize the temporary layout that the next successful rollback will replace.
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+        activity.window.decorView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle(R.string.backup_restore_error)
+            .setMessage(R.string.backup_recovery_pending)
+            .setCancelable(false)
+            .setPositiveButton(R.string.backup_retry_recovery, null)
+            .setNegativeButton(R.string.backup_choose_home, null)
+            .show()
+        // Do not dismiss on launch failure or when returning from system settings.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { restartForRecovery() }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+            try {
+                activity.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot open default home settings", e)
+                runCatching { activity.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                    .onFailure { activity.finishAndRemoveTask() }
+            }
+        }
+        return dialog
     }
 
     private fun isMainProcess(): Boolean = Application.getProcessName() == packageName
@@ -173,6 +224,7 @@ class LawnchairApp : LauncherApplication() {
 
     private val activityHandler = object : ActivityLifecycleCallbacks {
         private val activities = HashSet<Activity>()
+        private val recoveryDialogs = mutableMapOf<Activity, AlertDialog>()
         var foregroundActivity: Activity? = null
             private set
 
@@ -193,12 +245,19 @@ class LawnchairApp : LauncherApplication() {
 
         override fun onActivityDestroyed(activity: Activity) {
             if (activity == foregroundActivity) foregroundActivity = null
+            recoveryDialogs.remove(activity)?.dismiss()
             activities.remove(activity)
         }
 
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 
         override fun onActivityStopped(activity: Activity) {}
+
+        override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (restoreBlocked && !activity.isFinishing) {
+                recoveryDialogs[activity] = showRecoveryOptions(activity)
+            }
+        }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
             activities.add(activity)

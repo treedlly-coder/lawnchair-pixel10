@@ -24,6 +24,7 @@ import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
+import com.android.launcher3.model.DatabaseHelper
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.provider.RestoreDbTask
@@ -49,6 +50,8 @@ class LawnchairBackup(
     private val context: Context,
     private val uri: Uri,
 ) {
+    enum class StartupAction { CONTINUE, RESTART_FOR_ROLLBACK, WAIT_FOR_RETRY }
+
     lateinit var info: BackupInfo
     var screenshot: Bitmap? = null
     var wallpaper: Bitmap? = null
@@ -340,7 +343,8 @@ class LawnchairBackup(
             // A committed swap's cleanup cut short after its marker went (or a swap that stopped
             // before recording anything) leaves an empty directory: nothing to roll back, and the
             // finish record, if any, belongs to the installed restore.
-            if (swapDir.list().isNullOrEmpty()) return swapDir.delete()
+            val entries = swapDir.listFiles() ?: return false
+            if (entries.isEmpty()) return swapDir.delete()
             if (File(swapDir, SWAP_COMMITTED_FILE_NAME).exists()) {
                 // The restore this swap installed is done: retire it if it's still staged (the
                 // process ended before its staging was deleted), even if the old files can't be
@@ -369,6 +373,13 @@ class LawnchairBackup(
             if (!clearFinishRecords(context)) {
                 Log.e(TAG, "Couldn't clear the rolled-back restore's records; trying again on the next start")
                 return false
+            }
+            // Resolve every source before changing any live file. An unreadable or
+            // unknown directory must never be mistaken for an empty set of originals.
+            val originalDirs = (destinations.mapNotNull { it.parentFile } + databasesDir(context)).associateBy { it.name }
+            val sources = entries.filter { it.isDirectory }.map { dir ->
+                val target = originalDirs[dir.name] ?: return false
+                target to (dir.listFiles() ?: return false)
             }
             val moved = File(swapDir, SWAP_MOVED_FILE_NAME)
             if (moved.exists()) {
@@ -399,13 +410,11 @@ class LawnchairBackup(
             val isRetry = retry.exists()
             // When the swap began; anything SQLite wrote after that isn't the original's.
             val swapStarted = File(swapDir, SWAP_REPLACED_FILE_NAME).takeIf { it.exists() }?.lastModified() ?: swapDir.lastModified()
-            val originalDirs = (destinations.mapNotNull { it.parentFile } + databasesDir(context)).associateBy { it.name }
             val placed = mutableListOf<File>()
             var allBack = true
-            swapDir.listFiles { file -> file.isDirectory }.orEmpty().forEach { movedDir ->
-                val originalDir = originalDirs[movedDir.name] ?: return@forEach
-                val movedNames = movedDir.list().orEmpty().toSet()
-                movedDir.listFiles().orEmpty().forEach { aside ->
+            sources.forEach { (originalDir, savedFiles) ->
+                val movedNames = savedFiles.map { it.name }.toSet()
+                savedFiles.forEach { aside ->
                     val target = File(originalDir, aside.name)
                     if (isRetry) {
                         // A start that ran while this waited may have made new SQLite files for this
@@ -491,29 +500,44 @@ class LawnchairBackup(
          * Never roll back in this process: preferences are cached and SQLite handles may be open.
          * Until the commit marker exists the next startup can recover all of the original files.
          */
-        fun finishPendingRestore(context: Context) {
+        fun finishPendingRestore(context: Context): StartupAction {
             val pending = pendingFinishFile(context)
             val started = File(pending.path + STARTED_SUFFIX)
             val swapDir = swapDir(context)
             val prepared = preparedSwap == swapDir
             preparedSwap = null
-            // Old releases committed before finishing. Honor their pending record, but never
-            // operate on a partial rollback or delete a live database on failure.
-            if (!prepared && !swapDir.list().isNullOrEmpty() && !File(swapDir, SWAP_COMMITTED_FILE_NAME).exists()) return
-            if (started.exists()) {
-                if (runCatching { started.readText().trim() }.getOrNull() != FINISH_DONE) {
-                    Log.e(TAG, "The last attempt to finish the restore didn't complete")
-                    showRestoreFailed(context)
-                }
-                clearFinishRecords(context)
-                return
+            // Only a newly prepared restore can request an automatic restart. Its staging
+            // request has already been consumed. If the next startup cannot return the old
+            // files, block edits until the user retries, never restart in a loop.
+            if (!prepared && swapDir.exists() && swapDir.list()?.isEmpty() != true &&
+                !File(swapDir, SWAP_COMMITTED_FILE_NAME).exists() &&
+                !File(swapDir, SWAP_RETURNED_FILE_NAME).exists()
+            ) {
+                return StartupAction.WAIT_FOR_RETRY
             }
-            if (!pending.exists() || !pending.renameTo(started)) return
+            // Old versions committed before verification and may have left a finish record
+            // without any recoverable originals. Never restart or delete a live DB for those.
+            if (!prepared) {
+                if (started.exists()) {
+                    if (runCatching { started.readText().trim() }.getOrNull() != FINISH_DONE) {
+                        Log.e(TAG, "The last attempt to finish the restore didn't complete")
+                        showRestoreFailed(context)
+                    }
+                    clearFinishRecords(context)
+                    return StartupAction.CONTINUE
+                }
+                if (!pending.exists()) return StartupAction.CONTINUE
+            }
             try {
+                if (started.exists() || !pending.renameTo(started)) {
+                    throw IOException("Cannot start restore verification")
+                }
                 val info = started.inputStream().use { BackupInfo.parseFrom(it) }
                 DeviceGridState(info.gridState).writeToPrefs(context, true)
-                check(RestoreDbTask.performLocalRestore(context, ModelDbController(context))) {
-                    "The restored launcher database failed verification"
+                ModelDbController.LocalRestore(context).use { controller ->
+                    check(RestoreDbTask.performLocalRestore(context, controller)) {
+                        "The restored launcher database failed verification"
+                    }
                 }
                 // LauncherDbMigration may fail to rename restored.db and open a fresh DB.
                 if (prepared && context.getDatabasePath(RESTORED_DB_FILE_NAME).exists()) {
@@ -525,15 +549,16 @@ class LawnchairBackup(
                     throw IOException("Cannot commit verified restore")
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "Failed to finish restore; keeping original files for next startup", t)
+                Log.e(TAG, "Failed to finish restore", t)
                 showRestoreFailed(context)
-                return
+                return if (prepared) StartupAction.RESTART_FOR_ROLLBACK else StartupAction.CONTINUE
             }
             if (prepared) {
                 // Failure to clean up after commit is harmless. rollBackSwap retries at startup.
                 runCatching { deleteWithMarkerLast(swapDir, SWAP_COMMITTED_FILE_NAME) }
                     .onFailure { Log.w(TAG, "Deferred cleanup of verified restore", it) }
             }
+            return StartupAction.CONTINUE
         }
 
         // Deletes the finishing records; returns whether none is left.
@@ -548,6 +573,8 @@ class LawnchairBackup(
             if (!file.isFile || file.length() == 0L) return false
             return try {
                 SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                    // A future schema may be downgraded by wiping it. Reject it before swapping files.
+                    if (db.version !in 1..DatabaseHelper.SCHEMA_VERSION) return false
                     // Verify the core columns even for a deliberately empty home screen.
                     val sql = "SELECT _id, itemType, container, screen, cellX, cellY, spanX, spanY, " +
                         "title, intent, icon, appWidgetId, appWidgetProvider, appWidgetSource, " +

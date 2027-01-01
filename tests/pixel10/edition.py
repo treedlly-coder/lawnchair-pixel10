@@ -31,6 +31,17 @@ def check_sources():
                   "pseudoLocalesEnabled = true", 'Lawnchair P10'):
         assert stale not in build
     assert "libs.libsu.core" in build
+    for key in ("accessibility_service_description", "generic_a11y_hint", "dt2s_admin_hint"):
+        assert "performGlobalAction" not in text[key] and "`" not in text[key]
+    assert text["generic_a11y_hint"].count("%1$s") == 1
+    assert "无障碍" in text["generic_a11y_hint"] and "设备管理员" not in text["generic_a11y_hint"]
+    assert "设备管理员" in text["dt2s_admin_hint"] and "无障碍" not in text["dt2s_admin_hint"]
+    assert "SystemUI-statsd" not in build
+    assert not (ROOT / "prebuilts/libs/SystemUI-statsd-16.jar").exists()
+    assert "restrictionbypass" not in (ROOT / "wmshell/build.gradle").read_text().lower()
+    shell = (ROOT / "wmshell/shared/src/com/android/wm/shell/shared/TransitionUtil.java").read_text()
+    assert "change.isAllowEnterPip()" in shell and "getAllowEnterPip(" not in shell
+    print("PASS distinct accessibility and device admin messages and API 37 shell path")
     print("PASS default Simplified Chinese, PixelChair edition and retired dependencies")
 
 
@@ -39,7 +50,7 @@ def check_apk(apk, tools, label):
         return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
     info = dump("badging")
     assert f"application-label:'{label}'" in info, label
-    assert "versionCode='600' versionName='0.6.0'" in info
+    assert "versionCode='601' versionName='0.6.1'" in info
     locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
     assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
     manifest = dump("xmltree", "--file", "AndroidManifest.xml")
@@ -50,6 +61,14 @@ def check_apk(apk, tools, label):
         assert ("com.github.topjohnwu.libsu", "service") not in libs
         assert ("com.github.topjohnwu.libsu", "core") in libs
         assert not any(k == "desugar_jdk_libs" for _, k in libs)
+        for path in z.namelist():
+            if not re.fullmatch(r"classes\d*\.dex", path):
+                continue
+            dex = z.read(path)
+            for stale in (b"Lcom/android/quickstep/logging/StatsLogCompatManager",
+                          b"Lcom/android/systemui/shared/system/SysUiStatsLog;"):
+                assert stale not in dex, (path, stale)
+    print("PASS no Quickstep statsd adapter or SysUiStatsLog in packaged DEX")
     print("PASS", label, "language configs", sorted(locales), "no RootHelper service or desugar library")
 
 

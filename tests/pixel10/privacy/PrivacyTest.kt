@@ -6,6 +6,7 @@ import app.lawnchair.LawnchairApp
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.backup.LawnchairBackup.Companion.INCLUDE_LAYOUT_AND_SETTINGS as LAYOUT
 import app.lawnchair.backup.LawnchairBackup.Companion.INCLUDE_WALLPAPER as WALLPAPER
+import app.lawnchair.backup.LawnchairBackup.StartupAction
 import app.lawnchair.backup.LocalProfileBackup
 import app.lawnchair.backup.UnavailableBackupProfile
 import app.lawnchair.blur.IWallpaperCapture
@@ -15,6 +16,7 @@ import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.ui.preferences.destinations.editableHiddenKeys
 import app.lawnchair.ui.preferences.destinations.updatedHiddenApps
 import app.lawnchair.util.App
+import com.android.launcher3.model.ModelDbController.LocalRestore
 import com.android.launcher3.provider.RestoreDbTask
 import java.io.File
 import java.util.zip.ZipEntry
@@ -70,6 +72,29 @@ private suspend fun backup(context: Context) {
         check(!ready.exists() && WallpaperManager.last == null)
     }
 
+    // A valid-looking table from an unsupported schema must not replace a live layout.
+    for (name in listOf("future.db", "zero.db")) {
+        val invalid = context.root.resolve("unsupported.zip")
+        val candidate = context.root.resolve(name)
+        ZipOutputStream(invalid.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("info.pb"))
+            zip.write(LAYOUT or WALLPAPER)
+            zip.putNextEntry(ZipEntry("wallpaper.png"))
+            zip.write(1)
+            zip.putNextEntry(ZipEntry("launcher.db"))
+            zip.write(candidate.readBytes())
+        }
+        WallpaperManager.last = null
+        check(runCatching { restore(invalid, LAYOUT or WALLPAPER) }.isFailure)
+        check(!ready.exists() && WallpaperManager.last == null)
+        restore(combined, LAYOUT)
+        check(ready.exists())
+        candidate.copyTo(pending.resolve("launcher.db"), overwrite = true)
+        LawnchairBackup.applyPendingRestore(context)
+        check(!ready.exists() && db.readBytes().contentEquals(original) && prefs.readText() == "personal")
+    }
+    println("PASS reject future/zero SQLite schema before staging and again before swap, valid empty layout accepted")
+    pending.mkdirs()
     // Simulate the previous version publishing an incomplete staged restore.
     pending.resolve("launcher.db").delete()
     ready.writeText("old")
@@ -196,9 +221,13 @@ private suspend fun swapRecovery(root: File) {
         wal.writeText("new wal")
         shm.writeText("new shm")
     }
+    fun finish(expected: StartupAction) {
+        check(LawnchairBackup.finishPendingRestore(context) == expected)
+        check(LocalRestore.opened == LocalRestore.closed && LocalRestore.closed == RestoreDbTask.localCalls)
+    }
     fun restart() {
         LawnchairBackup.applyPendingRestore(context)
-        LawnchairBackup.finishPendingRestore(context)
+        finish(StartupAction.CONTINUE)
         check(db.readText() == "old layout" && settings.readText() == "old settings")
         check(wal.readText() == "old wal" && !shm.exists() && !grid.exists())
         check(!finish.exists() && !started.exists() && !swap.exists() && !prefs.exists())
@@ -206,28 +235,68 @@ private suspend fun swapRecovery(root: File) {
     prepare()
     restart() // Process death before finish.
     prepare()
+    val unknown = swap.resolve("unknown")
+    check(unknown.mkdir())
+    unknown.resolve("unmapped").writeText("retain")
+    LawnchairBackup.applyPendingRestore(context)
+    finish(StartupAction.WAIT_FOR_RETRY)
+    check(unknown.resolve("unmapped").readText() == "retain" && grid.isFile)
+    check(swap.resolve("databases/live.db").readText() == "old layout")
+    check(unknown.deleteRecursively())
+    restart()
+    println("PASS unknown rollback directory blocks cleanup without dropping originals")
+    prepare()
     check(finish.renameTo(started))
     restart() // Process death while opening the restored database.
     prepare()
     RestoreDbTask.result = false
-    LawnchairBackup.finishPendingRestore(context)
+    finish(StartupAction.RESTART_FOR_ROLLBACK)
     check(grid.isFile && !db.exists() && swap.exists() && started.isFile)
     RestoreDbTask.result = true
+    restart() // Roll back on the automatic restart, before the first edit.
+    db.writeText("edit after recovery")
+    LawnchairBackup.applyPendingRestore(context)
+    finish(StartupAction.CONTINUE)
+    check(db.readText() == "edit after recovery")
+    db.writeText("old layout")
+
+    prepare()
+    RestoreDbTask.throwOnVerify = true
+    finish(StartupAction.RESTART_FOR_ROLLBACK)
+    RestoreDbTask.throwOnVerify = false
+    // An undeletable finish record blocks rollback. Never request a second automatic restart.
+    check(started.delete() && started.mkdir())
+    started.resolve("busy").writeText("busy")
+    repeat(2) {
+        LawnchairBackup.applyPendingRestore(context)
+        finish(StartupAction.WAIT_FOR_RETRY)
+        check(swap.resolve("databases/live.db").readText() == "old layout" && grid.isFile)
+    }
+    check(started.deleteRecursively())
+    restart() // User retries after resolving the storage problem.
+
+    prepare()
+    check(finish.delete()) // A missing finish record must not allow access to the provisional DB.
+    finish(StartupAction.RESTART_FOR_ROLLBACK)
     restart()
     prepare()
     check(grid.renameTo(context.getDatabasePath("restored.db")))
-    LawnchairBackup.finishPendingRestore(context) // A successful check on the wrong DB is not a commit.
+    finish(StartupAction.RESTART_FOR_ROLLBACK) // A successful check on the wrong DB is not a commit.
     check(swap.exists() && started.isFile)
     restart()
     prepare()
-    LawnchairBackup.finishPendingRestore(context)
+    finish(StartupAction.CONTINUE)
     check(!swap.exists() && !finish.exists() && !started.exists())
     grid.writeText("edit after commit")
     LawnchairBackup.applyPendingRestore(context)
     LawnchairBackup.finishPendingRestore(context)
     check(grid.readText() == "edit after commit" && settings.readText() == "new settings")
     check(!db.exists())
-    println("PASS restore rollback before/during finish, failed verification, committed edits and SQLite sidecars")
+    // Legacy finish records have no originals to roll back to.
+    started.writeText("interrupted")
+    finish(StartupAction.CONTINUE)
+    check(!started.exists() && grid.readText() == "edit after commit")
+    println("PASS restore rollback, one-shot restart, manual retry, close on success/false/throw, edits and SQLite sidecars")
 }
 
 private fun hidden(context: Context) {

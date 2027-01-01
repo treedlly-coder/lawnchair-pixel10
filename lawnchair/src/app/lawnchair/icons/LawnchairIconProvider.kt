@@ -1,14 +1,11 @@
 package app.lawnchair.icons
 
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.Intent.ACTION_DATE_CHANGED
 import android.content.Intent.ACTION_TIMEZONE_CHANGED
 import android.content.Intent.ACTION_TIME_CHANGED
 import android.content.Intent.ACTION_TIME_TICK
-import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.ComponentInfo
@@ -22,7 +19,6 @@ import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.preferences.PreferenceManager
-import app.lawnchair.util.MultiSafeCloseable
 import app.lawnchair.util.requireSystemService
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.dagger.ApplicationContext
@@ -128,114 +124,48 @@ class LawnchairIconProvider @Inject constructor(
     override fun registerIconChangeListener(
         callback: IconChangeListener,
         handler: Handler,
-    ): SafeCloseable {
-        return MultiSafeCloseable().apply {
-            add(super.registerIconChangeListener(callback, handler))
-            add(IconPackChangeReceiver(context, handler))
+    ): SafeCloseable = IconBroadcasts(
+        context = context,
+        handler = handler,
+        platform = { super.registerIconChangeListener(callback, handler) },
+        subscribe = { iconPackPref.subscribeChanges(it) },
+        packageChanged = ::onIconPackChanged,
+        clockListener = {
+            iconPackProvider.getIconPack(iconPackPref.get())?.let { pack ->
+                { action: String -> updateDynamicIcons(pack, action) }
+            }
+        },
+        clearArtwork = artwork::clear,
+    )
+
+    // A global pack change also replaces the clock subscription. Other packs affect
+    // only the apps with a matching user-selected override.
+    private fun onIconPackChanged(pkg: String): Boolean {
+        iconPackProvider.invalidate(pkg)
+        if (pkg == iconPackPref.get()) {
+            val state = LauncherAppState.getInstance(context)
+            val idp = state.invariantDeviceProfile
+            state.iconCache.updateIconParams(idp.fillResIconDpi, idp.iconBitmapSize)
+            state.model.forceReload()
+            return true
         }
+        val targets = overrideRepo.overridesMap.filterValues { it.packPackageName == pkg }.keys
+        refreshCustomIcons(context, targets)
+        return false
     }
 
-    private inner class IconPackChangeReceiver(
-        private val context: Context,
-        private val handler: Handler,
-    ) : BroadcastReceiver(), SafeCloseable {
-
-        @Volatile private var closed = false
-        private var calendarAndClockChangeReceiver: CalendarAndClockChangeReceiver? = null
-            set(value) {
-                field?.close()
-                field = value
-            }
-        private val subscription = iconPackPref.subscribeChanges {
-            recreateCalendarAndClockChangeReceiver()
+    private fun updateDynamicIcons(iconPack: IconPack, action: String) {
+        // Never iterate maps while a pack is still being parsed. A static
+        // pack need not query user profiles on every minute tick.
+        if (!iconPack.isLoaded) return
+        val components = when (action) {
+            ACTION_TIMEZONE_CHANGED, ACTION_TIME_CHANGED, ACTION_TIME_TICK -> iconPack.getClocks()
+            ACTION_DATE_CHANGED -> iconPack.getCalendars()
+            else -> return
         }
-
-        init {
-            val packages = IntentFilter().apply {
-                addAction(Intent.ACTION_PACKAGE_ADDED)
-                addAction(Intent.ACTION_PACKAGE_CHANGED)
-                addAction(Intent.ACTION_PACKAGE_REMOVED)
-                addDataScheme("package")
-            }
-            context.registerReceiver(this, packages, null, handler)
-            recreateCalendarAndClockChangeReceiver()
-        }
-
-        // Runs on the model handler. Drop resources when a previously loaded pack is
-        // updated or removed, then reload just its users unless it was the global pack.
-        override fun onReceive(context: Context, intent: Intent) {
-            if (closed) return
-            val pkg = intent.data?.schemeSpecificPart ?: return
-            iconPackProvider.invalidate(pkg)
-            if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
-                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-            ) return
-            if (pkg == iconPackPref.get()) {
-                recreateCalendarAndClockChangeReceiver()
-                val state = LauncherAppState.getInstance(context)
-                val idp = state.invariantDeviceProfile
-                state.iconCache.updateIconParams(idp.fillResIconDpi, idp.iconBitmapSize)
-                state.model.forceReload()
-            } else {
-                val targets = overrideRepo.overridesMap.filterValues { it.packPackageName == pkg }.keys
-                refreshCustomIcons(context, targets)
-            }
-        }
-
-        @Synchronized
-        private fun recreateCalendarAndClockChangeReceiver() {
-            if (closed) return
-            val iconPack = iconPackProvider.getIconPack(iconPackPref.get())
-            calendarAndClockChangeReceiver = if (iconPack != null) {
-                CalendarAndClockChangeReceiver(context, handler, iconPack)
-            } else {
-                null
-            }
-        }
-
-        @Synchronized
-        override fun close() {
-            if (closed) return
-            closed = true
-            calendarAndClockChangeReceiver = null
-            subscription.close()
-            context.unregisterReceiver(this)
-            artwork.clear()
-        }
-    }
-
-    private class CalendarAndClockChangeReceiver(
-        private val context: Context,
-        handler: Handler,
-        private val iconPack: IconPack,
-    ) : BroadcastReceiver(),
-        SafeCloseable {
-
-        init {
-            val filter = IntentFilter(ACTION_TIMEZONE_CHANGED)
-            filter.addAction(ACTION_TIME_TICK)
-            filter.addAction(ACTION_TIME_CHANGED)
-            filter.addAction(ACTION_DATE_CHANGED)
-            context.registerReceiver(this, filter, null, handler)
-        }
-
-        override fun onReceive(context: Context, intent: Intent) {
-            // Never iterate maps while a pack is still being parsed. A static
-            // pack need not query user profiles on every minute tick.
-            if (!iconPack.isLoaded) return
-            val components = when (intent.action) {
-                ACTION_TIMEZONE_CHANGED, ACTION_TIME_CHANGED, ACTION_TIME_TICK -> iconPack.getClocks()
-                ACTION_DATE_CHANGED -> iconPack.getCalendars()
-                else -> return
-            }
-            if (components.isEmpty()) return
-            val packages = components.mapTo(hashSetOf()) { it.packageName }
-            refreshCustomIcons(context) { packages }
-        }
-
-        override fun close() {
-            context.unregisterReceiver(this)
-        }
+        if (components.isEmpty()) return
+        val packages = components.mapTo(hashSetOf()) { it.packageName }
+        refreshCustomIcons(context) { packages }
     }
 
     companion object {

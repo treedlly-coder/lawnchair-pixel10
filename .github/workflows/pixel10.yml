@@ -1,7 +1,7 @@
 name: PixelChair Android 17
 on:
   push:
-    branches: ['pixel10/0.6.0']
+    branches: ['pixel10/0.6.1']
   workflow_dispatch:
 
 permissions:

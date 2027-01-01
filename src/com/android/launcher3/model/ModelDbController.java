@@ -110,13 +110,20 @@ public class ModelDbController {
         mLayoutParserFactory = layoutParserFactory;
     }
 
-    // Lawnchair: ModelDbController
-    public ModelDbController(Context context) {
-        mContext = context;
-        mIdp = InvariantDeviceProfile.INSTANCE.get(context);
-        mPrefs = LauncherPrefs.get(context);
-        mUserCache = UserCache.INSTANCE.get(context);
-        mLayoutParserFactory = new LayoutParserFactory(context);
+    /** Short-lived verifier with its own helper. Never closes the injected model singleton. */
+    public static final class LocalRestore extends ModelDbController implements AutoCloseable {
+        public LocalRestore(Context context) {
+            super(context, InvariantDeviceProfile.INSTANCE.get(context), LauncherPrefs.get(context),
+                    UserCache.INSTANCE.get(context), new LayoutParserFactory(context));
+        }
+
+        @Override
+        public void close() {
+            if (mOpenHelper != null) {
+                mOpenHelper.close();
+                mOpenHelper = null;
+            }
+        }
     }
 
     private synchronized void createDbIfNotExists() {
@@ -144,27 +151,48 @@ public class ModelDbController {
             }
         }
 
-        // Set the flag for empty DB
-        Runnable onEmptyDbCreateCallback = forMigration ? () -> { }
-                : () -> mPrefs.putSync(getEmptyDbCreatedKey(dbFile).to(true));
+        // A restore must never commit a replacement database created by the normal
+        // launcher's recovery path after a failed schema migration.
+        Runnable onEmptyDbCreateCallback;
+        if (this instanceof LocalRestore) {
+            onEmptyDbCreateCallback = () -> {
+                throw new IllegalStateException("Refusing empty database fallback during restore");
+            };
+        } else {
+            onEmptyDbCreateCallback = forMigration ? () -> { }
+                    : () -> mPrefs.putSync(getEmptyDbCreatedKey(dbFile).to(true));
+        }
 
         DatabaseHelper databaseHelper = new DatabaseHelper(mContext, dbFile,
                 this::getSerialNumberForUser, onEmptyDbCreateCallback);
-        // Table creation sometimes fails silently, which leads to a crash loop.
-        // This way, we will try to create a table every time after crash, so the device
-        // would eventually be able to recover.
-        if (!tableExists(databaseHelper.getReadableDatabase(), Favorites.TABLE_NAME)) {
-            Log.e(TAG, "Tables are missing after onCreate has been called. Trying to recreate");
-            // This operation is a no-op if the table already exists.
-            addTableToDb(databaseHelper.getWritableDatabase(),
-                    getSerialNumberForUser(Process.myUserHandle()),
-                    true /* optional */);
-        }
-        databaseHelper.mHotseatRestoreTableExists = tableExists(
-                databaseHelper.getReadableDatabase(), Favorites.HYBRID_HOTSEAT_BACKUP_TABLE);
+        try {
+            // Table creation sometimes fails silently, which leads to a crash loop.
+            // This way, we will try to create a table every time after crash, so the device
+            // would eventually be able to recover.
+            if (!tableExists(databaseHelper.getReadableDatabase(), Favorites.TABLE_NAME)) {
+                if (this instanceof LocalRestore) {
+                    throw new IllegalStateException("Missing restored favorites table");
+                }
+                Log.e(TAG, "Tables are missing after onCreate has been called. Trying to recreate");
+                // This operation is a no-op if the table already exists.
+                addTableToDb(databaseHelper.getWritableDatabase(),
+                        getSerialNumberForUser(Process.myUserHandle()),
+                        true /* optional */);
+            }
+            databaseHelper.mHotseatRestoreTableExists = tableExists(
+                    databaseHelper.getReadableDatabase(), Favorites.HYBRID_HOTSEAT_BACKUP_TABLE);
 
-        databaseHelper.initIds();
-        return databaseHelper;
+            databaseHelper.initIds();
+            return databaseHelper;
+        } catch (RuntimeException | Error failure) {
+            // The caller does not own the helper until this method returns.
+            try {
+                databaseHelper.close();
+            } catch (RuntimeException closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
+            throw failure;
+        }
     }
 
     /**

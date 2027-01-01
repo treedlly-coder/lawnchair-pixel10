@@ -80,6 +80,10 @@ class SQLiteDatabase(val path: String) : AutoCloseable {
         const val OPEN_READONLY = 1
         fun openDatabase(path: String, factory: Any?, flags: Int) = SQLiteDatabase(path)
     }
+    val version: Int get() = rawQuery("PRAGMA user_version", null).use {
+        check(it.moveToFirst())
+        it.getLong(0).toInt()
+    }
     fun rawQuery(sql: String, args: Any?): Rows {
         val code = "import sqlite3,sys;db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); " +
             "[print(*r,sep='|') for r in db.execute(sys.argv[2])]"
@@ -195,7 +199,7 @@ object AppDatabase {
     suspend fun checkpoint() { calls++ }
 }""",
     "com.android.launcher3": """
-object BuildConfig { const val VERSION_CODE = 600; const val APPLICATION_ID = "test"; const val DEBUG = true }
+object BuildConfig { const val VERSION_CODE = 601; const val APPLICATION_ID = "test"; const val DEBUG = true }
 object LauncherAppState { fun getIDP(context: Any) = this; val dbFile = "live.db" }
 object LauncherFiles { const val SHARED_PREFERENCES_KEY = "prefs" }
 object LauncherSettings { object Favorites { const val TABLE_NAME = "favorites" } }
@@ -207,7 +211,15 @@ object R { object string {
 } }""",
     "com.android.launcher3.model": """
 class DeviceGridState(grid: Any) { fun toProtoMessage() = this; fun writeToPrefs(context: Any, restore: Boolean) {} }
-class ModelDbController(context: Any)""",
+object DatabaseHelper { const val SCHEMA_VERSION = 32 }
+class ModelDbController {
+    class LocalRestore(context: Any) : AutoCloseable {
+        companion object { var opened = 0; var closed = 0 }
+        init { opened++ }
+        var isClosed = false
+        override fun close() { check(!isClosed); isClosed = true; closed++ }
+    }
+}""",
     "com.android.launcher3.provider": """
 object RestoreDbTask {
     const val RESTORED_DEVICE_TYPE = "restored_task_pending"
@@ -215,7 +227,13 @@ object RestoreDbTask {
     const val APPWIDGET_OLD_IDS = "appwidget_old_ids"
     var localCalls = 0
     var result = true
-    fun performLocalRestore(context: Any, controller: Any): Boolean { localCalls++; return result }
+    var throwOnVerify = false
+    fun performLocalRestore(context: Any, controller: com.android.launcher3.model.ModelDbController.LocalRestore): Boolean {
+        check(!controller.isClosed)
+        localCalls++
+        if (throwOnVerify) throw IllegalStateException("DB unavailable")
+        return result
+    }
 }""",
     "com.google.protobuf": "object Timestamp { fun newBuilder() = this; fun setSeconds(time: Long) = this }",
     "com.android.launcher3.util": """
@@ -279,8 +297,12 @@ def main():
                         APP / "util/FlagUtils.kt", APP / "util/AvailableProfiles.kt",
                         APP / "blur/LiveWallpaperCapture.kt"], check=True)
         (root / "databases").mkdir()
-        for name in ("databases/live.db", "profiles.db", "incomplete.db"):
+        helper = (ROOT / "src/com/android/launcher3/model/DatabaseHelper.java").read_text()
+        assert "public static final int SCHEMA_VERSION = 32;" in helper
+        for name in ("databases/live.db", "profiles.db", "incomplete.db", "future.db", "zero.db"):
             with sqlite3.connect(root / name) as db:
+                version = {"zero.db": 0, "future.db": 33}.get(name, 32)
+                db.execute(f"PRAGMA user_version={version}")
                 db.execute("CREATE TABLE favorites (_id, itemType, container, screen, cellX, cellY, "
                            "spanX, spanY, profileId INTEGER DEFAULT 0, title, intent, icon, "
                            "appWidgetId, appWidgetProvider, appWidgetSource, rank, options, modified)")

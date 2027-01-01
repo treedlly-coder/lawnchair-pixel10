@@ -76,19 +76,17 @@ class SleepMethodDeviceAdmin(private val context: Context) {
     fun sleep(launcher: LawnchairLauncher) {
         val devicePolicyManager: DevicePolicyManager = context.requireSystemService()
         if (!devicePolicyManager.isAdminActive(ComponentName(context, SleepDeviceAdmin::class.java))) {
+            val message = launcher.getString(R.string.dt2s_admin_hint)
             val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                 .putExtra(
                     DevicePolicyManager.EXTRA_DEVICE_ADMIN,
                     ComponentName(context, SleepDeviceAdmin::class.java),
                 )
-                .putExtra(
-                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                    launcher.getString(R.string.dt2s_admin_hint),
-                )
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, message)
             ComposeBottomSheet.show(launcher) {
                 ServiceWarningDialog(
                     title = R.string.dt2s_admin_hint_title,
-                    action = R.string.dt2s_admin_hint,
+                    message = message,
                     settingsIntent = intent,
                 ) { close(true) }
             }

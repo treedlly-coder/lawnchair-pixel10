@@ -696,9 +696,6 @@ open class StatsLogManager protected constructor(@JvmField protected val mContex
         /** Sets cardinality of log message. */
         fun withCardinality(cardinality: Int) = this
 
-        /** Sets the input type of the log message. */
-        fun withInputType(inputType: Int) = this
-
         /** Set the features of the log message. */
         fun withFeatures(feature: Int) = this
 

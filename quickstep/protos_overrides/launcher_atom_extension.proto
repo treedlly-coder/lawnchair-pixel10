@@ -41,7 +41,6 @@ message DeviceSearchResultContainer{
   // For application, it will be the column number in the apps row.
   optional int32 grid_x = 3;
 
-  // LINT.IfChange
   // Next ID = 4
   message SearchAttributes{
 
@@ -70,5 +69,4 @@ message DeviceSearchResultContainer{
       TASKBAR = 4;
     }
   }
-  // LINT.ThenChange(//quickstep/src/com/android/quickstep/logging/StatsLogCompatManager.java)
 }
