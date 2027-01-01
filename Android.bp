@@ -341,9 +341,6 @@ quickstep_compose_java_defaults {
 
 android_library {
     name: "launcher-aosp-tapl",
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
     static_libs: [
         "androidx.annotation_annotation",
         "androidx.test.runner",
@@ -435,7 +432,6 @@ android_library {
         "//frameworks/libs/systemui:contextualeducationlib",
         "//frameworks/libs/systemui:mechanics",
         "//frameworks/libs/systemui:msdl",
-        "SystemUI-statsd",
         "WindowManager-Shell-shared-AOSP",
         "launcher-testing-shared",
         "androidx.lifecycle_lifecycle-common-java8",
@@ -523,9 +519,6 @@ android_library {
     resource_dirs: [
         "quickstep/res",
     ],
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
     static_libs: [
         "Launcher3ResLib",
         "lottie",
@@ -598,15 +591,11 @@ android_library {
         ":launcher-build-config",
     ],
     resource_dirs: [],
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
     // Note the ordering here is important when it comes to resource
     // overriding. We want the most specific resource overrides defined
     // in QuickstepResLib to take precendece, so it should be the final
     // dependency. See b/208647810 for how this can go wrong.
     static_libs: [
-        "SystemUI-statsd",
         "QuickstepResLib",
     ],
     manifest: "quickstep/AndroidManifest.xml",

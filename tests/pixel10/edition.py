@@ -36,7 +36,9 @@ def check_sources():
     assert text["generic_a11y_hint"].count("%1$s") == 1
     assert "无障碍" in text["generic_a11y_hint"] and "设备管理员" not in text["generic_a11y_hint"]
     assert "设备管理员" in text["dt2s_admin_hint"] and "无障碍" not in text["dt2s_admin_hint"]
-    assert "SystemUI-statsd" not in build
+    for name in ("Android.bp", "systemUI/shared/Android.bp", "prebuilts/libs/README.md", "build.gradle"):
+        metadata = (ROOT / name).read_text().lower()
+        assert "systemui-statsd" not in metadata and "framework-statsd" not in metadata, name
     assert not (ROOT / "prebuilts/libs/SystemUI-statsd-16.jar").exists()
     assert "restrictionbypass" not in (ROOT / "wmshell/build.gradle").read_text().lower()
     shell = (ROOT / "wmshell/shared/src/com/android/wm/shell/shared/TransitionUtil.java").read_text()
