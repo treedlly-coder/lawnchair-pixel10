@@ -279,6 +279,7 @@ public class IconProvider {
     private class IconChangeReceiver extends BroadcastReceiver implements SafeCloseable {
 
         private final IconChangeListener mCallback;
+        private volatile boolean mRegistered;
 
         IconChangeReceiver(IconChangeListener callback, Handler handler) {
             mCallback = callback;
@@ -288,12 +289,18 @@ public class IconProvider {
                     filter.addAction(Intent.ACTION_TIME_CHANGED);
                     filter.addAction(ACTION_DATE_CHANGED);
                 }
-                mContext.registerReceiver(this, filter, null, handler);
+                try {
+                    mContext.registerReceiver(this, filter, null, handler, Context.RECEIVER_NOT_EXPORTED);
+                    mRegistered = true;
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Cannot register system icon listener", e);
+                }
             }
         }
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (!mRegistered || intent.getAction() == null) return;
             switch (intent.getAction()) {
                 case ACTION_TIMEZONE_CHANGED:
                     if (mClock != null) {
@@ -313,10 +320,14 @@ public class IconProvider {
         }
 
         @Override
-        public void close() {
+        public synchronized void close() {
+            if (!mRegistered) return;
+            mRegistered = false;
             try {
                 mContext.unregisterReceiver(this);
-            } catch (Exception ignored) { }
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Cannot unregister system icon listener", e);
+            }
         }
     }
 

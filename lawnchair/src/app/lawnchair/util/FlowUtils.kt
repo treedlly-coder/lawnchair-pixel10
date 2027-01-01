@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.util.Log
 import androidx.annotation.Discouraged
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.LifecycleOwner
@@ -43,8 +44,21 @@ fun broadcastReceiverFlow(context: Context, filter: IntentFilter) = callbackFlow
             trySend(intent)
         }
     }
-    context.registerReceiver(receiver, filter)
-    awaitClose { context.unregisterReceiver(receiver) }
+    // The clock and battery status views subscribe only to protected system broadcasts.
+    try {
+        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    } catch (e: RuntimeException) {
+        Log.w("SystemStatus", "Cannot register status listener", e)
+        close()
+        return@callbackFlow
+    }
+    awaitClose {
+        try {
+            context.unregisterReceiver(receiver)
+        } catch (e: RuntimeException) {
+            Log.w("SystemStatus", "Cannot unregister status listener", e)
+        }
+    }
 }
 
 fun <T> Flow<T>.dropWhileBusy(): Flow<T> = channelFlow {

@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.PatternMatcher
+import android.util.Log
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -86,14 +87,19 @@ class ThemeProvider @Inject constructor(
         packageFilter.addDataSchemeSpecificPart("android", PatternMatcher.PATTERN_LITERAL)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (isClosed) return
                 colorSchemeMap[Pair(0, Style.TONAL_SPOT)] = SystemColorScheme(context)
                 if (accentColor is ColorOption.SystemAccent) {
                     notifyColorSchemeChanged()
                 }
             }
         }
-        context.registerReceiver(receiver, packageFilter, null, Handler(Looper.getMainLooper()))
-        overlayChangedReceiver = receiver
+        try {
+            context.registerReceiver(receiver, packageFilter, null, Handler(Looper.getMainLooper()), Context.RECEIVER_NOT_EXPORTED)
+            overlayChangedReceiver = receiver
+        } catch (e: RuntimeException) {
+            Log.w("ThemeProvider", "Cannot register overlay listener", e)
+        }
     }
 
     val colorScheme get() = when (val accentColor = this.accentColor) {
@@ -139,8 +145,12 @@ class ThemeProvider @Inject constructor(
         coroutineScope.cancel()
         wallpaperManager.removeOnChangeListener(wallpaperColorsChangedListener)
         overlayChangedReceiver?.let {
-            context.unregisterReceiver(it)
             overlayChangedReceiver = null
+            try {
+                context.unregisterReceiver(it)
+            } catch (e: RuntimeException) {
+                Log.w("ThemeProvider", "Cannot unregister overlay listener", e)
+            }
         }
         listeners.clear()
     }

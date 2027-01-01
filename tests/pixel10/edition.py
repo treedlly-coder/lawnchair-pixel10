@@ -43,6 +43,14 @@ def check_sources():
     assert "restrictionbypass" not in (ROOT / "wmshell/build.gradle").read_text().lower()
     shell = (ROOT / "wmshell/shared/src/com/android/wm/shell/shared/TransitionUtil.java").read_text()
     assert "change.isAllowEnterPip()" in shell and "getAllowEnterPip(" not in shell
+    app = ROOT / "lawnchair/src/app/lawnchair"
+    lib = ROOT / "platform_frameworks_libs_systemui/iconloaderlib"
+    for receiver in (app / "util/FlowUtils.kt", app / "icons/IconBroadcasts.kt", app / "theme/ThemeProvider.kt",
+                     lib / "src/com/android/launcher3/icons/IconProvider.java",
+                     lib / "src_full_lib/com/android/launcher3/icons/SimpleIconCache.java"):
+        source = receiver.read_text()
+        assert source.count(".registerReceiver(") == source.count("Context.RECEIVER_NOT_EXPORTED") == 1, receiver
+    print("PASS explicit non-exported receivers for system icons, custom packs, time, battery, profiles and overlay")
     print("PASS distinct accessibility and device admin messages and API 37 shell path")
     print("PASS default Simplified Chinese, PixelChair edition and retired dependencies")
 
