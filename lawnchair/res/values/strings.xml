@@ -25,8 +25,6 @@
     <string name="preview_label">预览</string>
 
     <string name="action_create">创建</string>
-    <string name="action_backup">备份</string>
-    <string name="action_restore">恢复</string>
     <string name="action_delete">删除</string>
     <string name="action_reset">重置</string>
 
@@ -79,7 +77,6 @@
     <string name="layout">布局</string>
 
     <!-- Generic styling options -->
-    <string name="show_wallpaper">显示壁纸</string>
     <string name="wallpaper">壁纸</string>
     <string name="style">样式</string>
     <string name="background_opacity">背景不透明度</string>
@@ -93,7 +90,6 @@
     <string name="what_to_show">选择要显示的项目</string>
 
     <string name="wallpapers">壁纸</string>
-
 
     <string name="app_drawer_folder">应用抽屉文件夹</string>
     <string name="selected_apps">已选应用</string>
@@ -121,7 +117,6 @@
     <string name="sort_active_items_action">对已启用的项目排序</string>
 
     <!-- A11y description -->
-    <string name="accessibility_service_description">PixelChair 使用无障碍服务响应你设置的桌面手势，例如锁定屏幕、查看最近任务、打开通知面板或快速设置。\n\n这项服务不监听其他应用的操作，也不读取屏幕内容。你可以随时在系统设置中关闭它。</string>
 
     <string name="iconPackPackageDefault" translatable="false">""</string>
 
@@ -169,14 +164,8 @@
     <string name="folders_label">文件夹</string>
     <string name="folders_description">行数和列数</string>
 
-    <string name="gestures_label">手势</string>
-    <string name="gestures_description">点击和滑动</string>
-
     <string name="quickstep_label">最近任务界面</string>
     <string name="quickstep_description">清除全部按钮、圆角半径</string>
-
-    <string name="backup_and_restore_label">备份与恢复</string>
-    <string name="backup_and_restore_description">保存当前设置，恢复备份</string>
 
     <string name="about_label">关于</string>
 
@@ -191,12 +180,8 @@
     <string name="internal_label">内部</string>
     <string name="internal_description">内部版本稳定性可能低于其他实验版本</string>
 
-    <string name="font_picker_label">自定义字体</string>
-    <string name="font_picker_description">部分文字保持不变</string>
-
     <string name="smartspace_calendar_label">日历类型</string>
     <string name="smartspace_calendar_description">选择公历或农历</string>
-
 
     <string name="always_use_default_home_page_label">始终进入默认主屏幕页面</string>
     <string name="always_use_default_home_page_description">启动时、在主屏幕页面上向上滑动时，或从其他应用返回时，都会进入默认主屏幕页面</string>
@@ -205,20 +190,14 @@
     <string name="always_reload_icons_description">停用图标缓存，以便在主题或强调色变化时立即重新加载图标</string>
     <string name="always_reload_icons_warning">开启后图标会定期刷新，可能影响性能。如果您的图标包更新不频繁，建议关闭此功能。</string>
 
-
     <string name="material_expressive_label">Material 3 表现力设计</string>
     <string name="material_expressive_description">在工作区中启用 Material 3 的视觉增强效果</string>
-
-    <string name="gesturenavcontract_label">增强手势导航动画</string>
-    <string name="gesturenavcontract_description">使用 Android 的手势导航接口优化应用过渡动画</string>
-    <string name="gesturenavcontract_warning_incompatibility">您的设备未获得完全支持，这可能导致部分动画出现视觉问题。</string>
 
     <string name="vibration_feedback_level_label">振动反馈强度</string>
     <string name="vibration_feedback_no_feedback_choice">无</string>
     <string name="vibration_feedback_minimal_choice">轻微</string>
     <string name="vibration_feedback_default_choice">默认</string>
     <string name="vibration_feedback_expressive_choice">强烈</string>
-
 
     <string name="recents_lock_unlock">锁定应用</string>
     <string name="recents_lock_unlock_description">开启后，点击“清除全部”时将保留锁定的应用</string>
@@ -282,32 +261,7 @@
     <string name="icon_pack">图标包</string>
     <string name="system_icons">系统图标</string>
 
-
     <string name="advanced_icon_settings_title">高级图标设置</string>
-
-    <!-- Fonts -->
-    <string name="pref_fonts_add_fonts">添加字体</string>
-    <string name="pref_fonts_add_fonts_summary">支持 OTF 和 TTF 格式字体</string>
-
-    <string name="pref_fonts_missing_font">未找到字体</string>
-
-    <string name="font_label">字体（实验性功能）</string>
-    <string name="fontWorkspace">通用</string>
-    <string name="fontHeading">标题</string>
-    <string name="fontHeadingMedium">标题（中等字重）</string>
-    <string name="fontBody">正文</string>
-    <string name="fontBodyMedium">正文（中等字重）</string>
-
-    <string name="font_variant_italic">斜体</string>
-    <string name="font_weight_thin">极细</string>
-    <string name="font_weight_extra_light">超细</string>
-    <string name="font_weight_light">细体</string>
-    <string name="font_weight_regular">常规</string>
-    <string name="font_weight_medium">中等</string>
-    <string name="font_weight_semi_bold">半粗</string>
-    <string name="font_weight_bold">粗体</string>
-    <string name="font_weight_extra_bold">超粗</string>
-    <string name="font_weight_extra_black">极粗</string>
 
     <!--
 
@@ -390,7 +344,6 @@
     <string name="smartspace_time_24_hour_format">24 小时制</string>
 
     <!-- Available targets -->
-    <string name="smartspace_weather">天气</string>
     <string name="smartspace_battery_status">电池状态</string>
     <string name="smartspace_torch">手电筒状态</string>
     <string name="smartspace_now_playing">正在播放</string>
@@ -407,11 +360,6 @@
     <string name="onboarding_welcome">欢迎使用 PixelChair</string>
     <string name="onboarding_swipe_up">上滑打开应用抽屉</string>
 
-    <!-- Smartspacer strings -->
-    <string name="maximum_number_of_targets">最多显示的条目数</string>
-    <string name="open_smartspacer_settings">打开 Smartspacer 设置</string>
-    <string name="smartspacer_settings">Smartspacer 设置</string>
-
     <!-- Setup settings -->
     <string name="smartspace_requires_setup">点击以设置</string>
     <string name="event_provider_missing_notification_dots">要使用“<xliff:g example="My Provider" id="providerName">%1$s</xliff:g>”，请先开启通知圆点。</string>
@@ -421,10 +369,6 @@
     <string name="smartspace_widget_toggle_description">可通过 PixelChair 小组件将一目了然添加到主屏幕</string>
 
     <!-- List of available providers -->
-    <string name="smartspace_mode_label">一目了然来源</string>
-    <string name="smartspace_mode_lawnchair" translatable="false">PixelChair</string>
-    <string name="smartspace_mode_google">Google</string>
-    <string name="smartspace_mode_smartspacer" translatable="false">Smartspacer</string>
 
     <!-- Miscellaneous Smartspace strings -->
     <string name="smartspace_media_info_separator">" — "</string>
@@ -438,71 +382,6 @@
     -->
 
     <string name="acknowledgements">鸣谢</string>
-
-    <!--
-
-    Backup and restore
-
-    -->
-    <string name="create_backup">创建备份</string>
-    <string name="what_to_backup">选择备份内容</string>
-    <string name="backup_content_layout_and_settings">布局和设置</string>
-    <string name="backup_content_wallpaper">壁纸</string>
-    <string name="backup_create_success">备份已创建</string>
-    <string name="backup_create_error">创建备份失败</string>
-    <string name="restore_backup">恢复备份</string>
-    <string name="what_to_restore">选择恢复内容</string>
-    <string name="backup_restore_success">备份已恢复</string>
-    <string name="backup_restore_error">恢复备份失败</string>
-    <string name="invalid_backup_file">无效的备份文件</string>
-
-    <string name="create_backup_description">导出设置和桌面布局</string>
-    <string name="restore_backup_description">导入之前创建的备份</string>
-
-    <!--
-
-    Gesture settings
-
-    -->
-    <string name="gesture_double_tap">双击</string>
-    <string name="gesture_swipe_up">向上滑动</string>
-    <string name="gesture_swipe_down">向下滑动</string>
-    <string name="gesture_two_finger_swipe_down">双指向下滑动</string>
-    <string name="gesture_two_finger_swipe_up">双指向上滑动</string>
-    <string name="gesture_home_tap">主屏键</string>
-    <string name="gesture_back_tap">返回键</string>
-
-    <string name="gesture_handler_no_op">什么也不做</string>
-    <string name="gesture_handler_sleep">熄屏</string>
-    <string name="gesture_handler_recents">打开最近任务界面</string>
-    <string name="gesture_handler_open_notifications">打开通知面板</string>
-    <string name="gesture_handler_open_quick_settings">打开快速设置</string>
-    <string name="gesture_handler_open_app_option">打开应用</string>
-    <string name="gesture_handler_open_app_config">打开 %1$s</string>
-    <string name="gesture_handler_open_app_drawer">打开应用抽屉</string>
-    <string name="gesture_handler_open_app_search">打开应用搜索</string>
-    <string name="gesture_handler_open_assistant">打开助手</string>
-
-    <string name="pick_app_for_gesture">选择应用</string>
-
-    <string name="dt2s_admin_hint_title">启用设备管理员锁屏</string>
-    <string name="dt2s_admin_hint">你选择了通过设备管理员锁屏。请在系统设置中激活 PixelChair 的设备管理员权限，以便使用手势锁定屏幕。</string>
-    <string name="dt2s_admin_warning">停用后，将无法再通过设备管理员锁屏。你可以在桌面设置中选择其他熄屏方式。</string>
-
-    <string name="d2ts_recents_a11y_hint_title">打开无障碍服务</string>
-
-    <string name="sleep_a11y_hint">锁定屏幕</string>
-    <string name="notifications_fallback_a11y_hint">打开通知面板</string>
-    <string name="quick_settings_a11y_hint">打开快速设置面板</string>
-    <string name="recents_screen_a11y_hint">打开最近任务界面</string>
-
-    <string name="generic_a11y_hint">要用手势%1$s，请在系统的无障碍设置中选择 PixelChair 并开启服务。\n\n这项服务只执行你设置的手势操作，不监听其他应用的操作，也不读取屏幕内容。</string>
-
-    <string name="sleep_mode_label">熄屏方式</string>
-    <string name="sleep_mode_auto">自动</string>
-    <string name="sleep_mode_root">Root 权限</string>
-    <string name="sleep_mode_accessibility">无障碍服务</string>
-    <string name="sleep_mode_device_admin">设备管理员</string>
 
     <!--
 
@@ -526,20 +405,12 @@
     <string name="home_screen_rotation_label">主屏幕旋转</string>
     <string name="home_screen_rotation_description">允许在设备旋转时旋转主屏幕</string>
 
-    <string name="wallpaper_blur">壁纸模糊 (实验性)</string>
-    <string name="wallpaper_background_blur">模糊强度</string>
-    <string name="wallpaper_background_blur_factor">模糊系数阈值</string>
-
-
     <string name="auto_add_shortcuts_label">将新安装的应用添加到主屏幕</string>
 
     <string name="wallpaper_scrolling_label">壁纸滚动</string>
     <string name="wallpaper_depth_effect_label">壁纸缩放特效</string>
-    <string name="wallpaper_depth_effect_description">在桌面与应用抽屉等界面之间切换时，缩放并模糊壁纸</string>
+    <string name="wallpaper_depth_effect_description">在桌面与应用抽屉之间切换时缩放壁纸</string>
     <string name="show_sys_ui_scrim">顶部阴影</string>
-
-    <string name="infinite_scrolling_label">循环滚动</string>
-    <string name="infinite_scrolling_description">在桌面页面间无限循环滚动</string>
 
     <string name="home_screen_grid">主屏幕网格</string>
     <string name="home_screen_lock">锁定主屏幕</string>
@@ -609,7 +480,6 @@
     <string name="hotseat_bg_color_label">背景颜色</string>
     <string name="hotseat_bg_corner_radius">背景圆角半径</string>
     <string name="hotseat_bg_alpha">背景不透明度</string>
-
 
     <!-- Pause apps shortcut -->
     <string name="pause">暂停</string>
@@ -710,7 +580,6 @@
     <string name="all_apps_search_bar_hint">搜索应用</string>
     <string name="all_apps_no_search_results">未找到与“<xliff:g example="Android" id="query">%1$s</xliff:g>”匹配的应用</string>
 
-
     <string name="search_input_action_clear_results">清除搜索框</string>
 
     <!-- Search settings -->
@@ -721,7 +590,6 @@
 
     <string name="fuzzy_search_title">模糊搜索</string>
     <string name="fuzzy_search_desc">输入近似名称也能找到应用</string>
-
 
     <string name="show_hidden_apps_in_search_results">在搜索结果中显示隐藏的应用</string>
     <string name="hidden_apps_show_name_typed">仅在输入完整名称时</string>
@@ -736,57 +604,13 @@
     <string name="missing_notification_access_label">需要通知使用权</string>
     <string name="missing_notification_access_desc">要显示通知圆点，请允许 <xliff:g id="name" example="My App">%1$s</xliff:g> 读取通知。</string>
 
-    <string name="permission_desc_wallpaper_base">为了显示壁纸预览并将其包含于备份中，<xliff:g id="name" example="My App">%1$s</xliff:g> 需要 %2$s 权限。这是由于系统对访问壁纸数据的限制。</string>
-    <string name="permission_desc_ending_read_all_files">读取所有文件</string>
-    <string name="permission_desc_ending_manage_all_files">管理所有文件</string>
-
-    <string name="permission_desc_wallpaper_multiple">需要多个权限</string>
-    <string name="permission_desc_wallpaper_multiple_desc">为了显示壁纸预览并将其包含于备份中，<xliff:g id="name" example="My App">%1$s</xliff:g> 需要下列权限。这是由于系统对访问壁纸数据的限制。</string>
-
-    <string name="permission_label_manage_all_files">管理设备上所有的文件</string>
-    <string name="permission_label_read_photos_videos">读取照片和视频</string>
-
     <string name="open_permission_settings">打开设置</string>
     <string name="grant_requested_permissions">授予权限</string>
-    <string name="grant_requested_permissions_tap">点击此处授权</string>
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">已清空主屏幕</string>
 
     <string name="more_options">更多选项</string>
     <string name="back">返回</string>
-    <string name="glass_blur_label">背景模糊</string>
-    <string name="glass_blur_description">壁纸、菜单和面板</string>
-    <string name="glass_blur_enable">开启背景模糊</string>
-    <string name="glass_blur_radius">模糊半径</string>
-    <string name="glass_blur_max_opacity">最大不透明度</string>
-    <string name="glass_blur_max_opacity_description">限制背景色的不透明度，让模糊后的壁纸透出来。</string>
-    <string name="glass_panels_label">菜单和面板</string>
-    <string name="glass_surface_folders">文件夹和文件夹图标</string>
-    <string name="glass_surface_dock">底栏背景</string>
-    <string name="glass_surface_dock_description">需先打开底栏的「显示背景」</string>
-    <string name="glass_surface_search">搜索栏</string>
-    <string name="glass_surface_drawer">应用抽屉、最近任务和文件夹背景</string>
-    <string name="glass_surface_drawer_description">关闭后仍保留壁纸缩放效果。</string>
-    <string name="glass_surface_popups">弹出菜单和提示条</string>
-    <string name="glass_surface_widgets">小组件选择器</string>
-    <string name="glass_surface_wallpaper">桌面壁纸</string>
-    <string name="glass_surface_wallpaper_description">模糊图标和小组件下方的壁纸</string>
-    <string name="glass_smoother_home_label">缓存静态壁纸模糊效果</string>
-    <string name="glass_wallpaper_access_label">允许访问壁纸</string>
-    <string name="glass_live_wallpaper_unsupported">系统无法模糊当前动态壁纸。请通过 Shizuku 开启动态壁纸抓取，或改用静态壁纸。</string>
-    <string name="glass_live_wallpaper_capture_label">抓取动态壁纸</string>
-    <string name="glass_live_wallpaper_capture_description">桌面显示时通过 Shizuku 抓取动态壁纸用于模糊处理。降低抓取帧率可减少耗电。</string>
-    <string name="glass_live_wallpaper_fps_label">动态壁纸抓取帧率</string>
-    <string name="glass_live_wallpaper_fps_display">跟随屏幕刷新率</string>
-    <string name="glass_live_wallpaper_fps_value">%1$d 帧/秒</string>
-    <string name="glass_live_wallpaper_capture_no_shizuku">请先安装并启动 Shizuku。</string>
-    <string name="glass_wallpaper_access_required_description">系统模糊不可用，需要允许读取静态壁纸以生成模糊背景。</string>
-    <string name="glass_smoother_home_description">读取静态壁纸并缓存模糊结果，减少重复计算。动态壁纸可使用系统模糊。</string>
-    <string name="glass_blur_system_note">优先使用系统模糊。系统不支持时，可通过壁纸副本生成背景。省电模式下改用纯色背景。</string>
-    <string name="profile_restore_unavailable">无法安全匹配工作资料或私密空间。请在原设备解锁相应资料，并使用当前安装版本创建的备份。原布局未更改。</string>
     <string name="pixelchair_ok">确定</string>
     <string name="pixelchair_cancel">取消</string>
-    <string name="backup_recovery_pending">暂时无法还原原来的桌面，已暂停编辑。请检查存储空间后重试，或先在系统设置中选择其他桌面。</string>
-    <string name="backup_retry_recovery">重试还原</string>
-    <string name="backup_choose_home">更改默认桌面</string>
 </resources>

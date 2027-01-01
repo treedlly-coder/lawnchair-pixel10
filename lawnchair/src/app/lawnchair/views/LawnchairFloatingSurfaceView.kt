@@ -16,7 +16,6 @@ import android.util.AttributeSet
 import android.util.Log
 import android.util.Pair
 import android.view.MotionEvent
-import android.view.SurfaceControl
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -176,21 +175,11 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
             depthController,
             targetDepth,
             onEnd = {
-                val viewRootImpl = mLauncher.dragLayer.getViewRootImpl()
-                val parent = viewRootImpl?.surfaceControl
-                val dimLayer: SurfaceControl = SurfaceControl.Builder()
-                    .setName("Blur layer")
-                    .setParent(parent)
-                    .setOpaque(false)
-                    .setEffectLayer()
-                    .build()
-
                 createDepthAnimator(
                     depthController,
                     mLauncher.depthController.stateDepth.value,
                 ) {
                     depthController.dispose()
-                    SurfaceControl.Transaction().remove(dimLayer).apply()
                 }.start()
             },
         )

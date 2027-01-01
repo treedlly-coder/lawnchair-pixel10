@@ -16,18 +16,15 @@
 
 package app.lawnchair.util
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_CANCEL_CURRENT
 import android.app.PendingIntent.FLAG_IMMUTABLE
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -35,10 +32,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.net.Uri
-import android.provider.OpenableColumns
-import android.util.Size
-import android.view.View
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
@@ -53,8 +46,6 @@ import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.Themes
 import com.android.systemui.shared.system.QuickStepContract
-import java.io.ByteArrayOutputStream
-import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 import kotlinx.serialization.json.Json
@@ -147,12 +138,6 @@ fun <T> JSONArray.toArrayList(): ArrayList<T> {
 val kotlinxJson = Json {
     ignoreUnknownKeys = true
 }
-
-@SuppressLint("DiscouragedApi")
-private val pendingIntentTagId =
-    Resources.getSystem().getIdentifier("pending_intent_tag", "id", "android")
-
-val View?.pendingIntent get() = this?.getTag(pendingIntentTagId) as? PendingIntent
 
 fun getFolderPreviewAlpha(context: Context): Int {
     val prefs2 = PreferenceManager2.getInstance(context)
@@ -248,66 +233,6 @@ fun Context.checkPackagePermission(packageName: String, permissionName: String):
     } catch (_: PackageManager.NameNotFoundException) {
     }
     return false
-}
-
-fun ContentResolver.getDisplayName(uri: Uri): String? {
-    query(uri, null, null, null, null)?.use { cursor ->
-        if (!cursor.moveToFirst()) return null
-        val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (columnIndex < 0) return null
-        return cursor.getString(columnIndex)
-    }
-    return null
-}
-
-fun Bitmap.scaleDownToDisplaySize(context: Context, keepOriginal: Boolean = false): Bitmap {
-    val originalSize = Size(width, height)
-    return scaleDownTo(originalSize.scaleDownToDisplaySize(context), keepOriginal)
-}
-
-fun Bitmap.scaleDownTo(maxSize: Int, keepOriginal: Boolean = false): Bitmap {
-    val originalSize = Size(width, height)
-    return scaleDownTo(originalSize.scaleDownTo(maxSize), keepOriginal)
-}
-
-fun Bitmap.scaleDownTo(size: Size, keepOriginal: Boolean = false): Bitmap {
-    if (size.width > width || size.height > height) return this
-
-    val newBitmap = Bitmap.createScaledBitmap(this, size.width, size.height, true)
-    if (newBitmap != this && !keepOriginal) {
-        recycle()
-    }
-    return newBitmap
-}
-
-fun Size.scaleDownToDisplaySize(context: Context): Size {
-    val metrics = context.resources.displayMetrics
-    return scaleDownTo(max(metrics.widthPixels, metrics.heightPixels))
-}
-
-fun Size.scaleDownTo(maxSize: Int): Size {
-    val width = width
-    val height = height
-
-    return when {
-        width > height && width > maxSize -> {
-            val newHeight = (height * maxSize.toFloat() / width).toInt()
-            Size(maxSize, newHeight)
-        }
-
-        height > maxSize -> {
-            val newWidth = (width * maxSize.toFloat() / height).toInt()
-            Size(newWidth, maxSize)
-        }
-
-        else -> this
-    }
-}
-
-fun bitmapToByteArray(bitmap: Bitmap): ByteArray {
-    val stream = ByteArrayOutputStream()
-    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-    return stream.toByteArray()
 }
 
 fun Context.isDefaultLauncher(): Boolean = getDefaultLauncherPackageName() == packageName

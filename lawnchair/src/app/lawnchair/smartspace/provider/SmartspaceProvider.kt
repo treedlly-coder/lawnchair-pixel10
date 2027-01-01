@@ -15,6 +15,7 @@ import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.SafeCloseable
 import javax.inject.Inject
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -25,19 +26,26 @@ class SmartspaceProvider @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : SafeCloseable {
 
+    private val scope = MainScope()
     val dataSources = listOf(
-        SmartspaceWidgetReader(context),
         BatteryStatusProvider(context),
         TorchProvider(context),
         NowPlayingProvider(context),
         OnboardingProvider(context),
     )
 
+    // Date and time come from the device even when all optional cards are switched off.
+    private val dateTarget = SmartspaceTarget(
+        id = "dateAndTime",
+        featureType = SmartspaceTarget.FeatureType.FEATURE_DATE,
+    )
+
     private val state = dataSources
         .map { it.targets }
         .reduce { acc, flow -> flow.combine(acc) { a, b -> a + b } }
+        .map { it.copy(targets = it.targets + dateTarget) }
         .shareIn(
-            MainScope(),
+            scope,
             SharingStarted.WhileSubscribed(),
             replay = 1,
         )
@@ -76,7 +84,7 @@ class SmartspaceProvider @Inject constructor(
     }
 
     override fun close() {
-        TODO("Not yet implemented")
+        scope.cancel()
     }
 
     companion object {

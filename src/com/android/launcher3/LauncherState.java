@@ -53,8 +53,6 @@ import com.android.launcher3.views.ScrimColors;
 
 import java.util.Arrays;
 
-import app.lawnchair.LawnchairLauncher;
-
 /**
  * Base state for various states used for the Launcher
  */
@@ -96,7 +94,6 @@ public abstract class LauncherState implements BaseState<LauncherState> {
     // Flag indicating that this state should not be announced by Talkback when reached
     public static final int FLAG_SKIP_STATE_ANNOUNCEMENT = BaseState.getFlag(8);
 
-
     public static final float NO_OFFSET = 0;
     public static final float NO_SCALE = 1;
 
@@ -128,14 +125,6 @@ public abstract class LauncherState implements BaseState<LauncherState> {
         public int getTransitionDuration(ActivityContext context, boolean isToState) {
             // Arbitrary duration, when going to NORMAL we use the state we're coming from instead.
             return 0;
-        }
-
-        @Override
-        public void onBackPressed(Launcher launcher) {
-            if (launcher instanceof LawnchairLauncher) {
-                ((LawnchairLauncher) launcher).getGestureController().onBackPressed();
-            }
-            super.onBackPressed(launcher);
         }
     };
 
@@ -380,16 +369,6 @@ public abstract class LauncherState implements BaseState<LauncherState> {
     protected <DEVICE_PROFILE_CONTEXT extends Context & ActivityContext>
             float getDepthUnchecked(DEVICE_PROFILE_CONTEXT context) {
         return 0f;
-    }
-
-    /**
-     * Returns whether the workspace should be blurred alongside wallpaper depth.
-     *
-     * @param targetState - The target state if a transition is in progress, or current state
-     * @return {@code true} if the workspace should be blurred alongside wallpaper depth.
-     */
-    public boolean shouldBlurWorkspace(LauncherState targetState) {
-        return targetState == ALL_APPS;
     }
 
     public String getDescription(Launcher launcher) {

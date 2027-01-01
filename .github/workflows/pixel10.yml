@@ -1,7 +1,7 @@
 name: PixelChair Android 17
 on:
   push:
-    branches: ['pixel10/0.6.1']
+    branches: ['pixel10/0.7.0']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,7 @@ jobs:
       - name: Verify build inputs
         run: |
           test ! -e keystore.properties
+          bash tools/pixel10-font.sh
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/coroutines-test.jar" https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-test-jvm/1.11.0/kotlinx-coroutines-test-jvm-1.11.0.jar
           echo "d4f7ee71da708af4719dceb6d3200c8f9dc5146ea1a812cb628ed53c64196f96  $RUNNER_TEMP/coroutines-test.jar" | sha256sum -c
           echo "COROUTINES_TEST_JAR=$RUNNER_TEMP/coroutines-test.jar" >> "$GITHUB_ENV"

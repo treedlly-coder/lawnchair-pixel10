@@ -8,8 +8,6 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import app.lawnchair.blur.GlassPowerSave;
-
 /** UI-thread-only frame rate vote for one view. Android chooses the actual refresh rate. */
 public final class PixelScroll {
     private static final boolean SUPPORTED =
@@ -27,7 +25,7 @@ public final class PixelScroll {
         mView = view;
     }
 
-    /** Called on the main thread by the same power observer that pauses backdrop capture. */
+    /** The battery-saver observer updates all active views on the main thread. */
     public static void onPowerSaveChanged(boolean saving) {
         for (PixelScroll voter : sVoters) {
             if (!voter.mActive) continue;
@@ -59,7 +57,7 @@ public final class PixelScroll {
             mTracked = true;
         }
         mActive = true;
-        if (!GlassPowerSave.isOn(mView.getContext())) vote();
+        if (!PowerSaver.isOn(mView.getContext())) vote();
     }
 
     private boolean isEligible() {

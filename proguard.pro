@@ -22,12 +22,9 @@
 }
 
 # Lawnchair specific rules.
--keep,allowshrinking,allowoptimization class app.lawnchair.LawnchairProto$* { *; }
 -keep,allowshrinking,allowoptimization class app.lawnchair.LawnchairApp { *; }
 -keep,allowshrinking,allowoptimization class app.lawnchair.LawnchairLauncher { *; }
 -keep,allowshrinking,allowoptimization class app.lawnchair.compatlib.** { *; }
-# Shizuku starts it by name in its own process.
--keep class app.lawnchair.blur.WallpaperCaptureService { <init>(); }
 
 -keepclassmembers class app.lawnchair.compatlib.** implements android.app.ActivityOptions$OnAnimationStartedListener {
     public void onAnimationStarted(...);
@@ -50,8 +47,6 @@
 -keep,allowshrinking,allowoptimization class com.google.protobuf.Timestamp { *; }
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 
-# We intentionally remove it to replace Smartspacer's widget popup with our own Launcher3 popup
--dontwarn com.skydoves.balloon.*
 
 # This shouldn't concern us much
 -dontwarn androidx.window.extensions.**

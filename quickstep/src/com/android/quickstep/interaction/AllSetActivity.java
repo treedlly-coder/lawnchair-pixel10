@@ -42,7 +42,6 @@ import android.graphics.PointF;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader.TileMode;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemProperties;
@@ -79,7 +78,6 @@ import com.android.quickstep.TouchInteractionService.TISBinder;
 import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.LottieAnimationColorUtils;
 import com.android.quickstep.util.TISBindHelper;
-import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 
 import com.airbnb.lottie.LottieAnimationView;
 
@@ -264,7 +262,6 @@ public class AllSetActivity extends Activity {
         TextView title = findViewById(R.id.title);
         TextView subtitle = findViewById(R.id.subtitle);
         mHintView = findViewById(R.id.hint);
-        TextView navigationSettings = findViewById(R.id.navigation_settings);
         title.setText(TextUtils.isEmpty(suwDeviceName)
                 ? getString(R.string.allset_title_expressive_fallback)
                 : getString(R.string.allset_title_expressive, suwDeviceName));
@@ -272,18 +269,6 @@ public class AllSetActivity extends Activity {
                 ? getString(R.string.allset_device_type_tablet)
                 : getString(R.string.allset_device_type_phone);
         subtitle.setText(getString(R.string.allset_subtitle_expressive, deviceType));
-
-        title.setTypeface(
-                Typeface.create(FontFamily.GSF_HEADLINE_LARGE_EMPHASIZED.getValue(),
-                        Typeface.NORMAL));
-        subtitle.setTypeface(
-                Typeface.create(FontFamily.GSF_BODY_MEDIUM.getValue(), Typeface.NORMAL));
-        mHintView.setTypeface(
-                Typeface.create(FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED.getValue(),
-                        Typeface.NORMAL));
-        navigationSettings.setTypeface(
-                Typeface.create(FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED.getValue(),
-                        Typeface.NORMAL));
     }
 
     @Override

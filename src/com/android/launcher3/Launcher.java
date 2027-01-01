@@ -352,8 +352,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Thunk
     public ActivityAllAppsContainerView<Launcher> mAppsView;
     AllAppsTransitionController mAllAppsController;
-    // Views that should be blurred when All Apps is open or depth is otherwise applied.
-    private List<View> mDepthBlurTargets;
 
     // Scrim view for the all apps and overview state.
     @Thunk
@@ -493,7 +491,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mStartupLatencyLogger.logWorkspaceLoadStartTime();
         // The recovery dialog must draw immediately. No initial bind will arrive while blocked.
-        if (!mModel.isRestoreBlocked() && !mModel.addCallbacksAndLoad(this)) {
+        if (!mModel.addCallbacksAndLoad(this)) {
             if (!internalStateHandled) {
                 // If we are not binding synchronously, pause drawing until initial bind complete,
                 // so that the system could continue to show the device loading prompt
@@ -1360,8 +1358,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         mWorkspace.getPageIndicator().setShouldAutoHide(true);
         mWorkspace.getPageIndicator().setPaintColor(Themes.getAttrBoolean(
                 this, R.attr.isWorkspaceDarkText) ? Color.BLACK : Color.WHITE);
-
-        mDepthBlurTargets = List.of(mWorkspace, mHotseat);
     }
 
     /**
@@ -1621,7 +1617,6 @@ public class Launcher extends StatefulActivity<LauncherState>
                 }
                 AbstractFloatingView.closeAllOpenViewsExcept(this, isStarted(), excludedViews);
 
-
                 if (!isInState(NORMAL)) {
                     // Only change state, if not already the same. This prevents cancelling any
                     // animations running as part of resume
@@ -1640,12 +1635,9 @@ public class Launcher extends StatefulActivity<LauncherState>
                 // LC-Note: Always use default home page feature
                 boolean useDefaultOnReturn = mWorkspace.isDefaultHomePageEverywhereEnabled();
                 if ((shouldMoveToDefaultScreen || useDefaultOnReturn)
-                        && !mWorkspace.isHandlingTouch()) {
-                    if (mWorkspace.getNextPage() != mWorkspace.getDefaultPage()) {
-                        mWorkspace.post(mWorkspace::moveToDefaultScreen);
-                    } else if (shouldMoveToDefaultScreen) {
-                        handleHomeTap();
-                    }
+                        && !mWorkspace.isHandlingTouch()
+                        && mWorkspace.getNextPage() != mWorkspace.getDefaultPage()) {
+                    mWorkspace.post(mWorkspace::moveToDefaultScreen);
                 }
             }
 
@@ -1699,9 +1691,6 @@ public class Launcher extends StatefulActivity<LauncherState>
                         }
                     });
         }
-    }
-
-    public void handleHomeTap() {
     }
 
     protected void showAllAppsFromIntent(boolean alreadyOnHome) {
@@ -2345,7 +2334,6 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mStartupLatencyLogger = mStartupLatencyLogger.finishLogs(workspaceItemCount, isBindSync);
 
-
     }
 
     /**
@@ -2731,12 +2719,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         // No-Op
     }
 
-    /** @return list of View targets to be blurred based on changes to depth. */
-    @NonNull
-    public List<View> getDepthBlurTargets() {
-        return mDepthBlurTargets == null ? Collections.emptyList() : mDepthBlurTargets;
-    }
-
     /**
      * Animates Launcher elements during a transition to the Widgets pages.
      *
@@ -3089,7 +3071,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     public void onTopResumedActivityChanged(boolean isResumed) {
         mIsTopResumedActivity = isResumed;
     }
-
 
     // End of Getters and Setters
 }

@@ -19,7 +19,6 @@ package com.android.launcher3.widget
 import android.content.Context
 import com.android.launcher3.BuildConfigs
 import com.android.launcher3.Launcher
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -44,7 +43,6 @@ constructor(
                 return InflationResult(
                     TYPE_DELETE,
                     reason = "search widget removed because search component cannot be found",
-                    restoreErrorType = RestoreError.NO_SEARCH_WIDGET,
                 )
             }
         }
@@ -52,7 +50,6 @@ constructor(
 
         val appWidgetInfo: LauncherAppWidgetProviderInfo?
         var removalReason = ""
-        @RestoreError var logReason = RestoreError.OTHER_WIDGET_INFLATION_FAIL
         var update = false
 
         if (item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_ID_NOT_VALID)) {
@@ -61,10 +58,8 @@ constructor(
             if (appWidgetInfo == null) {
                 if (!BuildConfigs.WIDGETS_ENABLED) {
                     removalReason = "widgets are disabled on go device."
-                    logReason = RestoreError.WIDGETS_DISABLED
                 } else {
                     removalReason = "WidgetManagerHelper cannot find a provider from provider info."
-                    logReason = RestoreError.MISSING_WIDGET_PROVIDER
                 }
             } else if (item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY)) {
                 // since appWidgetInfo is not null anymore, update the provider status
@@ -78,14 +73,12 @@ constructor(
             if (appWidgetInfo == null) {
                 if (item.appWidgetId <= LauncherAppWidgetInfo.CUSTOM_WIDGET_ID) {
                     removalReason = "CustomWidgetManager cannot find provider from that widget id."
-                    logReason = RestoreError.INVALID_CUSTOM_WIDGET_ID
                 } else {
                     removalReason =
                         ("AppWidgetManager cannot find provider for that widget id." +
                             " It could be because AppWidgetService is not available, or the" +
                             " appWidgetId has not been bound to a the provider yet, or you" +
                             " don't have access to that appWidgetId.")
-                    logReason = RestoreError.INVALID_WIDGET_ID
                 }
             }
         }
@@ -107,7 +100,6 @@ constructor(
                     type = TYPE_DELETE,
                     reason =
                         "Removing restored widget: id=${item.appWidgetId} belongs to component ${item.providerName} user ${item.user}, as the provider is null and $removalReason",
-                    restoreErrorType = logReason,
                 )
             }
 
@@ -200,8 +192,6 @@ constructor(
     data class InflationResult(
         val type: Int,
         val reason: String? = null,
-        @RestoreError
-        val restoreErrorType: String = RestoreError.UNSPECIFIED_WIDGET_INFLATION_RESULT,
         val isUpdate: Boolean = false,
         val widgetInfo: LauncherAppWidgetProviderInfo? = null,
     )

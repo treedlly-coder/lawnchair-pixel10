@@ -16,12 +16,10 @@
 
 package com.android.launcher3.model;
 
-import static android.graphics.BitmapFactory.decodeByteArray;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT;
 
 import static androidx.test.InstrumentationRegistry.getContext;
 
-import static com.android.launcher3.LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE;
 import static com.android.launcher3.LauncherSettings.Favorites.APPWIDGET_ID;
 import static com.android.launcher3.LauncherSettings.Favorites.APPWIDGET_PROVIDER;
 import static com.android.launcher3.LauncherSettings.Favorites.APPWIDGET_SOURCE;
@@ -58,7 +56,6 @@ import static junit.framework.Assert.assertTrue;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.database.MatrixCursor;
-import android.graphics.Bitmap;
 import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -70,9 +67,7 @@ import androidx.test.filters.SmallTest;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherAppState;
-import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.icons.BitmapInfo;
-import com.android.launcher3.icons.LauncherIcons;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.util.Executors;
@@ -99,7 +94,6 @@ public class LoaderCursorTest {
     public final SandboxApplication mContext = new SandboxApplication();
 
     private LauncherAppState mApp;
-    private LauncherPrefs mPrefs;
 
     private MatrixCursor mCursor;
     private InvariantDeviceProfile mIDP;
@@ -114,7 +108,6 @@ public class LoaderCursorTest {
 
     @Before
     public void setup() {
-        mPrefs = LauncherPrefs.get(mContext);
         mIDP = InvariantDeviceProfile.INSTANCE.get(mContext);
         mApp = LauncherAppState.getInstance(mContext);
 
@@ -127,13 +120,12 @@ public class LoaderCursorTest {
 
         UserManagerState ums = new UserManagerState();
         mLoaderCursor = mContext.getAppComponent().getLoaderCursorFactory()
-                .createLoaderCursor(mCursor, ums, null);
+                .createLoaderCursor(mCursor, ums);
         ums.allUsers.put(0, Process.myUserHandle());
     }
 
     @After
     public void tearDown() {
-        mPrefs.putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(false));
         mCursor.close();
     }
 
@@ -255,29 +247,8 @@ public class LoaderCursorTest {
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    public void ifArchivedWithFlagAndRestore_whenloadWorkspaceTitleAndIcon_thenLoadIconFromDb() {
+    public void ifArchivedWithFlag_whenLoadWorkspaceTitleAndIcon_thenKeepOriginalIcon() {
         // Given
-        mPrefs.putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(true));
-        initCursor(ITEM_TYPE_APPLICATION, "title");
-        assertTrue(mLoaderCursor.moveToNext());
-        WorkspaceItemInfo itemInfo = new WorkspaceItemInfo();
-        itemInfo.runtimeStatusFlags |= FLAG_ARCHIVED;
-        Bitmap expectedBitmap = LauncherIcons.obtain(mContext)
-                .createIconBitmap(decodeByteArray(sTestBlob, 0, sTestBlob.length))
-                .icon;
-
-        // When
-        mLoaderCursor.loadWorkspaceTitleAndIcon(false, true, itemInfo);
-        // Then
-        assertThat(itemInfo.bitmap.icon).isNotNull();
-        assertThat(itemInfo.bitmap.icon.sameAs(expectedBitmap)).isTrue();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_RESTORE_ARCHIVED_APP_ICONS_FROM_DB)
-    public void ifArchivedWithFlagAndNotRestore_whenloadWorkspaceTitleAndIcon_thenLoadIconFromDb() {
-        // Given
-        mPrefs.putSync(IS_FIRST_LOAD_AFTER_RESTORE.to(false));
         initCursor(ITEM_TYPE_APPLICATION, "title");
         assertTrue(mLoaderCursor.moveToNext());
         WorkspaceItemInfo itemInfo = new WorkspaceItemInfo();

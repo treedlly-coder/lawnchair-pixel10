@@ -7,16 +7,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
-import app.lawnchair.backup.ui.CreateBackupScreen
-import app.lawnchair.backup.ui.restoreBackupGraph
-import app.lawnchair.preferences.BasePreferenceManager
-import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.about.About
 import app.lawnchair.ui.preferences.about.acknowledgements.Acknowledgements
@@ -24,21 +19,16 @@ import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceMo
 import app.lawnchair.ui.preferences.components.colorpreference.ColorSelection
 import app.lawnchair.ui.preferences.destinations.AppDrawerFoldersPreference
 import app.lawnchair.ui.preferences.destinations.AppDrawerPreferences
-import app.lawnchair.ui.preferences.destinations.BackupAndRestorePreference
 import app.lawnchair.ui.preferences.destinations.DockPreferences
 import app.lawnchair.ui.preferences.destinations.DummyPreference
 import app.lawnchair.ui.preferences.destinations.ExperimentalFeaturesPreferences
 import app.lawnchair.ui.preferences.destinations.FolderPreferences
-import app.lawnchair.ui.preferences.destinations.FontSelection
 import app.lawnchair.ui.preferences.destinations.GeneralPreferences
-import app.lawnchair.ui.preferences.destinations.GesturePreferences
-import app.lawnchair.ui.preferences.destinations.GlassBlurPreferences
 import app.lawnchair.ui.preferences.destinations.HiddenAppsPreferences
 import app.lawnchair.ui.preferences.destinations.HomeScreenGridPreferences
 import app.lawnchair.ui.preferences.destinations.HomeScreenPreferences
 import app.lawnchair.ui.preferences.destinations.IconPickerPreference
 import app.lawnchair.ui.preferences.destinations.LauncherPopupPreference
-import app.lawnchair.ui.preferences.destinations.PickAppForGesture
 import app.lawnchair.ui.preferences.destinations.PreferencesDashboard
 import app.lawnchair.ui.preferences.destinations.QuickstepPreferences
 import app.lawnchair.ui.preferences.destinations.SearchPreferences
@@ -104,12 +94,6 @@ fun PreferenceNavigation(
         composable<General>(
             deepLinks = getDeepLink(General),
         ) { GeneralPreferences() }
-        composable<GeneralFontSelection> { backStackEntry ->
-            val route: GeneralFontSelection = backStackEntry.toRoute()
-            val pref = preferenceManager().prefsMap[route.prefKey]
-                as? BasePreferenceManager.FontPref ?: return@composable
-            FontSelection(pref)
-        }
         composable<GeneralIconPack>(
             deepLinks = getDeepLink(GeneralIconPack),
         ) { IconPackPreferences() }
@@ -161,29 +145,15 @@ fun PreferenceNavigation(
             deepLinks = getDeepLink(Folders),
         ) { FolderPreferences() }
 
-        composable<GlassBlur>(
-            deepLinks = getDeepLink(GlassBlur),
-        ) { GlassBlurPreferences() }
-
-        composable<Gestures>(
-            deepLinks = getDeepLink(Gestures),
-        ) { GesturePreferences() }
-        composable<GesturesPickApp> { PickAppForGesture() }
-
         composable<Quickstep>(
             deepLinks = getDeepLink(Quickstep),
         ) { QuickstepPreferences() }
-        composable<BackupAndRestore>(
-            deepLinks = getDeepLink(BackupAndRestore),
-        ) { BackupAndRestorePreference() }
-
         composable<About>(
             deepLinks = getDeepLink(About),
         ) { About() }
         composable<AboutLicenses>(
             deepLinks = getDeepLink(AboutLicenses),
         ) { Acknowledgements() }
-
 
         composable<SelectIcon> { backStackEntry ->
             val args: SelectIcon = backStackEntry.toRoute()
@@ -210,10 +180,5 @@ fun PreferenceNavigation(
             )
         }
 
-        composable<CreateBackup>(
-            deepLinks = getDeepLink(CreateBackup),
-        ) { CreateBackupScreen(viewModel()) }
-
-        restoreBackupGraph()
     }
 }

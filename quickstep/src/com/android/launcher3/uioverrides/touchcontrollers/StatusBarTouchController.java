@@ -21,50 +21,29 @@ import static android.view.MotionEvent.ACTION_CANCEL;
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_MOVE;
 import static android.view.MotionEvent.ACTION_UP;
-import static android.view.WindowManager.LayoutParams.FLAG_SLIPPERY;
 
 import static com.android.launcher3.MotionEventsUtils.isTrackpadScroll;
 import static com.android.launcher3.Utilities.shouldEnableMouseInteractionChanges;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SWIPE_DOWN_WORKSPACE_NOTISHADE_OPEN;
 
-import android.annotation.SuppressLint;
 import android.graphics.PointF;
 import android.util.SparseArray;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
-import android.view.Window;
-import android.view.WindowManager;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BaseActivity;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
-import com.android.launcher3.Utilities;
-import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.TouchController;
-import com.android.launcher3.util.VibratorWrapper;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.CachedEventDispatcher;
 
-import com.android.systemui.Flags;
-import com.google.android.msdl.data.model.MSDLToken;
 import java.util.function.Supplier;
-import java.lang.reflect.InvocationTargetException;
 
-import app.lawnchair.LawnchairApp;
-import app.lawnchair.LawnchairAppKt;
-import app.lawnchair.LawnchairLauncher;
-import app.lawnchair.gestures.config.GestureHandlerConfig;
-
-/**
- * TouchController for handling touch events that get sent to the StatusBar. Once the
- * Once the event delta mDownY passes the touch slop, the events start getting forwarded.
- * All events are offset by initial Y value of the pointer.
- */
+/** Forward the full Android 17 touch stream to SystemUI after a downward swipe. */
 public class StatusBarTouchController implements TouchController {
-
-    private static final String TAG = "StatusBarController";
 
     private final BaseActivity mLauncher;
     private final SystemUiProxy mSystemUiProxy;
@@ -72,15 +51,10 @@ public class StatusBarTouchController implements TouchController {
     private int mLastAction;
     private final SparseArray<PointF> mDownEvents;
     private final Supplier<Boolean> mIsEnabledCheck;
-    // LC-Note: Android 17 (API 37) forwards the full touch stream to SystemUI instead of FLAG_SLIPPERY.
     private final CachedEventDispatcher mEventDispatcher;
 
     /* If {@code false}, this controller should not handle the input {@link MotionEvent}.*/
     private boolean mCanIntercept;
-
-    // LC-Note: For pulling down on notification panel (default gesture config)
-    private boolean mExpanded;
-    private boolean mVibrated;
 
     public StatusBarTouchController(BaseActivity l, Supplier<Boolean> isEnabledCheck) {
         mLauncher = l;
@@ -105,48 +79,8 @@ public class StatusBarTouchController implements TouchController {
     }
 
     private void dispatchTouchEvent(MotionEvent ev) {
-        if (mSystemUiProxy.isActive()) {
-            // LC-Note: If a proxy is active, pass the motion over to the proxy
-            mLastAction = ev.getActionMasked();
-            mSystemUiProxy.onStatusBarTouchEvent(ev);
-        } else if (!mExpanded) {
-            // LC-Note: If not, call the notification panel via reflection (no animations)
-            mExpanded = true;
-            expand();
-        }
-        if (!mVibrated) {
-            mVibrated = true;
-            vibrate();
-        }
-    }
-
-    @SuppressLint({"WrongConstant", "PrivateApi"})
-    private void expand() {
-        // LC-Note: For pulling down on notification panel
-        if (mLauncher instanceof LawnchairLauncher launcher) {
-            launcher.getGestureController().handle(GestureHandlerConfig.OpenNotifications.INSTANCE);
-        } else {
-            // LC-Note: Fallback using older style for expanding the notifications panel
-            try {
-                Class.forName("android.app.StatusBarManager")
-                    .getMethod("expandNotificationsPanel")
-                    .invoke(mLauncher.getSystemService("statusbar"));
-            } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException | ClassNotFoundException e) {
-                e.printStackTrace();
-            }
-        }
-    }
-
-    private void vibrate() {
-        // LC-Note: For pulling down on notification panel (default gesture config)
-        LawnchairApp app = LawnchairAppKt.getLawnchairApp(mLauncher);
-        if (app != null && !app.isVibrateOnIconAnimation()) {
-            if (Flags.msdlFeedback()) {
-                MSDLPlayerWrapper.INSTANCE.get(mLauncher).playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
-            } else {
-                VibratorWrapper.INSTANCE.get(mLauncher).vibrate(VibratorWrapper.OVERVIEW_HAPTIC);
-            }
-        }
+        mLastAction = ev.getActionMasked();
+        mSystemUiProxy.onStatusBarTouchEvent(ev);
     }
 
     @Override
@@ -155,65 +89,29 @@ public class StatusBarTouchController implements TouchController {
         int idx = ev.getActionIndex();
         int pid = ev.getPointerId(idx);
         if (action == ACTION_DOWN) {
-            mCanIntercept = canInterceptTouch(ev);
-            if (!mCanIntercept) {
-                if (Utilities.ATLEAST_CINNAMON_BUN) {
-                    clearEventDispatcher();
-                }
-                return false;
-            }
+            clearEventDispatcher();
             mDownEvents.clear();
-            mExpanded = false;
-            mVibrated = false;
-            mDownEvents.put(pid, new PointF(ev.getX(), ev.getY()));
-            if (Utilities.ATLEAST_CINNAMON_BUN) {
-                clearEventDispatcher();
-            }
-        } else if (ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
-            // Check!! should only set it only when threshold is not entered.
+            mCanIntercept = canInterceptTouch(ev);
+        }
+        if (!mCanIntercept) return false;
+        if (action == ACTION_UP || action == ACTION_CANCEL) {
+            clearEventDispatcher();
+            return false;
+        }
+        if (action == ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             mDownEvents.put(pid, new PointF(ev.getX(idx), ev.getY(idx)));
         }
-        if (!mCanIntercept) {
-            if (Utilities.ATLEAST_CINNAMON_BUN) {
-                clearEventDispatcher();
-            }
-            return false;
-        }
-        if (!Utilities.ATLEAST_R) {
-            return false;
-        }
-        if (Utilities.ATLEAST_CINNAMON_BUN) {
-            if (action == ACTION_UP || action == ACTION_CANCEL) {
-                clearEventDispatcher();
-                return false;
-            }
-            // LC-Note: Cache the full pre-intercept touch stream (including pointer transitions).
-            mEventDispatcher.dispatchEvent(ev);
-        }
+        mEventDispatcher.dispatchEvent(ev);
         if (action == ACTION_MOVE && mDownEvents.contains(pid)) {
             float dy = ev.getY(idx) - mDownEvents.get(pid).y;
             float dx = ev.getX(idx) - mDownEvents.get(pid).x;
-            // Currently input dispatcher will not do touch transfer if there are more than
-            // one touch pointer. Hence, even if slope passed, only set the slippery flag
-            // when there is single touch event. (context: InputDispatcher.cpp line 1445)
             if (dy > mTouchSlop && dy > Math.abs(dx) && ev.getPointerCount() == 1) {
-                if (Utilities.ATLEAST_CINNAMON_BUN) {
-                    // LC-Note: Android 17 (API 37) forwards the full touch stream instead of using FLAG_SLIPPERY.
-                    if (!mEventDispatcher.hasConsumer()) {
-                        mEventDispatcher.setConsumer(this::dispatchTouchEvent);
-                    }
-                    return true;
-                }
-                ev.setAction(ACTION_DOWN);
-                dispatchTouchEvent(ev);
-                setWindowSlippery(true);
+                mEventDispatcher.setConsumer(this::dispatchTouchEvent);
                 return true;
             }
             if (Math.abs(dx) > mTouchSlop) {
                 mCanIntercept = false;
-                if (Utilities.ATLEAST_CINNAMON_BUN) {
-                    clearEventDispatcher();
-                }
+                clearEventDispatcher();
             }
         }
         return false;
@@ -221,58 +119,21 @@ public class StatusBarTouchController implements TouchController {
 
     @Override
     public final boolean onControllerTouchEvent(MotionEvent ev) {
-        int action = ev.getAction();
-        if (Utilities.ATLEAST_CINNAMON_BUN) {
-            // LC-Note: Forward every event (including ACTION_MOVE) to SystemUI on Android 17.
-            mEventDispatcher.dispatchEvent(ev);
-            if (action == ACTION_UP || action == ACTION_CANCEL) {
-                mLauncher.getStatsLogManager().logger()
-                        .log(LAUNCHER_SWIPE_DOWN_WORKSPACE_NOTISHADE_OPEN);
-                clearEventDispatcher();
-            }
-            return true;
-        }
+        int action = ev.getActionMasked();
+        mEventDispatcher.dispatchEvent(ev);
         if (action == ACTION_UP || action == ACTION_CANCEL) {
-            dispatchTouchEvent(ev);
             mLauncher.getStatsLogManager().logger()
                     .log(LAUNCHER_SWIPE_DOWN_WORKSPACE_NOTISHADE_OPEN);
-            setWindowSlippery(false);
-            return true;
+            clearEventDispatcher();
         }
         return true;
     }
 
-    /**
-     * FLAG_SLIPPERY enables touches to slide out of a window into neighboring
-     * windows in mid-gesture instead of being captured for the duration of
-     * the gesture.
-     *
-     * This flag changes the behavior of touch focus for this window only.
-     * Touches can slide out of the window but they cannot necessarily slide
-     * back in (unless the other window with touch focus permits it).
-     */
-    private void setWindowSlippery(boolean enable) {
-        Window w = mLauncher.getWindow();
-        WindowManager.LayoutParams wlp = w.getAttributes();
-        if (enable) {
-            wlp.flags |= FLAG_SLIPPERY;
-        } else {
-            wlp.flags &= ~FLAG_SLIPPERY;
-        }
-        w.setAttributes(wlp);
-    }
-
     private boolean canInterceptTouch(MotionEvent ev) {
-        // Lawnchair: Icon Swipe Gestures (For vertical down gestures)
-        if (mLauncher instanceof Launcher launcher) {
-            if (launcher.getWorkspace() != null && launcher.getDragLayer() != null) {
-                float[] coord = new float[]{ev.getX(), ev.getY()};
-                launcher.getDragLayer().mapCoordInSelfToDescendant(launcher.getWorkspace(), coord);
-                if (launcher.getWorkspace()
-                        .isTouchOnIconWithSwipeGesture(coord[0], coord[1], true)) {
-                    return false;
-                }
-            }
+        if (!mSystemUiProxy.isActive()) return false;
+        if (mLauncher instanceof Launcher launcher && launcher.getWorkspace() != null
+                && launcher.getWorkspace().isTouchOnFolderCover(ev)) {
+            return false;
         }
         if (isTrackpadScroll(ev) || !mIsEnabledCheck.get()
                 || AbstractFloatingView.getTopOpenViewWithType(mLauncher,
@@ -288,7 +149,5 @@ public class StatusBarTouchController implements TouchController {
             }
         }
         return true;
-        // LC-Ignored: Always intercept downward swipes on all devices regardless if a proxy is active or not.
-        // return SystemUiProxy.INSTANCE.get(mLauncher).isActive();
     }
 }

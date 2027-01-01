@@ -80,7 +80,7 @@ class BatteryStatusProvider(context: Context) :
                 subtitle = subtitle,
             ),
             score = score,
-            featureType = SmartspaceTarget.FeatureType.FEATURE_CALENDAR,
+            featureType = SmartspaceTarget.FeatureType.FEATURE_BATTERY,
         )
     }
 

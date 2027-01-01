@@ -24,7 +24,6 @@ import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.RemoveAnimationSettingsTracker;
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.compose.core.widgetpicker.WidgetPickerComposeWrapper;
 import com.android.launcher3.folder.FolderNameSuggestionLoader;
 import com.android.launcher3.graphics.GridCustomizationsProxy;
@@ -58,14 +57,11 @@ import com.android.launcher3.widget.util.WidgetSizeHandler;
 import javax.inject.Named;
 
 import app.lawnchair.DeviceProfileOverrides;
-import app.lawnchair.HeadlessWidgetsManager;
 import app.lawnchair.LawnchairActivityCachingLogic;
 import app.lawnchair.NotificationManager;
 import app.lawnchair.data.folder.service.FolderService;
 import app.lawnchair.data.iconoverride.IconOverrideRepository;
 import app.lawnchair.data.wallpaper.service.WallpaperService;
-import app.lawnchair.font.FontCache;
-import app.lawnchair.font.FontManager;
 import app.lawnchair.icons.iconpack.IconPackProvider;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -109,7 +105,6 @@ public interface LauncherBaseAppComponent {
     RemoveAnimationSettingsTracker getRemoveAnimationSettingsTracker();
     LauncherAppState getLauncherAppState();
 
-    LauncherRestoreEventLogger getLauncherRestoreEventLogger();
     GridCustomizationsProxy getGridCustomizationsProxy();
     FolderNameSuggestionLoader getFolderNameSuggestionLoader();
     LoaderCursorFactory getLoaderCursorFactory();
@@ -122,20 +117,16 @@ public interface LauncherBaseAppComponent {
     WidgetPickerComposeWrapper getWidgetPickerComposeWrapper();
     WidgetSizeHandler getWidgetSizeHandler();
 
-
     // Lawnchair-specific
     
     LawnchairWindowManagerProxy getLWMP();
     DeviceProfileOverrides getDPO();
     ThemeProvider getThemeProvider();
     SmartspaceProvider getSmartspaceProvider();
-    HeadlessWidgetsManager getHeadlessWidgetsManager();
     NotificationManager getNotificationManager();
     ColorPreferenceModelList getColorPreferenceModelList();
     PreferenceManager2 getPreferenceManager2();
     PreferenceManager getPreferenceManager();
-    FontCache getFontCache();
-    FontManager getFontManager();
     IconPackProvider getIconPackProvider();
     WallpaperService getWallpaperService();
     IconOverrideRepository getIconOverrideRepository();

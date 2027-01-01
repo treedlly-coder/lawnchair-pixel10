@@ -20,11 +20,9 @@ import android.app.Activity
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,22 +34,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.smartspace.SmartspaceViewContainer
-import app.lawnchair.smartspace.model.LawnchairSmartspace
 import app.lawnchair.smartspace.model.SmartspaceCalendar
-import app.lawnchair.smartspace.model.SmartspaceMode
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
-import app.lawnchair.smartspace.model.Smartspacer
 import app.lawnchair.smartspace.provider.SmartspaceProvider
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
-import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
-import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -59,7 +51,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
-import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
 @Composable
 fun SmartspacePreferences(
@@ -69,9 +60,6 @@ fun SmartspacePreferences(
     val preferenceManager2 = preferenceManager2()
     val smartspaceProvider = SmartspaceProvider.INSTANCE.get(LocalContext.current)
     val smartspaceAdapter = preferenceManager2.enableSmartspace.getAdapter()
-    val smartspaceModeAdapter = preferenceManager2.smartspaceMode.getAdapter()
-    val selectedMode = smartspaceModeAdapter.state.value
-    val modeIsLawnchair = selectedMode == LawnchairSmartspace
 
     PreferenceLayout(
         label = stringResource(id = R.string.smartspace_widget),
@@ -85,33 +73,10 @@ fun SmartspacePreferences(
             MainSwitchPreference(
                 adapter = smartspaceAdapter,
                 label = stringResource(R.string.smartspace_widget_toggle_label),
-                description = stringResource(id = R.string.smartspace_widget_toggle_description).takeIf { modeIsLawnchair },
+                description = stringResource(id = R.string.smartspace_widget_toggle_description),
             ) {
-                if (modeIsLawnchair) {
-                    SmartspacePreview()
-                }
-                PreferenceGroup {
-                    SmartspaceProviderPreference(
-                        adapter = smartspaceModeAdapter,
-                    )
-                }
-
-                Crossfade(
-                    targetState = selectedMode,
-                    label = "Smartspace setting transition",
-                ) { targetState ->
-                    when (targetState) {
-                        LawnchairSmartspace -> {
-                            LawnchairSmartspaceSettings(smartspaceProvider)
-                        }
-
-                        Smartspacer -> {
-                            SmartspacerSettings()
-                        }
-
-                        else -> {}
-                    }
-                }
+                SmartspacePreview()
+                LawnchairSmartspaceSettings(smartspaceProvider)
             }
         }
     }
@@ -129,45 +94,17 @@ private fun LawnchairSmartspaceSettings(
             heading = stringResource(id = R.string.what_to_show),
             modifier = Modifier.padding(top = 8.dp),
         ) {
-            smartspaceProvider.dataSources
-                .asSequence()
-                .filter { it.isAvailable }
-                .forEach {
-                    key(it.providerName) {
-                        SwitchPreference(
-                            adapter = it.enabledPref.getAdapter(),
-                            label = stringResource(id = it.providerName),
-                        )
-                    }
+            smartspaceProvider.dataSources.forEach { source ->
+                key(source.providerName) {
+                    SwitchPreference(
+                        adapter = source.enabledPref.getAdapter(),
+                        label = stringResource(id = source.providerName),
+                    )
                 }
+            }
         }
         SmartspaceDateAndTimePreferences()
     }
-}
-
-@Composable
-fun SmartspaceProviderPreference(
-    adapter: PreferenceAdapter<SmartspaceMode>,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    val entries = remember {
-        SmartspaceMode.values().map { mode ->
-            ListPreferenceEntry(
-                value = mode,
-                label = { stringResource(id = mode.nameResourceId) },
-                enabled = mode.isAvailable(context = context),
-            )
-        }.toList()
-    }
-
-    ListPreference(
-        adapter = adapter,
-        entries = entries,
-        label = stringResource(id = R.string.smartspace_mode_label),
-        modifier = modifier,
-    )
 }
 
 @Composable
@@ -289,31 +226,4 @@ fun SmartspaceCalendarPreference(
         label = stringResource(id = R.string.smartspace_calendar),
         modifier = modifier,
     )
-}
-
-@Composable
-fun SmartspacerSettings(
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val prefs2 = preferenceManager2()
-
-    Column(modifier) {
-        PreferenceGroup(
-            heading = stringResource(id = R.string.smartspacer_settings),
-        ) {
-            SliderPreference(
-                label = stringResource(R.string.maximum_number_of_targets),
-                adapter = prefs2.smartspacerMaxCount.getAdapter(),
-                valueRange = 5..15,
-                step = 1,
-            )
-            ClickablePreference(label = stringResource(R.string.open_smartspacer_settings)) {
-                val intent = context.packageManager.getLaunchIntentForPackage(
-                    SmartspacerConstants.SMARTSPACER_PACKAGE_NAME,
-                )
-                context.startActivity(intent)
-            }
-        }
-    }
 }

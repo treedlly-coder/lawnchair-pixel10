@@ -8,19 +8,29 @@ internal class PixelIconRule(
     @DrawableRes val drawableId: Int,
     val edgeRgb: Int,
     revision: String,
+    val scalePercent: Int = 100,
+    val preferBundled: Boolean = false,
 ) {
     // Resource IDs are reassigned between builds. Only the affected artwork should expire.
-    val cacheSuffix = "|px3:$revision:$edgeRgb"
+    val cacheSuffix = "|px3:$revision:$edgeRgb" +
+        if (preferBundled) ":p$scalePercent" else ""
 }
 
+private val rail = PixelIconRule(R.drawable.p10_v3_rail, 0x01A7F7, "29fbe3a4cefc6fdf", preferBundled = true)
 private val telegram = PixelIconRule(R.drawable.p10_v3_telegram, 0x2B9ED7, "a1088fcc3b490f93")
 
-// Case-sensitive package matching only. Both official Telegram distributions share one image.
+// Case-sensitive package matching only. Regional variants share artwork.
 internal val pixelIconRules = mapOf(
-    "com.eg.android.AlipayGphone" to PixelIconRule(R.drawable.p10_v3_alipay, 0x1677FF, "49c1860de17235b7"),
+    "com.taobao.taobao" to PixelIconRule(R.drawable.p10_v3_taobao, 0xFF5300, "b4f38181bc4a03c7", preferBundled = true),
+    "com.openai.chatgpt" to PixelIconRule(R.drawable.p10_v3_chatgpt, 0xFFFFFF, "8156bf7fc803aa33", preferBundled = true),
+    "com.tencent.mobileqq" to PixelIconRule(R.drawable.p10_v3_qq, 0x18A7F0, "a9e7d574a76a897d", preferBundled = true),
+    "deepal.com.cn.app" to PixelIconRule(R.drawable.p10_v3_deepal, 0x22282F, "90336ae458433b19", preferBundled = true),
+    "com.google.earth" to PixelIconRule(R.drawable.p10_v3_earth, 0x4B83ED, "544482ff98f0120b", preferBundled = true),
+    "com.eg.android.AlipayGphone" to PixelIconRule(R.drawable.p10_v3_alipay, 0x1677FF, "49c1860de17235b7", 114, true),
     "com.kanlixiang.android" to PixelIconRule(R.drawable.p10_v3_ideal, 0x171717, "84f88b2c0b5b1d70"),
     "cn.samsclub.app" to PixelIconRule(R.drawable.p10_v3_sams, 0x002E7E, "91ac8e008b94bec4"),
-    "com.MobileTicket" to PixelIconRule(R.drawable.p10_v3_rail, 0x01A7F7, "29fbe3a4cefc6fdf"),
+    "com.MobileTicket" to rail,
+    "com.chinarailway.globalticketing" to rail,
     "com.chinamworld.bocmbci" to PixelIconRule(R.drawable.p10_v3_boc, 0xFDF9F3, "03ff3e91d2661587"),
     "com.icbc" to PixelIconRule(R.drawable.p10_v3_icbc, 0xBB0E14, "0204e27c26a9ae9a"),
     "com.spotify.music" to PixelIconRule(R.drawable.p10_v3_spotify, 0x1ED760, "28a2f5c7d04daaa9"),

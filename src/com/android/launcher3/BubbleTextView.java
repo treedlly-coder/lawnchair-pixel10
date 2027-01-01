@@ -111,7 +111,6 @@ import java.util.Locale;
 import java.util.Objects;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
-import app.lawnchair.font.FontManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.util.LawnchairUtilsKt;
 
@@ -306,7 +305,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             // widget_selection or shortcut_popup
             defaultIconSize = mDeviceProfile.iconSizePx;
         }
-        FontManager.INSTANCE.get(context).overrideFont(this, attrs);
+        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
                 defaultIconSize);

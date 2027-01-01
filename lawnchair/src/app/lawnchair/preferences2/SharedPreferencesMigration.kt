@@ -28,7 +28,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import app.lawnchair.gestures.config.GestureHandlerConfig
 import com.android.launcher3.LauncherFiles
 
 class SharedPreferencesMigration(private val context: Context) {
@@ -39,8 +38,8 @@ class SharedPreferencesMigration(private val context: Context) {
         "pref_themedHotseatQsb" to "themed_hotseat_qsb",
         "pref_accentColor2" to "accent_color", "hidden-app-set" to "hidden_apps",
         "pref_showStatusBar" to "show_status_bar", "pref_showSysUiScrim" to "show_top_shadow",
-        "pref_hideAppSearchBar" to "hide_app_drawer_search_bar", "pref_enableFontSelection" to "enable_font_selection",
-        "pref_doubleTap2Sleep" to "dt2s", "pref_searchAutoShowKeyboard" to "auto_show_keyboard_in_drawer",
+        "pref_hideAppSearchBar" to "hide_app_drawer_search_bar",
+        "pref_searchAutoShowKeyboard" to "auto_show_keyboard_in_drawer",
         "pref_iconSizeFactor" to "home_icon_size_factor", "pref_folderPreviewBgOpacity" to "folder_preview_background_opacity",
         "pref_showHomeLabels" to "show_icon_labels_on_home_screen", "pref_allAppsIconSizeFactor" to "drawer_icon_size_factor",
         "pref_allAppsIconLabels" to "show_icon_labels_in_drawer", "pref_textSizeFactor" to "home_icon_label_size_factor",
@@ -98,19 +97,12 @@ class SharedPreferencesMigration(private val context: Context) {
 internal object DrawerLayoutMigration : DataMigration<Preferences> {
     private val drawerless = booleanPreferencesKey("enable_lawn_deck")
     private val showLayout = booleanPreferencesKey("show_deck_layout")
-    private val swipeUp = stringPreferencesKey("swipe_up_gesture_handler")
 
     override suspend fun shouldMigrate(currentData: Preferences) =
         drawerless in currentData || showLayout in currentData
 
     override suspend fun migrate(currentData: Preferences): Preferences =
         currentData.toMutablePreferences().apply {
-            // The old layout forced NoOp. Restore the drawer default only in that case.
-            if (currentData[drawerless] == true &&
-                currentData[swipeUp] == GestureHandlerConfig.toString(GestureHandlerConfig.NoOp)
-            ) {
-                remove(swipeUp)
-            }
             remove(drawerless)
             remove(showLayout)
         }

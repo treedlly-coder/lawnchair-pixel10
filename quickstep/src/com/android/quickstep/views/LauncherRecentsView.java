@@ -199,7 +199,7 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
             setTaskBorderEnabled(true);
         }
         if (isOverlayEnabled) {
-            mBlurUtils.setDrawLiveTileBelowRecents(true);
+            setDrawLiveTileBelowRecents(true);
         }
     }
 

@@ -37,8 +37,6 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
 import app.lawnchair.ui.preferences.components.DummyLauncherLayout
-import app.lawnchair.ui.preferences.components.WallpaperPreview
-import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.clipToBottomPercentage
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
@@ -226,24 +224,18 @@ fun ColumnScope.DockPreferencesPreview(modifier: Modifier = Modifier) {
         DividerColumn(
             modifier = modifier.padding(horizontal = 16.dp),
         ) {
-            WithWallpaper { wallpaper ->
-                DummyLauncherBox(
-                    modifier = Modifier
-                        .weight(1f)
-                        .align(Alignment.CenterHorizontally)
-                        .clip(MaterialTheme.shapes.large)
-                        .clipToBottomPercentage(.3f),
-                ) {
-                    WallpaperPreview(
-                        wallpaper = wallpaper,
+            DummyLauncherBox(
+                modifier = Modifier
+                    .weight(1f)
+                    .align(Alignment.CenterHorizontally)
+                    .clip(MaterialTheme.shapes.large)
+                    .clipToBottomPercentage(.3f),
+            ) {
+                key(adapters.map { it.state.value }.toTypedArray()) {
+                    DummyLauncherLayout(
+                        idp = createPreviewIdp { copy(numHotseatColumns = prefs.hotseatColumns.get()) },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    key(adapters.map { it.state.value }.toTypedArray()) {
-                        DummyLauncherLayout(
-                            idp = createPreviewIdp { copy(numHotseatColumns = prefs.hotseatColumns.get()) },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
                 }
             }
         }

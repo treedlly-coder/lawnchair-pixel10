@@ -89,8 +89,6 @@ public class InstallSessionTracker extends PackageInstaller.SessionCallback impl
             callback.onInstallSessionCreated(PackageInstallInfo.fromInstallingState(sessionInfo));
         }
 
-        helper.tryQueuePromiseAppIcon(sessionInfo);
-
         if (Utilities.ATLEAST_V && Flags.enableSupportForArchiving() && sessionInfo != null
                 && sessionInfo.isUnarchival()) {
             // For archived apps, icon could already be present on the workspace. To make sure
@@ -123,10 +121,8 @@ public class InstallSessionTracker extends PackageInstaller.SessionCallback impl
                     packageName, key.mUser);
             callback.onPackageStateChanged(info);
 
-            if (!success && helper.promiseIconAddedForId(sessionId)) {
+            if (!success) {
                 callback.onSessionFailure(packageName, key.mUser);
-                // If it is successful, the id is removed in the the package added flow.
-                helper.removePromiseIconId(sessionId);
             }
         }
     }
@@ -161,7 +157,6 @@ public class InstallSessionTracker extends PackageInstaller.SessionCallback impl
                     + ", sessionId=" + sessionInfo.getSessionId()
                     + ", appIcon=" + sessionInfo.getAppIcon()
                     + ", appLabel=" + sessionInfo.getAppLabel());
-            helper.tryQueuePromiseAppIcon(sessionInfo);
         }
     }
 

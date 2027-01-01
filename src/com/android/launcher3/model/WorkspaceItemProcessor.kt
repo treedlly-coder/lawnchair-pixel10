@@ -31,7 +31,6 @@ import android.util.SparseArray
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer
 import com.android.launcher3.Utilities
@@ -107,7 +106,6 @@ class WorkspaceItemProcessor(
                 // User has been deleted, remove the item.
                 c.markDeleted(
                     "User has been deleted for item id=${c.id}",
-                    RestoreError.PROFILE_DELETED,
                 )
                 return
             }
@@ -132,7 +130,6 @@ class WorkspaceItemProcessor(
                 ?: run {
                     c.markDeleted(
                         "Null intent from db for legacy shortcut id=${c.id}",
-                        RestoreError.APP_NO_DB_INTENT,
                     )
                     return
                 }
@@ -209,7 +206,7 @@ class WorkspaceItemProcessor(
         var allowMissingTarget = false
         var intent = c.parseIntent()
         if (intent == null) {
-            c.markDeleted("Null intent from db for item id=${c.id}", RestoreError.APP_NO_DB_INTENT)
+            c.markDeleted("Null intent from db for item id=${c.id}")
             return
         }
         var disabledState =
@@ -221,7 +218,6 @@ class WorkspaceItemProcessor(
         if (targetPkg.isNullOrEmpty()) {
             c.markDeleted(
                 "No target package for item id=${c.id}",
-                RestoreError.APP_NO_TARGET_PACKAGE,
             )
             return
         }
@@ -258,7 +254,6 @@ class WorkspaceItemProcessor(
                     c.markDeleted(
                         "No Activities found for id=${c.id}, targetPkg=$targetPkg, component=$cn." +
                             " Unable to create launch Intent.",
-                        RestoreError.APP_NO_LAUNCH_INTENT,
                     )
                     return
                 }
@@ -308,7 +303,6 @@ class WorkspaceItemProcessor(
                             else -> {
                                 c.markDeleted(
                                     "removing app that is not restored and not installing. package: $targetPkg",
-                                    RestoreError.APP_NOT_RESTORED_OR_INSTALLING,
                                 )
                                 return
                             }
@@ -333,7 +327,6 @@ class WorkspaceItemProcessor(
                         // Do not wait for external media load anymore.
                         c.markDeleted(
                             "Invalid package removed: $targetPkg",
-                            RestoreError.APP_NOT_INSTALLED_EXTERNAL_MEDIA,
                         )
                         return
                     }
@@ -375,7 +368,6 @@ class WorkspaceItemProcessor(
                         // The shortcut is no longer valid.
                         c.markDeleted(
                             "Pinned shortcut not found from request. package=${key.packageName}, user=${c.user}",
-                            RestoreError.SHORTCUT_NOT_FOUND,
                         )
                         return
                     }
@@ -564,7 +556,6 @@ class WorkspaceItemProcessor(
                     ", id=${c.id}," +
                     ", appWidgetId=${c.appWidgetId}," +
                     ", component=${component}",
-                RestoreError.INVALID_WIDGET_SIZE,
             )
             return
         }
@@ -575,7 +566,6 @@ class WorkspaceItemProcessor(
                     ", appWidgetId=${c.appWidgetId}," +
                     ", component=${component}," +
                     ", container=${c.container}",
-                RestoreError.INVALID_WIDGET_CONTAINER,
             )
             return
         }
@@ -593,7 +583,7 @@ class WorkspaceItemProcessor(
         )
         when (inflationResult.type) {
             WidgetInflater.TYPE_DELETE -> {
-                c.markDeleted(inflationResult.reason, inflationResult.restoreErrorType)
+                c.markDeleted(inflationResult.reason)
                 return
             }
             WidgetInflater.TYPE_PENDING -> {
@@ -615,7 +605,6 @@ class WorkspaceItemProcessor(
                             ", appWidgetId=${c.appWidgetId}" +
                             ", component=${component}" +
                             ", restoreFlag:=${c.restoreFlag}",
-                        RestoreError.UNRESTORED_PENDING_WIDGET,
                     )
                     return
                 } else if (

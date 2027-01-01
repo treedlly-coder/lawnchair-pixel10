@@ -20,7 +20,6 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.os.UserHandle
 import androidx.annotation.WorkerThread
-import app.lawnchair.lawnchairApp
 import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -270,13 +269,7 @@ constructor(
      */
     fun startLoader() = startLoader(arrayOf())
 
-    // Loading a provisional workspace can release widget IDs and unpin shortcuts outside
-    // SQLite. No loader may start until the restore commits or the original files return.
-    val isRestoreBlocked: Boolean
-        get() = context.lawnchairApp?.restoreBlocked == true
-
     private fun startLoader(newCallbacks: Array<BgDataModel.Callbacks>): Boolean {
-        if (isRestoreBlocked) return false
         // Enable queue before starting loader. It will get disabled in Launcher#finishBindingItems
         installQueue.pauseModelPush(ItemInstallQueue.FLAG_LOADER_RUNNING)
         synchronized(mLock) {

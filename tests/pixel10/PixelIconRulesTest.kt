@@ -8,7 +8,7 @@ import javax.imageio.ImageIO
 /** verify.py supplies an independent list of (package, fixture resource ID, PNG) triples. */
 fun main(args: Array<String>) {
     val expected = args.toList().chunked(3)
-    check(expected.size == 12 && pixelIconRules.keys == expected.map { it.first() }.toSet())
+    check(expected.size == 18 && pixelIconRules.keys == expected.map { it.first() }.toSet())
     val revisions = mutableSetOf<String>()
     for ((pkg, id, path) in expected) {
         val rule = pixelIconRules.getValue(pkg)
@@ -18,7 +18,13 @@ fun main(args: Array<String>) {
         val digest = MessageDigest.getInstance("SHA-256").digest(png.readBytes())
         val revision = HexFormat.of().formatHex(digest, 0, 8)
         revisions.add(revision)
-        check(pixelIconCacheSuffix(pkg) == "|px3:$revision:${rule.edgeRgb}") {
+        val expectedSuffix = when (pkg) {
+            "com.eg.android.AlipayGphone" -> ":p114"
+            "com.MobileTicket", "com.chinarailway.globalticketing", "deepal.com.cn.app",
+            "com.tencent.mobileqq", "com.openai.chatgpt", "com.taobao.taobao", "com.google.earth" -> ":p100"
+            else -> ""
+        }
+        check(pixelIconCacheSuffix(pkg) == "|px3:$revision:${rule.edgeRgb}$expectedSuffix") {
             "Stale artwork revision for $pkg, expected $revision"
         }
         val image = ImageIO.read(png)
@@ -34,10 +40,11 @@ fun main(args: Array<String>) {
             check(rule.edgeRgb ushr shift and 255 == average) { "Stale edge color for $pkg" }
         }
     }
-    check(revisions.size == 11)
+    check(revisions.size == 16)
     check(pixelIconRules["org.telegram.messenger"] === pixelIconRules["org.telegram.messenger.web"])
+    check(pixelIconRules["com.MobileTicket"] === pixelIconRules["com.chinarailway.globalticketing"])
     check(pixelIconRules["com.mobileticket"] == null && pixelIconCacheSuffix(null).isEmpty())
     check(PixelIconRule(1, 0, "same").cacheSuffix == PixelIconRule(2, 0, "same").cacheSuffix)
     check(PixelIconRule(1, 0, "same").cacheSuffix != PixelIconRule(1, 1, "same").cacheSuffix)
-    println("PASS: 12 exact packages, 11 opaque V3 PNGs, matching edges and per-image cache revisions")
+    println("PASS: 18 exact packages, 16 opaque V3 PNGs, matching edges and per-image cache revisions")
 }

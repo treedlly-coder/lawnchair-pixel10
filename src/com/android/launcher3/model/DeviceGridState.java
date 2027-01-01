@@ -23,12 +23,9 @@ import static com.android.launcher3.LauncherPrefs.GRID_TYPE;
 import static com.android.launcher3.LauncherPrefs.HOTSEAT_COUNT;
 import static com.android.launcher3.LauncherPrefs.WORKSPACE_SIZE;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 
-import app.lawnchair.LawnchairProto;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent;
@@ -68,14 +65,6 @@ public class DeviceGridState implements Comparable<DeviceGridState> {
         mDeviceType = idp.deviceType;
         mDbFile = idp.dbFile;
         mGridType = idp.gridType;
-    }
-
-    // Lawnchair@2038c6722c1ebd977290492881023675e1cddecd: Backup creation
-    @SuppressLint("WrongConstant")
-    public DeviceGridState(LawnchairProto.GridState protoGridState) {
-        mGridSizeString = protoGridState.getGridSize();
-        mNumHotseat = protoGridState.getHotseatCount();
-        mDeviceType = protoGridState.getDeviceType();
     }
 
     public DeviceGridState(Context context) {
@@ -128,28 +117,6 @@ public class DeviceGridState implements Comparable<DeviceGridState> {
                 DEVICE_TYPE.to(mDeviceType),
                 DB_FILE.to(mDbFile),
                 GRID_TYPE.to(mGridType));
-
-    }
-
-
-    public void writeToPrefs(Context context, boolean commit) {
-        SharedPreferences.Editor editor = LauncherPrefs.getPrefs(context).edit()
-                .putString(KEY_WORKSPACE_SIZE, mGridSizeString)
-                .putInt(KEY_HOTSEAT_COUNT, mNumHotseat)
-                .putInt(KEY_DEVICE_TYPE, mDeviceType);
-        if (commit) {
-            editor.commit();
-        } else {
-            editor.apply();
-        }
-    }
-
-    public LawnchairProto.GridState toProtoMessage() {
-        return LawnchairProto.GridState.newBuilder()
-                .setGridSize(mGridSizeString)
-                .setHotseatCount(mNumHotseat)
-                .setDeviceType(mDeviceType)
-                .build();
     }
 
     /**

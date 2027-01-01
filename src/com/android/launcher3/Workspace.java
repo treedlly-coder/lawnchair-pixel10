@@ -150,11 +150,8 @@ import java.util.function.Predicate;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.LawnchairAppKt;
-import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
-import app.lawnchair.smartspace.model.LawnchairSmartspace;
-import app.lawnchair.smartspace.model.SmartspaceMode;
 
 /**
  * The workspace is a wide area with a wallpaper and a finite number of pages.
@@ -334,7 +331,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private DragController.DragListener mAccessibilityDragListener;
 
     PreferenceManager2 mPreferenceManager2;
-    PreferenceManager mPreferenceManger;
 
     /**
      * LC-Note: Always use default home page feature
@@ -365,7 +361,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mWallpaperManager = WallpaperManager.getInstance(context);
         mAllAppsIconSize = mLauncher.getDeviceProfile().getAllAppsProfile().getIconSizePx();
         mPreferenceManager2 = PreferenceManager2.getInstance(context);
-        mPreferenceManger = PreferenceManager.getInstance(context);
         mWallpaperOffset = new WallpaperOffsetInterpolator(this);
 
         setHapticFeedbackEnabled(false);
@@ -676,19 +671,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
         if (mFirstPagePinnedItem == null) {
-            SmartspaceMode smartspaceMode = PreferenceCacheExtensionsKt
-                .firstCached(mPreferenceManager2.getSmartspaceMode());
-            if (!smartspaceMode.isAvailable(this.mLauncher)) {
-                // The current smartspace mode is not available,
-                // setting the smartspace mode to one that is always available
-                smartspaceMode = LawnchairSmartspace.INSTANCE;
-                com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(mPreferenceManager2.getSmartspaceMode(), smartspaceMode);
-            }
             // In transposed layout, we add the first page pinned widget in the Grid.
             // As workspace does not touch the edges, we do not need a full
             // width first page pinned item.
             mFirstPagePinnedItem = LayoutInflater.from(getContext())
-                    .inflate(smartspaceMode.getLayoutResourceId(), firstPage, false);
+                    .inflate(R.layout.smartspace_container, firstPage, false);
         }
 
         int cellHSpan = mLauncher.getDeviceProfile().inv.numColumns;
@@ -810,7 +797,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         });
     }
-
 
     /**
      * Returns if the given screenId is already in the Workspace
@@ -1208,39 +1194,40 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return super.onInterceptTouchEvent(ev);
     }
 
-    public boolean isTouchOnIconWithSwipeGesture(float x, float y, boolean vertical) {
-        return vertical && findIconAtPosition(x, y) instanceof FolderIcon folder
-                && folder.hasConfiguredVerticalIconSwipeGesture();
-    }
-
-    private View findIconAtPosition(float x, float y) {
+    /** The folder cover consumes its own swipe, only while the desktop is visible. */
+    public boolean isTouchOnFolderCover(MotionEvent event) {
+        if (!mLauncher.isInState(NORMAL) || mLauncher.getDragLayer() == null) return false;
+        float x = event.getX();
+        float y = event.getY();
+        Hotseat hotseat = mLauncher.getHotseat();
+        if (hotseat != null && hotseat.isShown() && hotseat.isTouchOnFolderCover(x, y)) {
+            return true;
+        }
+        float[] coord = {x, y};
+        mLauncher.getDragLayer().mapCoordInSelfToDescendant(this, coord);
         for (int i = getChildCount() - 1; i >= 0; i--) {
             View child = getChildAt(i);
             if (!(child instanceof CellLayout cellLayout)) {
                 continue;
             }
-            float localX = x - child.getLeft();
-            float localY = y - child.getTop();
+            float localX = coord[0] - child.getLeft();
+            float localY = coord[1] - child.getTop();
             if (!Utilities.pointInView(cellLayout, localX, localY, 0)) {
                 continue;
             }
-            View foundView = findIconInCellLayout(cellLayout, localX, localY);
-            if (foundView != null) {
-                return foundView;
-            }
+            return isFolderCoverInCellLayout(cellLayout, localX, localY);
         }
-        return null;
+        return false;
     }
 
-    // Lawnchair: Icon swipe gesture feature -- package-visible so Hotseat can reuse this same
-    // per-page hit test for its own dock CellLayout pages (see Hotseat#isTouchOnIconWithSwipeGesture).
-    static View findIconInCellLayout(CellLayout cellLayout, float x, float y) {
+    // Share folder-cover hit testing with the hotseat.
+    static boolean isFolderCoverInCellLayout(CellLayout cellLayout, float x, float y) {
         ShortcutAndWidgetContainer container = cellLayout.getShortcutsAndWidgets();
         float containerX = x - container.getLeft();
         float containerY = y - container.getTop();
         for (int i = container.getChildCount() - 1; i >= 0; i--) {
             View child = container.getChildAt(i);
-            if (!(child instanceof BubbleTextView || child instanceof FolderIcon)
+            if (!(child instanceof FolderIcon folder) || !folder.hasCoverApp()
                     || child.getVisibility() != VISIBLE) {
                 continue;
             }
@@ -1248,12 +1235,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     containerX - child.getLeft(),
                     containerY - child.getTop(),
                     0)) {
-                return child;
+                return true;
             }
         }
-        return null;
+        return false;
     }
-
 
     /**
      * Needed here because launcher has a fullscreen exclusion rect and doesn't pilfer the pointers.
@@ -1480,18 +1466,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     public void showPageIndicatorAtCurrentScroll() {
         if (mPageIndicator != null) {
-            // LC-Note: Use wrap-aware scroll for continuous infinite-scroll indicator animation.
-            mPageIndicator.setScroll(getScrollForPageIndicator(), computeMaxScroll());
+            mPageIndicator.setScroll(getScrollX(), computeMaxScroll());
             var isHotseatEnabled = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.isHotseatEnabled());
             int visibility = isHotseatEnabled ? VISIBLE : INVISIBLE;
             if (mPageIndicator.getVisibility() != visibility) mPageIndicator.setVisibility(visibility);
         }
-    }
-
-    @Override
-    protected boolean canWrapPastEnd(boolean maxEnd) {
-        return mPreferenceManger.getInfiniteScrolling().get()
-                && (getPageAtEnd(maxEnd) != 0 || !hasOverlay());
     }
 
     @Override
@@ -1927,7 +1906,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             dragLayerY += dragRect.top;
         }
 
-
         if (child.getParent() instanceof ShortcutAndWidgetContainer) {
             mDragSourceInternal = (ShortcutAndWidgetContainer) child.getParent();
         }
@@ -2219,7 +2197,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     public void prepareAccessibilityDrop() {}
-
 
     @Override
     public void onDrop(final DragObject d, DragOptions options) {

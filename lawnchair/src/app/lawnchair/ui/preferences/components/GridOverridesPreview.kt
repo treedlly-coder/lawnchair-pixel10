@@ -47,41 +47,35 @@ fun ColumnScope.GridOverridesPreview(
         }
     }
 
-    WithWallpaper { wallpaper ->
-        BoxWithConstraints(
-            modifier = modifier
-                .then(if (expandToAvailableSpace) Modifier.weight(1f) else Modifier)
-                .fillMaxWidth()
-                .align(Alignment.CenterHorizontally)
-                .clip(MaterialTheme.shapes.large),
-            contentAlignment = Alignment.Center,
-        ) {
-            val fitByWidth = maxHeight == 0.dp || maxWidth == 0.dp || (maxWidth / maxHeight) <= previewAspectRatio
-            val previewModifier = if (fitByWidth) {
-                Modifier.requiredSize(
-                    width = maxWidth,
-                    height = maxWidth / previewAspectRatio,
-                )
-            } else {
-                Modifier.requiredSize(
-                    width = maxHeight * previewAspectRatio,
-                    height = maxHeight,
-                )
-            }
+    BoxWithConstraints(
+        modifier = modifier
+            .then(if (expandToAvailableSpace) Modifier.weight(1f) else Modifier)
+            .fillMaxWidth()
+            .align(Alignment.CenterHorizontally)
+            .clip(MaterialTheme.shapes.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        val fitByWidth = maxHeight == 0.dp || maxWidth == 0.dp || (maxWidth / maxHeight) <= previewAspectRatio
+        val previewModifier = if (fitByWidth) {
+            Modifier.requiredSize(
+                width = maxWidth,
+                height = maxWidth / previewAspectRatio,
+            )
+        } else {
+            Modifier.requiredSize(
+                width = maxHeight * previewAspectRatio,
+                height = maxHeight,
+            )
+        }
 
-            DummyLauncherBox(
-                modifier = previewModifier.clip(MaterialTheme.shapes.large),
-                aspectRatio = previewAspectRatio,
-            ) {
-                WallpaperPreview(
-                    wallpaper = wallpaper,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                DummyLauncherLayout(
-                    idp = previewIdp,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+        DummyLauncherBox(
+            modifier = previewModifier.clip(MaterialTheme.shapes.large),
+            aspectRatio = previewAspectRatio,
+        ) {
+            DummyLauncherLayout(
+                idp = previewIdp,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

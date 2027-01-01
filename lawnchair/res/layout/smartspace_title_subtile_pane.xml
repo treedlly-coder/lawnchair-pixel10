@@ -21,36 +21,22 @@
         style="@style/EnhancedSmartspaceTextTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toTopOf="@+id/smartspace_subtitle_group"
+        app:layout_constraintBottom_toTopOf="@+id/subtitle_text"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/top_padding" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/smartspace_subtitle_group"
+    <app.lawnchair.smartspace.DoubleShadowTextView
+        android:id="@+id/subtitle_text"
+        style="@style/EnhancedSmartspaceTextSubtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/enhanced_smartspace_subtitle_margin_top"
-        app:layout_constraintBottom_toTopOf="@+id/smartspace_extras_group"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/title_text">
-
-        <include layout="@layout/smartspace_subtitle_pane" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <LinearLayout
-        android:id="@+id/smartspace_extras_group"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:gravity="top"
-        android:orientation="horizontal"
-        android:visibility="invisible"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintHeight_min="wrap"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/smartspace_subtitle_group">
-
-        <include layout="@layout/smartspace_extras" />
-    </LinearLayout>
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintTop_toBottomOf="@id/title_text" />
 </androidx.constraintlayout.widget.ConstraintLayout>

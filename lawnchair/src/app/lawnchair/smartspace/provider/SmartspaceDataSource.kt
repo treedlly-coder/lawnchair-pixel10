@@ -22,10 +22,8 @@ sealed class SmartspaceDataSource(
     getEnabledPref: PreferenceManager2.() -> Preference<Boolean, Boolean, *>,
 ) {
     val enabledPref = getEnabledPref(PreferenceManager2.getInstance(context))
-    open val isAvailable: Boolean = true
 
     protected abstract val internalTargets: Flow<List<SmartspaceTarget>>
-    open val disabledTargets: List<SmartspaceTarget> = emptyList()
 
     private val restartSignal = MutableStateFlow(0)
     private val enabledTargets get() = internalTargets
@@ -37,7 +35,6 @@ sealed class SmartspaceDataSource(
             if (it is RequiresSetupException) {
                 emit(
                     State(
-                        targets = disabledTargets,
                         requiresSetup = listOf(this@SmartspaceDataSource),
                     ),
                 )
@@ -51,10 +48,10 @@ sealed class SmartspaceDataSource(
     val targets = enabledPref.get()
         .distinctUntilChanged()
         .flatMapLatest { isEnabled ->
-            if (isAvailable && isEnabled) {
+            if (isEnabled) {
                 restartSignal.flatMapLatest { enabledTargets }
             } else {
-                flowOf(State(targets = disabledTargets))
+                flowOf(State())
             }
         }
 

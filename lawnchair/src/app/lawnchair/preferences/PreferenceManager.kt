@@ -20,7 +20,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import app.lawnchair.LawnchairLauncher
-import app.lawnchair.font.FontCache
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.INDEX_DEFAULT
 import com.android.launcher3.LauncherAppState
@@ -73,7 +72,6 @@ class PreferenceManager @Inject constructor(
     /** Enables motion-driven interactions that use the device's motion sensors. */
 
     val shadowBGIcons = BoolPref("pref_shadowBGIcons", true)
-    val addIconToHome = BoolPref("pref_add_icon_to_home", true)
 
     private val isPhone: Boolean get() = deviceType == InvariantDeviceProfile.TYPE_PHONE
     private val isTablet: Boolean get() = deviceType == InvariantDeviceProfile.TYPE_TABLET
@@ -113,7 +111,6 @@ class PreferenceManager @Inject constructor(
     val overrideWindowCornerRadius = BoolPref("pref_overrideWindowCornerRadius", false, recreate)
     val windowCornerRadius = IntPref("pref_windowCornerRadius", 80, recreate)
     val wallpaperScrolling = BoolPref("pref_wallpaperScrolling", true)
-    val infiniteScrolling = BoolPref("pref_infiniteScrolling", false)
     val vibrationFeedbackLevel: IntPref = IntPref(
         "pref_vibrationFeedbackLevel",
         FeedbackLevel.DEFAULT.ordinal,
@@ -129,13 +126,6 @@ class PreferenceManager @Inject constructor(
 
     val recentActionOrder = StringPref("pref_recentActionOrder", "0,1,2,3,4", recreate)
 
-    private val fontCache = FontCache.INSTANCE.get(context)
-    val fontWorkspace = FontPref("pref_workspaceFont", fontCache.uiText, recreate)
-    val fontHeading = FontPref("pref_fontHeading", fontCache.uiRegular, recreate)
-    val fontHeadingMedium = FontPref("pref_fontHeadingMedium", fontCache.uiMedium, recreate)
-    val fontBody = FontPref("pref_fontBody", fontCache.uiText, recreate)
-    val fontBodyMedium = FontPref("pref_fontBodyMedium", fontCache.uiTextMedium, recreate)
-
     val hotseatQsbCornerRadius = FloatPref("pref_hotseatQsbCornerRadius", 1F, recreate)
     val hotseatQsbAlpha = IntPref("pref_searchHotseatTranparency", 100, recreate)
     val hotseatQsbStrokeWidth = FloatPref("pref_searchStrokeWidth", 0F, recreate)
@@ -146,30 +136,6 @@ class PreferenceManager @Inject constructor(
     val hotseatBGVerticalInsetBottom = IntPref("pref_hotseatBGVRinsetBottom", 0, recreate)
 
     val hotseatBGAlpha = IntPref("pref_hotseatBGTransparency", 100, recreate)
-
-    val enableWallpaperBlur = BoolPref("pref_enableWallpaperBlur", false, recreate)
-    val wallpaperBlur = IntPref("pref_wallpaperBlur", 25, recreate)
-    val wallpaperBlurFactorThreshold = FloatPref("pref_wallpaperBlurFactor", 3.0F, recreate)
-
-    // Wallpaper and panel blur. Everything is off unless the master switch is on.
-    val glassBlurEnabled = BoolPref("pref_glassBlurEnabled", false, recreate)
-    val glassBlurRadius = IntPref("pref_glassBlurRadius", 24, recreate)
-    val glassMaxOpacity = IntPref("pref_glassMaxOpacity", 80, recreate)
-    val glassSurfaceFolders = BoolPref("pref_glassSurfaceFolders", true, recreate)
-    val glassSurfaceDock = BoolPref("pref_glassSurfaceDock", true, recreate)
-    val glassSurfaceSearch = BoolPref("pref_glassSurfaceSearch", true, recreate)
-    val glassSurfaceDrawer = BoolPref("pref_glassSurfaceDrawer", true, recreate)
-    val glassSurfacePopups = BoolPref("pref_glassSurfacePopups", true, recreate)
-    val glassSurfaceWidgets = BoolPref("pref_glassSurfaceWidgets", true, recreate)
-
-    // Off by default: it blurs the home screen wallpaper all the time, not only behind a surface.
-    val glassSurfaceWallpaper = BoolPref("pref_glassSurfaceWallpaper", false, recreate)
-
-    // Copies a live wallpaper through Shizuku when the compositor can't blur; see LiveWallpaperCapture.
-    val glassLiveWallpaperCapture = BoolPref("pref_glassLiveWallpaperCapture", false, recreate)
-
-    // Frames per second of that capture; 0 follows the display. Read when the launcher resumes.
-    val glassLiveWallpaperFps = IntPref("pref_glassLiveWallpaperFps", 0)
 
     val folderApps = BoolPref("pref_hideFolderApps", true, reloadGrid)
     val hideSingleAppFolders = BoolPref("pref_hideSingleAppFolders", true, reloadGrid)

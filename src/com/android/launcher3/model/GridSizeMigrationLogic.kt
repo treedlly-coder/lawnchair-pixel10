@@ -22,8 +22,6 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import app.lawnchair.preferences2.PreferenceManager2
 import com.android.launcher3.Flags
-import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.get
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
 import com.android.launcher3.LauncherSettings.Favorites.TMP_TABLE
@@ -65,10 +63,9 @@ class GridSizeMigrationLogic {
 
         val statsLogManager: StatsLogManager = StatsLogManager.newInstance(context)
 
-        val isAfterRestore = get(context).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE)
         FileLog.d(
             TAG,
-            "Begin grid migration. isAfterRestore: $isAfterRestore\nsrcDeviceState: " +
+            "Begin grid migration.\nsrcDeviceState: " +
                 "$srcDeviceState\ndestDeviceState: $destDeviceState\nisDestNewDb: $isDestNewDb",
         )
 

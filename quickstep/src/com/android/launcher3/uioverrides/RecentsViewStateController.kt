@@ -98,10 +98,6 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
         }
         setAlphas(PropertySetter.NO_ANIM_PROPERTY_SETTER, StateAnimationConfig(), state)
         recentsView.setFullscreenProgress(state.overviewFullscreenProgress)
-        // In Overview, we may be layering app surfaces behind Launcher, so we need to notify
-        // DepthController to prevent optimizations which might occlude the layers behind
-        launcher.depthController.setHasContentBehindLauncher(state.isRecentsViewVisible)
-
         val builder = PendingAnimation(state.getTransitionDuration(launcher, true).toLong())
         handleSplitSelectionState(state, builder, animate = false)
     }
@@ -191,14 +187,6 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
         } else {
             builder.addListener(forSuccessCallback { recentsView.resetTaskVisuals() })
         }
-        // In Overview, we may be layering app surfaces behind Launcher, so we need to notify
-        // DepthController to prevent optimizations which might occlude the layers behind
-        builder.addListener(
-            forSuccessCallback {
-                launcher.depthController.setHasContentBehindLauncher(toState.isRecentsViewVisible)
-            }
-        )
-
         handleSplitSelectionState(toState, builder, animate = true)
 
         setAlphas(builder, config, toState)

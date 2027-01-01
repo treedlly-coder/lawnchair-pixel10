@@ -18,12 +18,9 @@ package com.android.launcher3.model
 
 import android.content.ComponentName
 import android.os.UserHandle
-import android.text.TextUtils
 import com.android.launcher3.LauncherModel.ModelUpdateTask
 import com.android.launcher3.icons.cache.BaseIconCache
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApplicationInfoWrapper
-import com.android.launcher3.util.ItemInfoMatcher
 
 /** Model task run when there is a package install session failure */
 class SessionFailureTask(val packageName: String, val user: UserHandle) : ModelUpdateTask {
@@ -36,44 +33,31 @@ class SessionFailureTask(val packageName: String, val user: UserHandle) : ModelU
         val iconCache = taskController.iconCache
         val isAppArchived =
             ApplicationInfoWrapper(taskController.context, packageName, user).isArchived()
+        // A failed installation must never delete a shortcut the user placed manually.
+        if (!isAppArchived) return
         synchronized(dataModel) {
-            if (isAppArchived) {
-                // Remove package icon cache entry for archived app in case of a session
-                // failure.
-                iconCache.remove(
-                    ComponentName(packageName, packageName + BaseIconCache.EMPTY_CLASS_NAME),
+            // Remove package icon cache entry for archived app in case of a session
+            // failure.
+            iconCache.remove(
+                ComponentName(packageName, packageName + BaseIconCache.EMPTY_CLASS_NAME),
+                user,
+            )
+            val updatedItems =
+                dataModel.updateAndCollectWorkspaceItemInfos(
                     user,
+                    { info ->
+                        if (info.isArchived && info.targetPackage == packageName) {
+                            // Refresh icons on the workspace for archived apps.
+                            iconCache.getTitleAndIcon(info, info.matchingLookupFlag)
+                            true
+                        } else false
+                    },
                 )
-                val updatedItems =
-                    dataModel.updateAndCollectWorkspaceItemInfos(
-                        user,
-                        { info ->
-                            if (info.isArchived) {
-                                // Refresh icons on the workspace for archived apps.
-                                iconCache.getTitleAndIcon(info, info.matchingLookupFlag)
-                                true
-                            } else false
-                        },
-                    )
-                if (updatedItems.isNotEmpty()) {
-                    taskController.bindUpdatedWorkspaceItems(updatedItems)
-                }
-                apps.updateIconsAndLabels(hashSetOf(packageName), user)
-                taskController.bindApplicationsIfNeeded()
-            } else {
-                val removedItems =
-                    dataModel.itemsIdMap.filter { info ->
-                        (info is WorkspaceItemInfo && info.hasPromiseIconUi()) &&
-                            user == info.user &&
-                            TextUtils.equals(packageName, info.intent.getPackage())
-                    }
-                if (removedItems.isNotEmpty()) {
-                    taskController.deleteAndBindComponentsRemoved(
-                        ItemInfoMatcher.ofItems(removedItems),
-                        "removed because install session failed",
-                    )
-                }
+            if (updatedItems.isNotEmpty()) {
+                taskController.bindUpdatedWorkspaceItems(updatedItems)
             }
+            apps.updateIconsAndLabels(hashSetOf(packageName), user)
+            taskController.bindApplicationsIfNeeded()
         }
     }
 }

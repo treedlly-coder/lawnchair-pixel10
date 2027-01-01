@@ -40,8 +40,8 @@ object ModelTestExtensions {
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             modelDbController.run {
                 if (Flags.gridMigrationRefactor())
-                    attemptMigrateDb(null /* restoreEventLogger */, modelDelegate)
-                else tryMigrateDB(null /* restoreEventLogger */, modelDelegate)
+                    attemptMigrateDb(modelDelegate)
+                else tryMigrateDB(modelDelegate)
                 createEmptyDB()
                 clearEmptyDbFlag()
             }
@@ -82,7 +82,7 @@ object ModelTestExtensions {
         loadModelSync()
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             val controller: ModelDbController = modelDbController
-            controller.attemptMigrateDb(null /* restoreEventLogger */, modelDelegate)
+            controller.attemptMigrateDb(modelDelegate)
             modelDbController.newTransaction().use { transaction ->
                 val values =
                     ContentValues().apply {

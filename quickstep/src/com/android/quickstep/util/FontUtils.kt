@@ -19,34 +19,16 @@ package com.android.quickstep.util
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Typeface
-import android.os.Build
-import com.android.launcher3.Utilities
-import com.android.wm.shell.shared.TypefaceUtils
+import com.android.launcher3.R
 
 object FontUtils {
-
-    private val baseTypeface =
-        Typeface.create(TypefaceUtils.FontFamily.GSF_LABEL_LARGE.value, Typeface.NORMAL)
-
     @JvmStatic
-    fun getTypeFace(resources: Resources): Typeface =
-        if (Utilities.ATLEAST_P) {
-            Typeface.create(baseTypeface, getFontWeight(resources), /* italic= */ false)
-        } else {
-            Typeface.create(baseTypeface, getFontWeight(resources))
+    fun getTypeFace(resources: Resources): Typeface {
+        val typeface = resources.getFont(R.font.sarasa_ui_sc)
+        val adjustment = resources.configuration.fontWeightAdjustment
+        if (adjustment == Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED || adjustment == 0) {
+            return typeface
         }
-
-    fun getFontWeight(resources: Resources): Int {
-        val fontWeightAdjustment: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            resources.configuration.fontWeightAdjustment
-        } else {
-            // LC-Note: Android 11 don't have font weight adjustment, assume 400 Normal
-            400
-        }
-        return if (fontWeightAdjustment != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
-            Typeface.Builder.NORMAL_WEIGHT + fontWeightAdjustment
-        } else {
-            Typeface.Builder.NORMAL_WEIGHT
-        }
+        return Typeface.create(typeface, (typeface.weight + adjustment).coerceIn(1, 1000), false)
     }
 }

@@ -20,3 +20,6 @@ __pycache__
 .vscode
 .fleet
 lawnWithQuickstep/release
+
+# Reproducible upstream font, provisioned by tools/pixel10-font.sh
+/lawnchair/res/font/sarasa_ui_sc.ttf

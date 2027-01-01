@@ -118,8 +118,8 @@ allprojects {
 }
 
 // Source archives can be built without a Git checkout.
-final def buildCommit = "a64f523+pixelchair.0.6.1"
-final def versionDisplayName = "0.6.1"
+final def buildCommit = "a64f523+pixelchair.0.7.0"
+final def versionDisplayName = "0.7.0"
 final def quickstepMinSdk = "37"
 final def quickstepMaxSdk = "37"
 
@@ -127,7 +127,7 @@ android {
     namespace = "com.android.launcher3"
     defaultConfig {
         ndk { abiFilters "arm64-v8a" }
-        versionCode = 601
+        versionCode = 700
         versionName = "${versionDisplayName}"
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "COMMIT_HASH", "\"${buildCommit}\""
@@ -255,14 +255,10 @@ android {
         lawn {
             java.srcDirs = ['src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared']
             kotlin.directories.addAll('src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared')
-            aidl.srcDirs = ['lawnchair/aidl']
             res.srcDirs = ['lawnchair/res', 'platform_frameworks_libs_systemui/animationlib/res']
             manifest.srcFile "lawnchair/AndroidManifest.xml"
             assets {
                 srcDirs 'lawnchair/assets'
-            }
-            proto {
-                srcDirs = ['lawnchair/protos/']
             }
         }
 
@@ -375,7 +371,6 @@ dependencies {
     implementation libs.compose.ui.tooling.preview
     implementation libs.compose.foundation
     implementation libs.compose.material.icons
-    implementation libs.compose.runtime.livedata
     implementation libs.compose.material3
     implementation libs.compose.material3.windowSizeClass
     implementation libs.androidx.lifecycle.viewmodel.compose
@@ -391,19 +386,11 @@ dependencies {
     implementation libs.bundles.room
     ksp libs.room.compiler
 
-    implementation libs.libsu.core
-    implementation libs.shizuku.api
-    implementation libs.shizuku.provider
 
     implementation libs.airbnb.lottie
 
     // Compose drag and drop library
     implementation libs.reorderable
-
-    // Smartspacer
-    implementation(libs.smartspacer.sdk) {
-        exclude group: "com.github.skydoves", module: "balloon"
-    }
 
     implementation libs.androidx.window
 
@@ -444,11 +431,9 @@ licensee {
     allow(SpdxId.Apache_20)
     allow(SpdxId.BSD_3_Clause)
     allow(SpdxId.GPL_20_or_later)
-    allowDependency(libs.libsu.core)
     allowUrl("https://github.com/patrykmichalik/opto/blob/master/LICENSE")
     allowUrl("https://github.com/RikkaApps/HiddenApiRefinePlugin/blob/main/LICENSE")
     // MIT
-    allowUrl("https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE")
     allowUrl("https://opensource.org/licenses/mit-license.php")
 
     bundleAndroidAsset = true

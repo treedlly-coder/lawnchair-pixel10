@@ -2,7 +2,6 @@ package com.android.launcher3.util;
 
 import static android.content.Intent.ACTION_WALLPAPER_CHANGED;
 
-import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
 import android.app.WallpaperManager;
@@ -15,7 +14,6 @@ import android.util.Log;
 import android.view.animation.Interpolator;
 
 import app.lawnchair.preferences.PreferenceManager;
-import app.lawnchair.theme.blur.HomeBackdrop;
 import androidx.annotation.AnyThread;
 
 import com.android.app.animation.Interpolators;
@@ -169,8 +167,7 @@ public class WallpaperOffsetInterpolator {
 
     public void syncWithScroll() {
         int numScreens = getNumScrollableScreensExcludingEmpty();
-        // LC-Note: Use wrap-aware scroll to preserve wallpaper parallax during infinite scrolling.
-        wallpaperOffsetForScroll(mWorkspace.getScrollForWallpaper(), numScreens, sTempInt);
+        wallpaperOffsetForScroll(mWorkspace.getScrollX(), numScreens, sTempInt);
         Message msg = Message.obtain(mHandler, MSG_UPDATE_OFFSET, sTempInt[0], sTempInt[1],
                 mWindowToken);
         if (numScreens != mNumScreens) {
@@ -310,12 +307,8 @@ public class WallpaperOffsetInterpolator {
         }
 
         private void setOffsetSafely(IBinder token) {
-            // LC: Glass & blur's cached wallpaper follows the applied offset, animation included.
-            // Published only once the system accepted it, so the two never disagree.
-            final float applied = mCurrentOffset;
             try {
-                mWM.setWallpaperOffsets(token, applied, 0.5f);
-                MAIN_EXECUTOR.execute(() -> HomeBackdrop.onWallpaperOffset(applied));
+                mWM.setWallpaperOffsets(token, mCurrentOffset, 0.5f);
             } catch (IllegalArgumentException e) {
                 Log.e(TAG, "Error updating wallpaper offset: " + e);
             } catch (SecurityException e) {

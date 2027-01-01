@@ -21,7 +21,6 @@ import android.content.Intent
 import android.os.Trace
 import android.view.Display.DEFAULT_DISPLAY
 import com.android.launcher3.Utilities
-import com.android.launcher3.provider.RestoreDbTask
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.LockedUserState
 import com.android.quickstep.OverviewComponentObserver
@@ -56,10 +55,7 @@ object ActivityPreloadUtil {
             // Prevent the overview from being started before the real home on first boot
             if (deviceState.isButtonNavMode && !overviewCompObserver.isHomeAndOverviewSame) return
 
-            // Preloading while a restore is pending may cause launcher to start the restore too
-            // early
-            if ((RestoreDbTask.isPending(ctx) && !forSUWAllSet) || !deviceState.isUserSetupComplete)
-                return
+            if (!deviceState.isUserSetupComplete) return
 
             // The activity has been created before the initialization of overview service. It is
             // usually happens when booting or launcher is the top activity, so we should already

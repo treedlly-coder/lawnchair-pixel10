@@ -27,7 +27,6 @@ import android.widget.EditText;
 
 import com.android.launcher3.views.ActivityContext;
 
-import app.lawnchair.font.FontManager;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -55,17 +54,18 @@ public class ExtendedEditText extends EditText {
     public ExtendedEditText(Context context) {
         // ctor chaining breaks the touch handling
         super(context);
+        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public ExtendedEditText(Context context, AttributeSet attrs) {
         // ctor chaining breaks the touch handling
         super(context, attrs);
-        FontManager.INSTANCE.get(context).overrideFont(this, attrs);
+        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public ExtendedEditText(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        FontManager.INSTANCE.get(context).overrideFont(this, attrs);
+        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public void setOnBackKeyListener(OnBackKeyListener listener) {

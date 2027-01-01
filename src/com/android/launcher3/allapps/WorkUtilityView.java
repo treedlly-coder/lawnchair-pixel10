@@ -59,7 +59,6 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.StringCache;
 import com.android.launcher3.views.ActivityContext;
 
-import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
@@ -147,7 +146,7 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
         int onPrimaryColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
         mPauseText.setTextColor(onPrimaryColor);
         mWorkIcon.setImageTintList(ColorStateList.valueOf(onPrimaryColor));
-        FontManager.INSTANCE.get(getContext()).setCustomFont(mPauseText, R.id.font_body_medium);
+        mPauseText.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         mSchedulerButton.setBackground(DrawableTokens.WorkSchedulerBackground.resolve(getContext()));
         mSchedulerButton.setImageTintList(ColorStateList.valueOf(onPrimaryColor));

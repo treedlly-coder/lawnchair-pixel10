@@ -25,7 +25,7 @@ class CardPagerAdapter(context: Context) : PagerAdapter() {
 
     override fun instantiateItem(container: ViewGroup, position: Int): ViewHolder {
         val target = smartspaceTargets[position]
-        val card = createBaseCard(container, getFeatureType(target))
+        val card = createBaseCard(container, target.featureType)
         val viewHolder = ViewHolder(position, card, target)
         onBindViewHolder(viewHolder)
         container.addView(card)
@@ -50,7 +50,7 @@ class CardPagerAdapter(context: Context) : PagerAdapter() {
             return POSITION_UNCHANGED
         }
         if (target == null ||
-            getFeatureType(target) !== getFeatureType(viewHolder.target) ||
+            target.featureType !== viewHolder.target.featureType ||
             target.id != viewHolder.target.id
         ) {
             return POSITION_NONE
@@ -85,14 +85,12 @@ class CardPagerAdapter(context: Context) : PagerAdapter() {
         featureType: SmartspaceTarget.FeatureType,
     ): BcSmartspaceCard {
         val layout = when (featureType) {
-            SmartspaceTarget.FeatureType.FEATURE_WEATHER -> R.layout.smartspace_card_date
+            SmartspaceTarget.FeatureType.FEATURE_DATE -> R.layout.smartspace_card_date
             else -> R.layout.smartspace_card
         }
         return LayoutInflater.from(container.context)
             .inflate(layout, container, false) as BcSmartspaceCard
     }
-
-    private fun getFeatureType(target: SmartspaceTarget) = target.featureType
 
     class ViewHolder internal constructor(
         val position: Int,

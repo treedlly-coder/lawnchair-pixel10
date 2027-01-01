@@ -38,7 +38,6 @@ import static com.android.launcher3.Flags.enableCoroutineThreadingImprovements;
 import static com.android.launcher3.Flags.enableDesktopExplodedView;
 import static com.android.launcher3.Flags.enableExpressiveDismissTaskMotion;
 import static com.android.launcher3.Flags.enableLargeDesktopWindowingTile;
-import static com.android.launcher3.Flags.enableOverviewBackgroundWallpaperBlur;
 import static com.android.launcher3.Flags.enableRefactorTaskThumbnail;
 import static com.android.launcher3.LauncherAnimUtils.SUCCESS_TRANSITION_PROGRESS;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
@@ -858,7 +857,6 @@ public abstract class RecentsView<
     @Nullable
     private Runnable mOnTaskLaunchCancelledRunnable;
 
-
     // keeps track of the state of the filter for tasks in recents view
     private final RecentsFilterState mFilterState = new RecentsFilterState();
 
@@ -880,8 +878,6 @@ public abstract class RecentsView<
     private final Matrix mTmpMatrix = new Matrix();
 
     private int mTaskViewCount = 0;
-
-    protected final BlurUtils mBlurUtils = new BlurUtils(this);
 
     @Nullable
     public TaskView getFirstTaskView() {
@@ -2792,7 +2788,7 @@ public abstract class RecentsView<
             }
             setEnableDrawingLiveTile(false);
         }
-        mBlurUtils.setDrawLiveTileBelowRecents(false);
+        setDrawLiveTileBelowRecents(false);
 
         if (enableCoroutineThreadingImprovements()) {
             // TODO(b/391842220): This should not need to be explicitly called from here. When TVs
@@ -5678,13 +5674,13 @@ public abstract class RecentsView<
                     setPivotY(mTempPointF.y);
 
                     // If live tile is not launching, apply pivot to live tile as well and bring it
-                    // above RecentsView to avoid wallpaper blur from being applied to it.
+                    // above RecentsView for the duration of the animation.
                     if (!taskView.isRunningTask()) {
                         runActionOnRemoteHandles(
                                 remoteTargetHandle ->
                                         remoteTargetHandle.getTaskViewSimulator()
                                                 .setPivotOverride(mTempPointF));
-                        mBlurUtils.setDrawLiveTileBelowRecents(false);
+                        setDrawLiveTileBelowRecents(false);
                     }
                 }
 
@@ -5819,7 +5815,7 @@ public abstract class RecentsView<
         mPendingAnimation.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
-                mBlurUtils.setDrawLiveTileBelowRecents(false);
+                setDrawLiveTileBelowRecents(false);
             }
         });
         mPendingAnimation.addEndListener(isSuccess -> {
@@ -5858,7 +5854,7 @@ public abstract class RecentsView<
             // If launch animation didn't complete i.e. user dragged live tile down and then
             // back up and returned to Overview, then we need to ensure we reset the
             // view to draw below recents so that it can't be interacted with.
-            mBlurUtils.setDrawLiveTileBelowRecents(true);
+            setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         }
         return Unit.INSTANCE;
@@ -6051,9 +6047,7 @@ public abstract class RecentsView<
                         tx, null /* overlay */);
             }
         }
-        if (enableOverviewBackgroundWallpaperBlur()) {
-            mBlurUtils.setDrawLiveTileBelowRecents(false);
-        }
+        setDrawLiveTileBelowRecents(false);
         mRecentsAnimationController.finish(toRecents, () -> {
             if (onFinishComplete != null) {
                 onFinishComplete.run();
@@ -6081,9 +6075,7 @@ public abstract class RecentsView<
         mRecentsAnimationController = null;
         mSplitSelectStateController.setRecentsAnimationRunning(false);
         executeSideTaskLaunchCallback();
-        if (enableOverviewBackgroundWallpaperBlur()) {
-            mBlurUtils.setDrawLiveTileBelowRecents(false);
-        }
+        setDrawLiveTileBelowRecents(false);
     }
 
     public void setDisallowScrollToClearAll(boolean disallowScrollToClearAll) {
@@ -6101,8 +6093,6 @@ public abstract class RecentsView<
             updateMinAndMaxScrollX();
         }
     }
-
-
 
     /**
      * Updates page scroll synchronously after measure and layout child views.
@@ -7036,7 +7026,6 @@ public abstract class RecentsView<
         successCallback.run();
     }
 
-
     // Logs when the orientation of Overview changes. We log both real and fake orientation changes.
     private void logOrientationChanged() {
         // Only log when Overview is showing.
@@ -7087,7 +7076,15 @@ public abstract class RecentsView<
      * @param remoteTargetHandles collection of remoteTargetHandles in Recents.
      */
     public void setDrawAboveRecents(RemoteTargetHandle[] remoteTargetHandles) {
-        mBlurUtils.setDrawAboveRecents(remoteTargetHandles);
+        for (RemoteTargetHandle handle : remoteTargetHandles) {
+            handle.getTaskViewSimulator().setDrawsBelowRecents(false);
+        }
+    }
+
+    protected void setDrawLiveTileBelowRecents(boolean below) {
+        if (mRecentsAnimationController != null) {
+            runActionOnRemoteHandles(handle -> handle.getTaskViewSimulator().setDrawsBelowRecents(below));
+        }
     }
 
     public Map<TaskView, Integer> getTaskViewsDismissPrimaryTranslations() {

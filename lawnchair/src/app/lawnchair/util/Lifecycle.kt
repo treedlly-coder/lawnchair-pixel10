@@ -1,7 +1,5 @@
 package app.lawnchair.util
 
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -12,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 private val LocalLifecycleState = compositionLocalOf<Lifecycle.State> {
@@ -43,12 +40,4 @@ private fun observeLifecycleState(): Lifecycle.State {
     }
 
     return state
-}
-
-fun Context.lookupLifecycleOwner(): LifecycleOwner? {
-    return when (this) {
-        is LifecycleOwner -> this
-        is ContextWrapper -> baseContext.lookupLifecycleOwner()
-        else -> null
-    }
 }

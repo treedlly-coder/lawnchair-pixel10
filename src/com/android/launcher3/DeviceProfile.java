@@ -50,7 +50,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import androidx.core.content.res.ResourcesCompat;
 import app.lawnchair.DeviceProfileOverrides.TextFactors;
 import com.android.launcher3.CellLayout.ContainerType;
 import com.android.launcher3.DevicePaddings.DevicePadding;
@@ -724,11 +723,8 @@ public class DeviceProfile {
         boolean showNotificationCount = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getShowNotificationCount());
 
-        // Load the default font to use on notification dots
-        Typeface typeface = null;
-        if (showNotificationCount) {
-            typeface = ResourcesCompat.getFont(context, R.font.googlesansflex_variable);
-        }
+        Typeface typeface = showNotificationCount
+                ? context.getResources().getFont(R.font.sarasa_ui_sc) : null;
 
         // Load dot color
         ColorOption dotColorOption = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getNotificationDotColor());

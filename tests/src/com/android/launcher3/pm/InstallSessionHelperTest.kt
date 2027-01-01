@@ -27,10 +27,7 @@ import android.os.Process.myUserHandle
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.LauncherPrefs.Companion.PROMISE_ICON_IDS
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
-import com.android.launcher3.util.IntArray
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
@@ -165,85 +162,8 @@ class InstallSessionHelperTest {
     }
 
     @Test
-    fun `promiseIconAddedForId returns true if there is a promiseIcon with the session id`() {
-        // Given
-        val expectedIdString = IntArray().apply { add(1) }.toConcatString()
-        LauncherPrefs.get(sandboxContext).putSync(Pair(PROMISE_ICON_IDS, expectedIdString))
-        val expectedSession =
-            PackageInstaller.SessionInfo().apply {
-                sessionId = 1
-                installerPackageName = expectedInstallerPackage
-                appPackageName = "app2"
-                userId = myUserHandle().identifier
-            }
-        whenever(launcherApps.allPackageInstallerSessions).thenReturn(listOf(expectedSession))
-        // When
-        var actualResult = false
-        TestUtil.runOnExecutorSync(MODEL_EXECUTOR) {
-            actualResult = installSessionHelper.promiseIconAddedForId(1)
-        }
-        // Then
-        assertThat(actualResult).isTrue()
-    }
-
-    @Test
-    fun `removePromiseIconId removes promiseIconId for given Session id`() {
-        // Given
-        val expectedIdString = IntArray().apply { add(1) }.toConcatString()
-        LauncherPrefs.get(sandboxContext).putSync(Pair(PROMISE_ICON_IDS, expectedIdString))
-        val expectedSession =
-            PackageInstaller.SessionInfo().apply {
-                sessionId = 1
-                installerPackageName = expectedInstallerPackage
-                appPackageName = "app2"
-                userId = myUserHandle().identifier
-            }
-        whenever(launcherApps.allPackageInstallerSessions).thenReturn(listOf(expectedSession))
-        // When
-        var actualResult = true
-        TestUtil.runOnExecutorSync(MODEL_EXECUTOR) {
-            installSessionHelper.removePromiseIconId(1)
-            actualResult = installSessionHelper.promiseIconAddedForId(1)
-        }
-        // Then
-        assertThat(actualResult).isFalse()
-    }
-
-    @Test
-    fun `tryQueuePromiseAppIcon will update promise icon ids from eligible sessions`() {
-        // Given
-        val expectedIdString = IntArray().apply { add(1) }.toConcatString()
-        LauncherPrefs.get(sandboxContext).putSync(Pair(PROMISE_ICON_IDS, expectedIdString))
-        val expectedSession =
-            PackageInstaller.SessionInfo().apply {
-                sessionId = 1
-                installerPackageName = expectedInstallerPackage
-                appPackageName = "appPackage"
-                userId = myUserHandle().identifier
-                appIcon = Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8)
-                appLabel = "appLabel"
-                installReason = PackageManager.INSTALL_REASON_USER
-            }
-        whenever(launcherApps.allPackageInstallerSessions).thenReturn(listOf(expectedSession))
-        // When
-        var wasPromiseIconAdded = false
-        var actualPromiseIconIds = ""
-        TestUtil.runOnExecutorSync(MODEL_EXECUTOR) {
-            installSessionHelper.removePromiseIconId(1)
-            installSessionHelper.tryQueuePromiseAppIcon(expectedSession)
-            wasPromiseIconAdded = installSessionHelper.promiseIconAddedForId(1)
-            actualPromiseIconIds = LauncherPrefs.get(sandboxContext).get(PROMISE_ICON_IDS)
-        }
-        // Then
-        assertThat(wasPromiseIconAdded).isTrue()
-        assertThat(actualPromiseIconIds).isEqualTo(expectedIdString)
-    }
-
-    @Test
     fun `verifySessionInfo is true if can verify given SessionInfo`() {
         // Given
-        val expectedIdString = IntArray().apply { add(1) }.toConcatString()
-        LauncherPrefs.get(sandboxContext).putSync(Pair(PROMISE_ICON_IDS, expectedIdString))
         val expectedSession =
             PackageInstaller.SessionInfo().apply {
                 sessionId = 1

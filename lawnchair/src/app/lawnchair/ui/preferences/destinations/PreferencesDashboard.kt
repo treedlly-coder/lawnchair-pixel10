@@ -66,13 +66,10 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.layout.ProvideDescriptionTextStyle
 import app.lawnchair.ui.preferences.navigation.About
 import app.lawnchair.ui.preferences.navigation.AppDrawer
-import app.lawnchair.ui.preferences.navigation.BackupAndRestore
 import app.lawnchair.ui.preferences.navigation.Dock
 import app.lawnchair.ui.preferences.navigation.ExperimentalFeatures
 import app.lawnchair.ui.preferences.navigation.Folders
 import app.lawnchair.ui.preferences.navigation.General
-import app.lawnchair.ui.preferences.navigation.Gestures
-import app.lawnchair.ui.preferences.navigation.GlassBlur
 import app.lawnchair.ui.preferences.navigation.HomeScreen
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
 import app.lawnchair.ui.preferences.navigation.Quickstep
@@ -177,21 +174,6 @@ fun PreferencesDashboard(
                 isSelected = currentRoute is Folders,
             )
 
-            PreferenceCategory(
-                label = stringResource(R.string.glass_blur_label),
-                description = stringResource(R.string.glass_blur_description),
-                iconResource = R.drawable.ic_glass_blur,
-                onNavigate = { onNavigate(GlassBlur) },
-                isSelected = currentRoute is GlassBlur,
-            )
-            PreferenceCategory(
-                label = stringResource(id = R.string.gestures_label),
-                description = stringResource(R.string.gestures_description),
-                iconResource = R.drawable.ic_gestures,
-                onNavigate = { onNavigate(Gestures) },
-                isSelected = currentRoute is Gestures,
-            )
-
             ExpandAndShrink(
                 visible = LawnchairApp.isRecentsEnabled || BuildConfig.DEBUG,
             ) {
@@ -204,13 +186,6 @@ fun PreferencesDashboard(
                 )
             }
 
-            PreferenceCategory(
-                label = stringResource(R.string.backup_and_restore_label),
-                description = stringResource(R.string.backup_and_restore_description),
-                iconResource = R.drawable.backup_restore,
-                onNavigate = { onNavigate(BackupAndRestore) },
-                isSelected = currentRoute is BackupAndRestore,
-            )
 
             PreferenceCategory(
                 label = stringResource(R.string.about_label),

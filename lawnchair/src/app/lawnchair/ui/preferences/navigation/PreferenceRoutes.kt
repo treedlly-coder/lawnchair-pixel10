@@ -71,23 +71,8 @@ data object Folders : PreferenceRootRoute, PreferenceDeepLink {
 }
 
 @Serializable
-data object GlassBlur : PreferenceRootRoute, PreferenceDeepLink {
-    override val deepLink = "$URI/glass-blur"
-}
-
-@Serializable
 data object Quickstep : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/quickstep"
-}
-
-@Serializable
-data object BackupAndRestore : PreferenceRootRoute, PreferenceDeepLink {
-    override val deepLink = "$URI/backup-restore"
-}
-
-@Serializable
-data object Gestures : PreferenceRootRoute, PreferenceDeepLink {
-    override val deepLink = "$URI/gestures"
 }
 
 @Serializable
@@ -106,9 +91,6 @@ data object ExperimentalFeatures : PreferenceRootRoute, PreferenceDeepLink {
 }
 
 // General section routes
-@Serializable
-data class GeneralFontSelection(val prefKey: String) : PreferenceRoute
-
 @Serializable
 data object GeneralIconPack : PreferenceRoute, PreferenceDeepLink {
     override val deepLink = "$URI/general-iconpack"
@@ -148,10 +130,6 @@ data class AppDrawerAppListToFolder(val id: Int) : PreferenceRoute
 @Serializable
 data object SmartspaceWidget : PreferenceRoute
 
-// Gestures section routes
-@Serializable
-data object GesturesPickApp : PreferenceRoute
-
 // About section routes
 @Serializable
 data object AboutLicenses : PreferenceRoute, PreferenceDeepLink {
@@ -173,11 +151,3 @@ data class IconPicker(val packageName: String = "") : PreferenceRoute
 
 @Serializable
 data class ColorSelection(val prefKey: String) : PreferenceRoute
-
-@Serializable
-data object CreateBackup : PreferenceRoute, PreferenceDeepLink {
-    override val deepLink = "$URI/create-backup"
-}
-
-@Serializable
-data class RestoreBackup(val base64Uri: String) : PreferenceRoute

@@ -113,7 +113,6 @@ import java.util.stream.Stream;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.allapps.LawnchairAlphabeticalAppsList;
-import app.lawnchair.font.FontManager;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -1496,12 +1495,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             Button personalTab = findViewById(R.id.tab_personal);
             personalTab.setText(R.string.all_apps_personal_tab);
             personalTab.setAllCaps(false);
-            FontManager.INSTANCE.get(getContext()).setCustomFont(personalTab, R.id.font_button);
 
             Button workTab = findViewById(R.id.tab_work);
             workTab.setText(R.string.all_apps_work_tab);
             workTab.setAllCaps(false);
-            FontManager.INSTANCE.get(getContext()).setCustomFont(workTab, R.id.font_button);
         }
     }
 

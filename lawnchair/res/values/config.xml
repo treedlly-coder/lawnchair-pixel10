@@ -74,20 +74,14 @@
     <!-- which app drawer bg color to use by default -->
     <string name="config_default_app_drawer_bg_color" translatable="false">default</string>
 
-    <!-- which smartspace mode to use by default -->
-    <string name="config_default_smartspace_mode" translatable="false">lawnchair</string>
-
     <!-- which time format to use by default on smartspace -->
     <string name="config_default_smartspace_time_format" translatable="false">system</string>
-
 
     <!-- which hotseat mode to use by default -->
     <string name="config_default_hotseat_mode" translatable="false">lawnchair</string>
 
     <!-- which overlay to use by default -->
     <string name="config_default_overlay" translatable="false">none</string>
-
-
 
     <bool name="config_default_show_hotseat">true</bool>
     <bool name="config_default_always_reload_icons">true</bool>
@@ -114,7 +108,6 @@
     <bool name="config_default_show_hidden_apps_in_search">false</bool>
     <bool name="config_default_hide_private_space_in_search">false</bool>
     <bool name="config_default_enable_smart_hide">false</bool>
-    <bool name="config_default_enable_font_selection">true</bool>
     <bool name="config_default_enable_smartspace_calendar_selection">true</bool>
     <bool name="config_default_dts2">true</bool>
     <bool name="config_default_auto_show_keyboard_in_drawer">false</bool>
@@ -146,7 +139,6 @@
     <item name="config_default_workspace_padding_vertical" type="dimen" format="float">1.0</item>
     <item name="config_default_widget_padding_factor" type="dimen" format="float">1.0</item>
     <item name="config_default_drawer_padding_top" type="dimen" format="float">1.0</item>
-
 
     <!-- The max scale for the wallpaper when it's zoomed in -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1.10</item>

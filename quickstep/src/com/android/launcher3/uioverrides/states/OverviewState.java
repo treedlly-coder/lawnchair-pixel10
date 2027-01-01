@@ -168,10 +168,8 @@ public class OverviewState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        // Lawnchair-TODO-Colour: Check overviewScrimForegroundPrimary and overviewScrimForegroundSecondary
-        // Lawnchair-TODO-Colour: Move to OverviewScrim
         return new ScrimColors(
-                /* backgroundColor */ ColorTokens.OverviewScrimOverBlur.resolveColor(launcher),
+                /* backgroundColor */ ColorTokens.OverviewScrim.resolveColor(launcher),
                 /* foregroundColor */ PreferenceManager.getInstance(launcher)
                         .getRecentsTranslucentBackground().get()
                         ? Color.TRANSPARENT

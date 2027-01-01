@@ -28,9 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lawnchair.data.wallpaper.model.WallpaperViewModel
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.popup.LauncherOptionPopupItem
@@ -72,7 +75,10 @@ fun LauncherPopupPreference(
 
     val isHomeScreenLocked = prefs2.lockHomeScreen.getAdapter().state.value
 
-    var optionsList = optionsPref.state.value.toLauncherOptions()
+    val history = WallpaperViewModel.INSTANCE.get(LocalContext.current).wallpapers.collectAsStateWithLifecycle()
+    val showCarousel = !history.value.isNullOrEmpty()
+    val visible: (LauncherOptionPopupItem) -> Boolean = { showCarousel || it.identifier != "carousel" }
+    var optionsList = optionsPref.state.value.toLauncherOptions().filter(visible)
 
     PreferenceLayout(
         label = stringResource(R.string.popup_menu),
@@ -88,7 +94,7 @@ fun LauncherPopupPreference(
         ReorderablePreferenceGroup(
             label = stringResource(R.string.popup_menu_items),
             items = optionsList,
-            defaultList = LauncherOptionsPopup.DEFAULT_ORDER,
+            defaultList = LauncherOptionsPopup.DEFAULT_ORDER.filter(visible),
             onOrderChange = {
                 optionsList = it
                 optionsPref.onChange(it.toOptionOrderString())

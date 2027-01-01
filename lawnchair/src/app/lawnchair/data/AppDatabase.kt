@@ -5,7 +5,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
-import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.lawnchair.data.folder.FolderInfoEntity
 import app.lawnchair.data.folder.FolderItemEntity
@@ -23,12 +22,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun iconOverrideDao(): IconOverrideDao
     abstract fun wallpaperDao(): WallpaperDao
     abstract fun folderDao(): FolderDao
-
-    // Every DAO shares the same WAL. Only the backup writer needs a full checkpoint.
-    suspend fun checkpoint() {
-        val busy = iconOverrideDao().checkpoint(SimpleSQLiteQuery("pragma wal_checkpoint(full)"))
-        check(busy == 0) { "Database busy while preparing backup" }
-    }
 
     companion object {
         val MIGRATION_1_3 = object : Migration(1, 3) {

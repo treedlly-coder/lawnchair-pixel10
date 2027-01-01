@@ -17,8 +17,8 @@ internal inline fun PixelIconRule.render(
         if (art.intrinsicWidth <= 0 || art.intrinsicWidth != art.intrinsicHeight) return original
 
         // Both the adaptive drawable and launch animation expand the layers to 150%.
-        // The full-bleed PNG fills the viewport once, with only the One UI mask applied.
-        val foreground = InsetDrawable(art.mutate(), 1f / 6f)
+        // Scale Alipay within its solid blue margin, without enlarging the One UI mask.
+        val foreground = InsetDrawable(art.mutate(), (1f - scalePercent / 150f) / 2f)
         // Integer bounds can leave a pixel uncovered on the right or bottom edge.
         val background = ColorDrawable(0xFF000000.toInt() or edgeRgb)
         CustomAdaptiveIconDrawable(background, foreground)

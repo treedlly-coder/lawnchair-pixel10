@@ -77,7 +77,9 @@ class LawnchairIconProvider @Inject constructor(
         iconDpi: Int,
     ): Drawable {
         val user = UserHandle.getUserHandleForUid(appInfo.uid)
-        val pack = iconPackPref.get()
+        // An explicit per-component choice still wins. The seven curated replacements
+        // must also take effect when an installed global icon pack covers the same app.
+        val pack = if (pixelIconRules[appInfo.packageName]?.preferBundled == true) "" else iconPackPref.get()
         // No LauncherApps binder lookup or ComponentKey allocation on the default path.
         if (pack.isNotEmpty() || overrideRepo.hasOverride(appInfo.packageName, user)) {
             resolveComponentName(info, appInfo, user)?.let { component ->

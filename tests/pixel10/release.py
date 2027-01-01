@@ -31,7 +31,7 @@ def dump(kind, *args):
 
 
 info = dump("badging")
-assert "name='app.lawnchair.pixel10' versionCode='601' versionName='0.6.1'" in info
+assert "name='app.lawnchair.pixel10' versionCode='700' versionName='0.7.0'" in info
 assert "minSdkVersion:'37'" in info and "targetSdkVersion:'37'" in info
 assert "application-debuggable" not in info
 assert "launchable-activity: name='app.lawnchair.LawnchairLauncher'" in info
@@ -41,7 +41,7 @@ assert "android.intent.action.MAIN" in manifest
 for permission in ("INTERNET", "READ_CONTACTS", "READ_MEDIA_AUDIO", "PACKAGE_USAGE_STATS",
                    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
     assert "android.permission." + permission + "'" not in info, permission
-print("PASS PixelChair 0.6.1 (601), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
+print("PASS PixelChair 0.7.0 (700), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
 
 from edition import check_apk
 check_apk(apk, tools, "PixelChair")
@@ -67,7 +67,7 @@ with ZipFile(apk) as z:
                  "io.coil-kt", "io.github.mrsluffy")
     assert not any(lib["groupId"].startswith(forbidden) or
                    "ui-text-google-fonts" in lib["artifactId"] for lib in libs)
-    assert any(lib["groupId"] == "dev.rikka.shizuku" for lib in libs)
+    assert not any(lib["groupId"] == "dev.rikka.shizuku" for lib in libs)
 print(f"PASS Release arm64-v8a, {len(icons)} V3 resources, {len(V3_APPS)} package matches and cache revisions")
-print(f"PASS Release {len(libs)} packaged dependency records, Shizuku retained")
+print(f"PASS Release {len(libs)} packaged dependency records, Shizuku, libsu and Smartspacer absent")
 print(apk.name, apk.stat().st_size, hashlib.sha256(apk.read_bytes()).hexdigest())

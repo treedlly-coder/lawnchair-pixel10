@@ -57,10 +57,8 @@ import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-import com.android.launcher3.folder.FolderIcon;
 
 import app.lawnchair.hotseat.DisabledHotseat;
-import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -174,8 +172,7 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     private void setUpBackground() {
         if(!preferenceManager.getHotseatBG().get()) return;
-        // LC: Glass when Glass & blur is on for the dock, otherwise the flat custom background.
-        GradientDrawable background = BlurTokens.DockBackground.resolve(getContext());
+        GradientDrawable background = new GradientDrawable();
 
         var bgColor = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatBackgroundColor());
         var transparency = preferenceManager.getHotseatBGAlpha().get();
@@ -215,13 +212,11 @@ public class Hotseat extends FrameLayout implements Insettable {
     }
 
     /** Let cover-mode folders handle their own vertical swipe. */
-    public boolean isTouchOnIconWithSwipeGesture(float dragLayerX, float dragLayerY, boolean vertical) {
-        if (!vertical) return false;
+    boolean isTouchOnFolderCover(float dragLayerX, float dragLayerY) {
         float[] coord = new float[]{dragLayerX, dragLayerY};
         mActivity.getDragLayer().mapCoordInSelfToDescendant(mIconsContainer, coord);
         if (!Utilities.pointInView(mIconsContainer, coord[0], coord[1], 0)) return false;
-        View icon = Workspace.findIconInCellLayout(mIconsContainer, coord[0], coord[1]);
-        return icon instanceof FolderIcon folder && folder.hasConfiguredVerticalIconSwipeGesture();
+        return Workspace.isFolderCoverInCellLayout(mIconsContainer, coord[0], coord[1]);
     }
 
     public int getCellXFromOrder(int rank) {

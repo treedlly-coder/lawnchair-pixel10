@@ -31,8 +31,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_LONGPRESS;
 
 import android.content.Intent;
-import android.app.admin.DevicePolicyManager;
-import android.content.Context;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.view.GestureDetector;
@@ -53,8 +51,6 @@ import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchUtil;
-
-import app.lawnchair.LawnchairLauncher;
 
 /**
  * Helper class to handle touch on empty space in workspace and show options popup on long press
@@ -82,9 +78,6 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
     private int mLongPressState = STATE_CANCELLED;
 
     private final GestureDetector mGestureDetector;
-    private boolean mDoubleTapPending = false;
-
-    DevicePolicyManager mDpm;
 
     public WorkspaceTouchListener(Launcher launcher, Workspace<?> workspace) {
         mLauncher = launcher;
@@ -93,24 +86,13 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         // likely to cause movement.
         mTouchSlop = 2 * ViewConfiguration.get(launcher).getScaledTouchSlop();
         mGestureDetector = new GestureDetector(workspace.getContext(), this);
-        mDpm = (DevicePolicyManager) workspace.getContext().getSystemService(Context.DEVICE_POLICY_SERVICE);
+        mGestureDetector.setOnDoubleTapListener(null);
     }
 
     @Override
     public boolean onTouch(View view, MotionEvent ev) {
         int action = ev.getActionMasked();
-        if (action == ACTION_DOWN) {
-            mDoubleTapPending = false;
-        }
-
         mGestureDetector.onTouchEvent(ev);
-
-        if (mDoubleTapPending) {
-            if (action == ACTION_UP || action == ACTION_CANCEL) {
-                mDoubleTapPending = false;
-            }
-            return true;
-        }
 
         if (action == ACTION_DOWN) {
             // Check if we can handle long press.
@@ -255,14 +237,5 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 cancelLongPress();
             }
         }
-    }
-
-    @Override
-    public boolean onDoubleTap(MotionEvent event) {
-        mDoubleTapPending = true;
-        Context context = mWorkspace.getContext();
-        LawnchairLauncher launcher = Launcher.fromContext(context);
-        launcher.getGestureController().onDoubleTap();
-        return true;
     }
 }

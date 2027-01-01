@@ -31,7 +31,6 @@ import com.android.launcher3.R;
 import com.android.launcher3.pageindicators.PageIndicator;
 import com.android.launcher3.views.ActivityContext;
 
-import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.color.tokens.ColorStateListTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
@@ -57,7 +56,6 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
     protected void onFinishInflate() {
         super.onFinishInflate();
 
-        FontManager fontManager = FontManager.INSTANCE.get(getContext());
         for (int i = 0; i < getChildCount(); i++) {
             Button tab = (Button) getChildAt(i);
             tab.setAllCaps(false);
@@ -66,7 +64,7 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
 //            background.setDrawableByLayerId(android.R.id.mask, DrawableTokens.AllAppsTabsMaskDrawable.resolve(getContext()));
             tab.setBackground(DrawableTokens.AllAppsTabsBackground.resolve(getContext()));
             tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
-            fontManager.setCustomFont(tab, R.id.font_body_medium);
+            tab.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
         }
     }
 

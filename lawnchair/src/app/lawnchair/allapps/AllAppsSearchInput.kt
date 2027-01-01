@@ -21,7 +21,6 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +45,6 @@ import app.lawnchair.qsb.buildQsbStyle
 import app.lawnchair.qsb.rememberAllAppsQsbState
 import app.lawnchair.search.LawnchairSearchAdapterProvider
 import app.lawnchair.search.algorithms.LawnchairAppSearchAlgorithm
-import app.lawnchair.theme.blur.BlurTokens
-import app.lawnchair.theme.blur.GlassDrawable
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.util.ProvideLifecycleState
@@ -65,7 +62,6 @@ import com.android.launcher3.allapps.SearchUiManager
 import com.android.launcher3.allapps.search.AllAppsSearchBarController
 import com.android.launcher3.search.SearchCallback
 import com.android.launcher3.util.Themes
-import com.android.systemui.shared.system.BlurUtils
 import java.util.Locale
 import kotlin.math.max
 
@@ -103,7 +99,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     private var queryEmpty by mutableStateOf(true)
 
     private var bgAlphaState by mutableFloatStateOf(1f)
-    private val supportBlur = BlurUtils.supportsBlursOnWindows()
     private val bgAlphaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 300
         interpolator = DecelerateInterpolator()
@@ -158,26 +153,18 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 val themedQsb by prefs2.themedHotseatQsb.asState()
                 val state = rememberAllAppsQsbState(queryEmpty = queryEmpty)
 
-                val backgroundColor = if (supportBlur) {
-                    ColorTokens.SearchboxHighlightBlur.resolveColor(context)
-                } else {
-                    ColorTokens.SearchboxHighlight.resolveColor(context)
-                }
+                val backgroundColor = ColorTokens.SearchboxHighlight.resolveColor(context)
 
                 val backgroundAlpha by animateIntAsState(
                     if (isFocused || !queryEmpty) 0 else 100,
                 )
-                val glassBackground = remember(context) {
-                    BlurTokens.SearchBarBackground.resolve(context) as? GlassDrawable
-                }
 
                 // Ignore other theme attributes to preserve existing behavior
                 val style = buildQsbStyle(
                     context = context,
                     themed = themedQsb,
                     backgroundColor = backgroundColor,
-                    // With glass on, the glass background draws the tinted fill.
-                    backgroundAlpha = if (glassBackground != null) 0 else backgroundAlpha,
+                    backgroundAlpha = backgroundAlpha,
                     cornerRadius = 1f,
                     strokeColor = null,
                     strokeWidth = 0f,
@@ -193,17 +180,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                         updateHint()
                     },
                 )
-
-                if (glassBackground != null) {
-                    SideEffect {
-                        glassBackground.setColor(backgroundColor)
-                        glassBackground.cornerRadius = style.cornerRadiusPx
-                        // Fades out while typing, like the flat background did. The fade covers
-                        // the background blur; the text and icons stay.
-                        glassBackground.setFade(backgroundAlpha / 100f)
-                        qsbShell.background = glassBackground
-                    }
-                }
 
                 LawnchairTheme {
                     ProvideLifecycleState {

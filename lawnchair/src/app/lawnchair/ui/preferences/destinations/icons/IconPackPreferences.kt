@@ -56,8 +56,6 @@ import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.ui.preferences.LocalPreferenceInteractor
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
 import app.lawnchair.ui.preferences.components.DummyLauncherLayout
-import app.lawnchair.ui.preferences.components.WallpaperPreview
-import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.invariantDeviceProfile
 import app.lawnchair.ui.preferences.components.layout.NestedScrollStretch
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -95,23 +93,17 @@ fun IconPackPreferences(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                WithWallpaper { wallpaper ->
-                    DummyLauncherBox(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(top = 8.dp)
-                            .clip(MaterialTheme.shapes.large),
-                    ) {
-                        WallpaperPreview(
-                            wallpaper = wallpaper,
+                DummyLauncherBox(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(top = 8.dp)
+                        .clip(MaterialTheme.shapes.large),
+                ) {
+                    key(iconPackAdapter.state.value) {
+                        DummyLauncherLayout(
+                            idp = invariantDeviceProfile(),
                             modifier = Modifier.fillMaxSize(),
                         )
-                        key(iconPackAdapter.state.value) {
-                            DummyLauncherLayout(
-                                idp = invariantDeviceProfile(),
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
                     }
                 }
             }

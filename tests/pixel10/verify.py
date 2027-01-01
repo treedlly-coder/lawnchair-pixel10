@@ -23,6 +23,12 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 VARIANT = "LawnWithQuickstepPixelDebug"
 
 V3_APPS = {
+    "com.taobao.taobao": "taobao",
+    "com.openai.chatgpt": "chatgpt",
+    "com.tencent.mobileqq": "qq",
+    "deepal.com.cn.app": "deepal",
+    "com.google.earth": "earth",
+    "com.chinarailway.globalticketing": "rail",
     "com.eg.android.AlipayGphone": "alipay",
     "com.kanlixiang.android": "ideal",
     "cn.samsclub.app": "sams",
@@ -56,8 +62,8 @@ public class PowerManager {
     public boolean saving;
     public boolean isPowerSaveMode() { reads++; return saving; }
 }""",
-    "GlassPowerSave.java": """package app.lawnchair.blur;
-public final class GlassPowerSave {
+    "PowerSaver.java": """package app.lawnchair.util;
+public final class PowerSaver {
     public static boolean isOn(android.content.Context context) {
         return context.power.isPowerSaveMode();
     }
@@ -233,7 +239,6 @@ def check_icons(tmp):
         triples.extend((pkg, str(ids[icon]), art / (icon + ".png")))
     subprocess.run([*compiler, "-no-stdlib", "-no-reflect", "-classpath", stdlib,
                     "-d", jar, resources, APP / "icons/PixelIconRules.kt", APP / "icons/PixelIconRenderer.kt",
-                    APP / "theme/blur/WallpaperCadence.kt", HERE / "WallpaperCadenceTest.kt",
                     APP / "data/folder/FolderSelection.kt", HERE / "FolderSelectionTest.kt",
                     *sorted((HERE / "render").glob("*.kt")), HERE / "PixelIconRulesTest.kt"], check=True)
     subprocess.run(["java", "-cp", os.pathsep.join(map(str, (jar, stdlib))),
@@ -242,14 +247,11 @@ def check_icons(tmp):
         subprocess.run(["java", "-cp", os.pathsep.join(map(str, (jar, stdlib))),
                         f"app.lawnchair.icons.{suite}Kt", *args], check=True)
 
-    subprocess.run(["java", "-cp", os.pathsep.join(map(str, (jar, stdlib))),
-                    "app.lawnchair.theme.blur.WallpaperCadenceTestKt"], check=True)
-
 
 def check_icon_pixels(path, table):
     pairs = re.findall(r"resource 0x[0-9a-fA-F]+ drawable/(p10_v3_\w+)[^\n]*\n"
                        r"\s*\(nodpi[^)]*\) \(file\) (\S+)", table)
-    assert len(pairs) == 11 and {name for name, _ in pairs} == V3_RESOURCES, pairs
+    assert len(pairs) == 16 and {name for name, _ in pairs} == V3_RESOURCES, pairs
     args = []
     for name, entry in pairs:
         args.extend([ROOT / f"lawnchair/res/drawable-nodpi/{name}.png", entry])
@@ -270,13 +272,16 @@ def check_resources(path):
     assert icons == V3_RESOURCES, icons ^ V3_RESOURCES
     check_icon_pixels(path, table.decode())
     required = set("""
-        enable_cover_mode launch_cover_app smartspace_mode_google smartspace_mode_smartspacer
-        glass_live_wallpaper_capture_label glass_live_wallpaper_fps_label glass_live_wallpaper_fps_display
-        glass_live_wallpaper_capture_no_shizuku glass_blur_radius glass_blur_max_opacity
-        icon_pack infinite_scrolling_label gesture_swipe_up gesture_swipe_down restore_backup
-        home_screen_rotation_label font_weight_regular hidden_apps_label app_drawer_folder_settings
+        enable_cover_mode launch_cover_app icon_pack sarasa_ui_sc
+        home_screen_rotation_label hidden_apps_label app_drawer_folder_settings
     """.split())
     removed = set("""
+        smartspace_mode_google smartspace_mode_smartspacer
+        glass_live_wallpaper_capture_label glass_live_wallpaper_fps_label glass_live_wallpaper_fps_display
+        glass_live_wallpaper_capture_no_shizuku glass_blur_radius glass_blur_max_opacity
+        infinite_scrolling_label gesture_swipe_up gesture_swipe_down restore_backup
+        font_weight_regular auto_add_shortcuts_label auto_add_shortcuts_description
+        accessibility_service_config sleep_policy backup_restore backup_and_restore_label font_picker_label
         hotseat_auto_enrolled taskbar_edu_suggested_app_animation_description taskbar_edu_suggestions
         action_dismiss_prediction action_pin_prediction all_apps_predicted_icon_vertical_padding
         all_apps_prediction_row_separator all_apps_prediction_tip
@@ -340,15 +345,16 @@ def check_package():
     assert not perms.intersection("android.permission." + p for p in removed)
     assert not any(a.get(name) in {"app.lawnchair.START_ACTION", "android.intent.action.CREATE_SHORTCUT"}
                    for a in app.findall(".//intent-filter/action"))
-    assert any(p.get(name) == "rikka.shizuku.ShizukuProvider" for p in app.findall("provider"))
+    assert app.get(ANDROID + "allowBackup") == "false"
+    assert app.get(ANDROID + "backupAgent") is None
     print("PASS: packaged manifest, SDK 37, HOME launcher and removed permissions")
     libs = json.loads((artifacts / f"reports/licensee/android{VARIANT}/artifacts.json").read_text())
     forbidden = ("com.squareup.retrofit2", "com.squareup.okhttp3", "io.coil-kt", "com.squareup.leakcanary", "com.squareup.haha")
     assert not any(lib["groupId"].startswith(forbidden) for lib in libs)
     assert not any("ui-text-google-fonts" in lib["artifactId"] or
                    lib["groupId"] == "io.github.mrsluffy" for lib in libs)
-    assert any(lib["groupId"] == "dev.rikka.shizuku" for lib in libs)
-    print(f"PASS: {len(libs)} dependencies checked, Shizuku retained, Google Fonts, blur-engine and network clients absent")
+    assert not any(lib["groupId"] == "dev.rikka.shizuku" for lib in libs)
+    print(f"PASS: {len(libs)} dependencies checked, Shizuku, Google Fonts, blur-engine and network clients absent")
     apks = []
     for meta in (artifacts / "outputs/apk").rglob("output-metadata.json"):
         output = json.loads(meta.read_text())
@@ -356,7 +362,13 @@ def check_package():
             apks.extend(meta.parent / item["outputFile"] for item in output["elements"])
     assert len(apks) == 1, apks
     check_resources(apks[0])
-    forbidden_dex = (b"Lapp/lawnchair/icons/shape/", b"Lcom/android/launcher3/shapes/ShapesProvider;",
+    forbidden_dex = (
+        b"Lapp/lawnchair/smartspace/model/GoogleSmartspace;", b"Lapp/lawnchair/smartspace/model/Smartspacer;",
+        b"Lapp/lawnchair/blur/", b"Lapp/lawnchair/theme/blur/", b"Lapp/lawnchair/font/",
+        b"Lapp/lawnchair/gestures/", b"Lapp/lawnchair/backup/", b"Lapp/lawnchair/LawnchairAccessibilityService;",
+        b"Lcom/android/launcher3/SessionCommitReceiver;", b"Lcom/android/launcher3/LauncherBackupAgent;",
+        b"Lcom/android/launcher3/provider/RestoreDbTask;", b"Lcom/android/launcher3/AppWidgetsRestoredReceiver;",
+        b"Lrikka/shizuku/", b"Lcom/topjohnwu/superuser/", b"Lcom/kieronquinn/app/smartspacer/",b"Lapp/lawnchair/icons/shape/", b"Lcom/android/launcher3/shapes/ShapesProvider;",
                      b"GeneralCustomIconShapeCreator", b"GeneralIconShape;", b"icon_shape_model",
                      b"custom_folder_shape", b"custom_icon_shape", b"prefs_wrapAdaptive",
                      b"/shape_options", b"enableLauncherIconShapes", b"Lapp/lawnchair/FeedBridge;", b"Lapp/lawnchair/search/algorithms/engine/",
@@ -382,12 +394,8 @@ def check_package():
                 b"Lapp/lawnchair/search/algorithms/LawnchairAppSearchAlgorithm;"}
     expected.update({
         b"|px3:", b"Lapp/lawnchair/icons/PixelIconRendererKt;",
-        b"Lapp/lawnchair/gestures/folder/FolderCoverModeGestureListener;",
-        b"Lapp/lawnchair/smartspace/model/GoogleSmartspace;", b"Lapp/lawnchair/smartspace/model/Smartspacer;",
-        b"Lapp/lawnchair/blur/WallpaperCaptureService;", b"Lapp/lawnchair/blur/LiveWallpaperCapture;",
-        b"Lapp/lawnchair/theme/blur/LiveWallpaperStream;", b"Lapp/lawnchair/theme/blur/WallpaperCadence;",
+        b"Lapp/lawnchair/folder/FolderCoverModeGestureListener;",
         b"Lcom/android/launcher3/model/DockOverflowMigration;", b"Lapp/lawnchair/preferences2/DrawerLayoutMigration;",
-        b"Lapp/lawnchair/font/FontCache$TTFFont;", b"Lapp/lawnchair/font/FontCache$ResourceFont;",
     })
     expected.update(pkg.encode() for pkg in V3_APPS)
     with ZipFile(apks[0]) as apk:

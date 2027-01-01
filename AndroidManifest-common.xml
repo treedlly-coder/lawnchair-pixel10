@@ -40,7 +40,6 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.ACCESS_RESTRICTED_SETTINGS" />
     
     <!-- for rotating surface by arbitrary degree -->
@@ -74,35 +73,14 @@
     <uses-permission android:name="${applicationId}.permission.GRID_CONTROL" />
 
     <application
-        android:backupAgent="com.android.launcher3.LauncherBackupAgent"
+        android:allowBackup="false"
         android:name="app.lawnchair.LawnchairApp"
-        android:fullBackupOnly="true"
-        android:backupInForeground="true"
-        android:fullBackupContent="@xml/backupscheme"
         android:hardwareAccelerated="true"
         android:icon="@drawable/ic_launcher_home"
         android:label="@string/derived_app_name"
         android:largeHeap="@bool/config_largeHeap"
-        android:restoreAnyVersion="true"
         android:supportsRtl="true"
         tools:replace="android:label">
-
-        <!-- Intent received when a session is committed -->
-        <receiver
-            android:name="com.android.launcher3.SessionCommitReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.pm.action.SESSION_COMMITTED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- Intent received used to initialize a restored widget -->
-        <receiver android:name="com.android.launcher3.AppWidgetsRestoredReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED"/>
-            </intent-filter>
-        </receiver>
 
         <service
             android:name="com.android.launcher3.notification.NotificationListener"

@@ -56,7 +56,6 @@ import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 
-import app.lawnchair.theme.blur.GlassDrawable;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
@@ -274,9 +273,9 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
                         view.setBackground(DrawableTokens.SingleItemPrimary.resolve(getContext()));
                     } else if (totalVisibleShortcuts > 1) {
                         if (numVisibleShortcut == 0) {
-                            view.setBackground(newItemBackground(mRoundedTop));
+                            view.setBackground(mRoundedTop.getConstantState().newDrawable());
                         } else if (numVisibleShortcut == (totalVisibleShortcuts - 1)) {
-                            view.setBackground(newItemBackground(mRoundedBottom));
+                            view.setBackground(mRoundedBottom.getConstantState().newDrawable());
                         } else {
                             view.setBackground(DrawableTokens.MiddleItemPrimary.resolve(getContext()));
                         }
@@ -290,16 +289,6 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
 
         colorAnimator.setDuration(0).start();
         measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
-    }
-
-    /** LC: A popup item background with the corners of {@code shape}, as glass when glass is on for popups. */
-    private Drawable newItemBackground(GradientDrawable shape) {
-        GradientDrawable bg = DrawableTokens.MiddleItemPrimary.resolve(getContext());
-        if (bg instanceof GlassDrawable) {
-            ((GlassDrawable) bg).copyShapeFrom(shape);
-            return bg;
-        }
-        return shape.getConstantState().newDrawable();
     }
 
     /**
@@ -388,9 +377,7 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
                     mOutlineRadius, getMeasuredWidth(), getMeasuredHeight(),
                     mArrowOffsetHorizontal, -mArrowOffsetVertical,
                     !mIsAboveIcon, mIsLeftAligned,
-                    mArrowColor)
-                    // LC: Glass like the popup items, when glass is on for popups.
-                    .setGlass(DrawableTokens.PopupArrowBackground.resolve(getContext())));
+                    mArrowColor));
             setElevation(mElevation);
             mArrow.setElevation(mElevation);
         }
@@ -667,7 +654,6 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
             setPivotY(mIsAboveIcon ? getMeasuredHeight() : 0f);
         }
     }
-
 
     protected AnimatorSet getOpenCloseAnimator(boolean isOpening, int scaleDuration,
             int fadeStartDelay, int fadeDuration, int childFadeStartDelay, int childFadeDuration,

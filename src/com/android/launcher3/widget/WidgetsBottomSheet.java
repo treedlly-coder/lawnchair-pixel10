@@ -46,7 +46,6 @@ import com.android.launcher3.widget.util.WidgetsTableUtils;
 
 import java.util.List;
 
-import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
 /**
@@ -74,8 +73,7 @@ public class WidgetsBottomSheet extends BaseWidgetSheet {
         mContent = findViewById(R.id.widgets_bottom_sheet);
         TextView mTitle = findViewById(R.id.title);
 
-        FontManager fontManager = FontManager.INSTANCE.get(getContext());
-        fontManager.setCustomFont(mTitle, R.id.font_heading);
+        mTitle.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         mContent.setBackground(DrawableTokens.WidgetsBottomSheetBackground.resolve(getContext()));
     }

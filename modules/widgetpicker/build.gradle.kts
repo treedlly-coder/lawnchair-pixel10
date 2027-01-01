@@ -82,7 +82,6 @@ dependencies {
 
     // Compose UI dependencies
     implementation(libs.compose.ui)
-    implementation(libs.compose.runtime.livedata)
     implementation(libs.compose.foundation.layout)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)

@@ -29,23 +29,15 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.WorkerThread;
 
 import com.android.launcher3.Flags;
-import com.android.launcher3.LauncherPrefs;
-import com.android.launcher3.SessionCommitReceiver;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.dagger.LauncherBaseAppComponent;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.logging.FileLog;
-import com.android.launcher3.model.ItemInstallQueue;
 import com.android.launcher3.util.ApplicationInfoWrapper;
 import com.android.launcher3.util.DaggerSingletonObject;
-import com.android.launcher3.util.IntArray;
-import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.PackageUserKey;
-import com.android.launcher3.util.Preconditions;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,14 +53,6 @@ import javax.inject.Inject;
 @SuppressWarnings("NewApi")
 @LauncherAppSingleton
 public class InstallSessionHelper {
-
-    @NonNull
-    private static final String LOG = "InstallSessionHelper";
-
-    // Set<String> of session ids of promise icons that have been added to the home screen
-    // as FLAG_PROMISE_NEW_INSTALLS.
-    @NonNull
-    public static final String PROMISE_ICON_IDS = "promise_icon_ids";
 
     private static final boolean DEBUG = false;
 
@@ -88,41 +72,11 @@ public class InstallSessionHelper {
     @NonNull
     private final HashMap<String, Boolean> mSessionVerifiedMap = new HashMap<>();
 
-    @Nullable
-    private IntSet mPromiseIconIds;
-
     @Inject
     public InstallSessionHelper(@NonNull @ApplicationContext final Context context) {
         mInstaller = context.getPackageManager().getPackageInstaller();
         mAppContext = context.getApplicationContext();
         mLauncherApps = context.getSystemService(LauncherApps.class);
-    }
-
-    @WorkerThread
-    @NonNull
-    private IntSet getPromiseIconIds() {
-        Preconditions.assertWorkerThread();
-        if (mPromiseIconIds != null) {
-            return mPromiseIconIds;
-        }
-        mPromiseIconIds = IntSet.wrap(IntArray.fromConcatString(
-                LauncherPrefs.get(mAppContext).get(LauncherPrefs.PROMISE_ICON_IDS)));
-
-        IntArray existingIds = new IntArray();
-        for (SessionInfo info : getActiveSessions().values()) {
-            existingIds.add(info.getSessionId());
-        }
-        IntArray idsToRemove = new IntArray();
-
-        for (int i = mPromiseIconIds.size() - 1; i >= 0; --i) {
-            if (!existingIds.contains(mPromiseIconIds.getArray().get(i))) {
-                idsToRemove.add(mPromiseIconIds.getArray().get(i));
-            }
-        }
-        for (int i = idsToRemove.size() - 1; i >= 0; --i) {
-            mPromiseIconIds.getArray().removeValue(idsToRemove.get(i));
-        }
-        return mPromiseIconIds;
     }
 
     @NonNull
@@ -147,11 +101,6 @@ public class InstallSessionHelper {
             }
         }
         return null;
-    }
-
-    private void updatePromiseIconPrefs() {
-        LauncherPrefs.get(mAppContext).put(LauncherPrefs.PROMISE_ICON_IDS,
-                getPromiseIconIds().getArray().toConcatString());
     }
 
     @Nullable
@@ -198,52 +147,6 @@ public class InstallSessionHelper {
             }
         }
         return list;
-    }
-
-    @WorkerThread
-    public boolean promiseIconAddedForId(final int sessionId) {
-        // Make sure the session id is valid.
-        return sessionId != -1 && getPromiseIconIds().contains(sessionId);
-    }
-
-    @WorkerThread
-    public void removePromiseIconId(final int sessionId) {
-        if (promiseIconAddedForId(sessionId)) {
-            getPromiseIconIds().getArray().removeValue(sessionId);
-            updatePromiseIconPrefs();
-        }
-    }
-
-    /**
-     * Add a promise app icon to the workspace iff:
-     * - The settings for it are enabled
-     * - The user installed the app
-     * - There is an app icon and label (For apps with no launching activity, no icon is provided).
-     * - The app is not already installed
-     * - A promise icon for the session has not already been created
-     */
-    @WorkerThread
-    void tryQueuePromiseAppIcon(@Nullable final PackageInstaller.SessionInfo sessionInfo) {
-        if (sessionInfo != null
-                && SessionCommitReceiver.isEnabled(mAppContext, getUserHandle(sessionInfo))
-                && verifySessionInfo(sessionInfo)
-                && !promiseIconAddedForId(sessionInfo.getSessionId())) {
-            // In case of unarchival, we do not want to add a workspace promise icon if one is
-            // not already present. For general app installations however, we do support it.
-            if (ATLEAST_V && (!Flags.enableSupportForArchiving() || !sessionInfo.isUnarchival())) {
-                FileLog.d(LOG, "Adding package name to install queue: "
-                        + sessionInfo.getAppPackageName()
-                        + "Package installer: "
-                        + sessionInfo.getInstallerPackageName()
-                        + "Session id: "
-                        + sessionInfo.getSessionId());
-                ItemInstallQueue.INSTANCE.get(mAppContext)
-                        .queueItem(sessionInfo.getAppPackageName(), getUserHandle(sessionInfo));
-            }
-
-            getPromiseIconIds().add(sessionInfo.getSessionId());
-            updatePromiseIconPrefs();
-        }
     }
 
     public boolean verifySessionInfo(@Nullable final PackageInstaller.SessionInfo sessionInfo) {

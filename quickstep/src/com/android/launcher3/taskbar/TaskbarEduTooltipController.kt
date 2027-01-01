@@ -51,8 +51,6 @@ import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
 import com.android.quickstep.util.ContextualSearchInvoker
 import com.android.quickstep.util.LottieAnimationColorUtils
-import com.android.wm.shell.shared.TypefaceUtils
-import com.android.wm.shell.shared.TypefaceUtils.FontFamily
 import java.io.PrintWriter
 
 /** First EDU step for swiping up to show transient Taskbar. */
@@ -163,10 +161,6 @@ open class TaskbarEduTooltipController(context: Context) :
         tooltipStep = TOOLTIP_STEP_FEATURES
         inflateTooltip(R.layout.taskbar_edu_swipe)
         tooltip?.run {
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.taskbar_edu_title),
-                FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED,
-            )
             val swipeAnimation = requireViewById<LottieAnimationView>(R.id.swipe_animation)
             swipeAnimation.contentDescription =
                 context.getString(R.string.taskbar_edu_swipe_animation_description)
@@ -210,19 +204,6 @@ open class TaskbarEduTooltipController(context: Context) :
             )
             handleEduAnimations(listOf(splitscreenAnim, pinningAnim))
 
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.taskbar_edu_title),
-                FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED,
-            )
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.splitscreen_text),
-                FontFamily.GSF_BODY_MEDIUM,
-            )
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.pinning_text),
-                FontFamily.GSF_BODY_MEDIUM,
-            )
-
             // Set up layout parameters.
             content.updateLayoutParams { width = MATCH_PARENT }
             updateLayoutParams<MarginLayoutParams> {
@@ -264,14 +245,6 @@ open class TaskbarEduTooltipController(context: Context) :
 
         tooltip?.run {
             allowTouchDismissal = true
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.taskbar_edu_title),
-                FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED,
-            )
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.pinning_text),
-                FontFamily.GSF_BODY_MEDIUM,
-            )
 
             val pinningAnim =
                 requireViewById<LottieAnimationView>(R.id.standalone_pinning_animation)
@@ -328,12 +301,6 @@ open class TaskbarEduTooltipController(context: Context) :
             searchEdu.supportLightTheme()
             handleEduAnimations(listOf(searchEdu))
             val eduSubtitle: TextView = requireViewById(R.id.search_edu_text)
-
-            TypefaceUtils.setTypeface(
-                requireViewById(R.id.taskbar_edu_title),
-                FontFamily.GSF_HEADLINE_SMALL_EMPHASIZED,
-            )
-            TypefaceUtils.setTypeface(eduSubtitle, FontFamily.GSF_BODY_SMALL)
 
             showDisclosureText(eduSubtitle)
             updateLayoutParams<BaseDragLayer.LayoutParams> {

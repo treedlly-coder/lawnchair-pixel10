@@ -24,15 +24,11 @@ import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.Nullable;
 
-import app.lawnchair.theme.blur.GlassDrawable;
-
-import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.R;
 import com.android.launcher3.dragndrop.DraggableView;
@@ -129,19 +125,7 @@ public class DragPreviewProvider {
                     Bitmap.Config.ARGB_8888);
         }
 
-        FastBitmapDrawable preview = new FastBitmapDrawable(bitmap);
-        // LC: A bitmap can't hold the compositor blur, so glass folders get a live glass layer
-        // under the drag bitmap. The DragView is in the launcher window, so it blurs normally.
-        if (mView instanceof FolderIcon) {
-            GlassDrawable glass = ((FolderIcon) mView).createGlassDragBackground();
-            if (glass != null) {
-                LayerDrawable layers = new LayerDrawable(new Drawable[] {glass, preview});
-                int inset = blurSizeOutline / 2;
-                layers.setLayerInset(0, inset, inset, inset, inset);
-                return layers;
-            }
-        }
-        return preview;
+        return new FastBitmapDrawable(bitmap);
     }
 
     /**

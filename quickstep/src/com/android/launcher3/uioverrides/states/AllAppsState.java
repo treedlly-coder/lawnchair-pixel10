@@ -25,11 +25,9 @@ import android.graphics.Color;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.util.BaseDepthControllerImpl;
@@ -37,9 +35,6 @@ import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
 import java.util.concurrent.TimeUnit;
 
-import app.lawnchair.blur.GlassPowerSave;
-import app.lawnchair.blur.GlassSurface;
-import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
 
 /**
@@ -50,7 +45,6 @@ public class AllAppsState extends LauncherState {
     private static final int STATE_FLAGS =
             FLAG_WORKSPACE_INACCESSIBLE | FLAG_CLOSE_POPUPS | FLAG_HOTSEAT_INACCESSIBLE;
     private static final long BACK_CUJ_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(5);
-
 
     public AllAppsState(int id) {
         super(id, LAUNCHER_STATE_ALLAPPS, STATE_FLAGS);
@@ -157,11 +151,6 @@ public class AllAppsState extends LauncherState {
     }
 
     @Override
-    public boolean shouldBlurWorkspace(LauncherState targetState) {
-        return targetState == ALL_APPS || targetState == NORMAL;
-    }
-
-    @Override
     public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
         PageAlphaProvider superPageAlphaProvider = super.getWorkspacePageAlphaProvider(launcher);
         return new PageAlphaProvider(DECELERATE_2) {
@@ -184,22 +173,7 @@ public class AllAppsState extends LauncherState {
     }
 
     private static boolean isWorkspaceVisible(Launcher launcher) {
-        // LC: On phones the workspace shows behind the drawer only to be blurred. Without the blur
-        // (not available right now, or Glass & blur's drawer surface off) its icons would show
-        // through sharp, so hide it.
-        return launcher.getDeviceProfile().getDeviceProperties().isTablet()
-                || (Flags.allAppsSheetForHandheld() && BlurTokens.isDepthBlurEnabled(launcher)
-                        && (launcher.isAllAppsBackgroundBlurEnabled()
-                                || isBlurredWithoutCompositor(launcher)));
-    }
-
-    /**
-     * LC: Whether Glass & blur blurs the icons itself, see BaseDepthControllerImpl. That needs
-     * RenderEffect (API 31), and battery saver turns it off.
-     */
-    private static boolean isBlurredWithoutCompositor(Launcher launcher) {
-        return Utilities.ATLEAST_S && BlurTokens.isGlass(launcher, GlassSurface.DRAWER)
-                && !GlassPowerSave.isOn(launcher);
+        return launcher.getDeviceProfile().getDeviceProperties().isTablet();
     }
 
     @Override
@@ -227,17 +201,10 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        int backgroundColor;
-        if (!launcher.getDeviceProfile().shouldShowAllAppsOnSheet()) {
-            // Always use an opaque scrim if there's no sheet.
-            backgroundColor = ColorTokens.AllAppsScrimColor.resolveColor(launcher);
-        } else if (!Flags.allAppsBlur()) {
-            // If there's a sheet but no blur, use the old scrim color.
-            backgroundColor = LawnchairUtilsKt.getAllAppsBackgroundColor(launcher, 
-                ColorTokens.WidgetsPickerScrim.resolveColor(launcher));
-        } else {
-            backgroundColor = ColorTokens.AllAppsScrimColor.resolveColor(launcher);
-        }
+        int backgroundColor = launcher.getDeviceProfile().shouldShowAllAppsOnSheet()
+                ? LawnchairUtilsKt.getAllAppsBackgroundColor(launcher,
+                        ColorTokens.WidgetsPickerScrim.resolveColor(launcher))
+                : ColorTokens.AllAppsScrimColor.resolveColor(launcher);
         return new ScrimColors(backgroundColor, /* foregroundColor */ Color.TRANSPARENT);
     }
 }

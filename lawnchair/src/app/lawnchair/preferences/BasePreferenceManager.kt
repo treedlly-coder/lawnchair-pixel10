@@ -19,7 +19,6 @@ package app.lawnchair.preferences
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import app.lawnchair.font.FontCache
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherPrefs
 import java.util.concurrent.CopyOnWriteArraySet
@@ -27,7 +26,7 @@ import org.json.JSONObject
 
 sealed class BasePreferenceManager(private val context: Context) : SharedPreferences.OnSharedPreferenceChangeListener {
     val sp: SharedPreferences = LauncherPrefs.getPrefs(context)
-    val prefsMap = mutableMapOf<String, BasePref<*>>()
+    private val prefsMap = mutableMapOf<String, BasePref<*>>()
 
     private var changedPrefs: MutableSet<BasePref<*>>? = null
     private var editor: SharedPreferences.Editor? = null
@@ -303,19 +302,6 @@ sealed class BasePreferenceManager(private val context: Context) : SharedPrefere
             currentValue = newValue
             editSp { putStringSet(key, newValue) }
         }
-    }
-
-    inner class FontPref(
-        key: String,
-        defaultValue: FontCache.Font,
-        primaryListener: ChangeListener? = null,
-    ) : StringBasedPref<FontCache.Font>(key, defaultValue, primaryListener) {
-
-        override fun parse(stringValue: String): FontCache.Font = runCatching {
-            FontCache.Font.fromJsonString(context, stringValue)
-        }.getOrDefault(defaultValue)
-
-        override fun stringify(value: FontCache.Font) = value.toJsonString()
     }
 
     inner class ObjectPref<T>(

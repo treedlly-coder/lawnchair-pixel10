@@ -18,22 +18,15 @@ package com.android.launcher3.model;
 
 import static android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID;
 
-import static com.android.launcher3.LauncherSettings.Favorites.DESKTOP_ICON_FLAG;
-import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
-import static com.android.launcher3.model.data.AppInfo.makeLaunchIntent;
-import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_ARCHIVED;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
 import android.content.pm.ShortcutInfo;
 import android.os.UserHandle;
 import android.util.Log;
@@ -44,12 +37,10 @@ import androidx.annotation.UiThread;
 import androidx.annotation.WorkerThread;
 
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherSettings.Favorites;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.dagger.LauncherBaseAppComponent;
@@ -199,13 +190,6 @@ public class ItemInstallQueue {
     }
 
     /**
-     * Adds an item to the install queue
-     */
-    public void queueItem(String packageName, UserHandle userHandle) {
-        queuePendingShortcutInfo(new PendingInstallShortcutInfo(packageName, userHandle));
-    }
-
-    /**
      * Returns a stream of all pending shortcuts in the queue
      */
     @WorkerThread
@@ -265,15 +249,6 @@ public class ItemInstallQueue {
         @Nullable AppWidgetProviderInfo providerInfo;
 
         /**
-         * Initializes a PendingInstallShortcutInfo to represent a pending launcher target.
-         */
-        public PendingInstallShortcutInfo(String packageName, UserHandle userHandle) {
-            itemType = Favorites.ITEM_TYPE_APPLICATION;
-            intent = new Intent().setPackage(packageName);
-            user = userHandle;
-        }
-
-        /**
          * Initializes a PendingInstallShortcutInfo to represent a deep shortcut.
          */
         public PendingInstallShortcutInfo(ShortcutInfo info) {
@@ -306,39 +281,6 @@ public class ItemInstallQueue {
         @SuppressWarnings("NewApi")
         public Pair<ItemInfo, Object> getItemInfo(Context context) {
             switch (itemType) {
-                case ITEM_TYPE_APPLICATION: {
-                    String packageName = intent.getPackage();
-                    List<LauncherActivityInfo> laiList =
-                            context.getSystemService(LauncherApps.class)
-                                    .getActivityList(packageName, user);
-
-                    final WorkspaceItemInfo si = new WorkspaceItemInfo();
-                    si.user = user;
-
-                    LauncherActivityInfo lai;
-                    boolean usePackageIcon = laiList.isEmpty();
-                    if (usePackageIcon) {
-                        lai = null;
-                        si.intent = makeLaunchIntent(new ComponentName(packageName, ""))
-                                .setPackage(packageName);
-                        si.status |= WorkspaceItemInfo.FLAG_AUTOINSTALL_ICON;
-                    } else {
-                        lai = laiList.get(0);
-                        si.intent = makeLaunchIntent(lai);
-                        try {
-                            if (Utilities.ATLEAST_V && Flags.enableSupportForArchiving()
-                                    && lai.getActivityInfo().isArchived) {
-                                si.runtimeStatusFlags |= FLAG_ARCHIVED;
-                            }
-                        } catch (Throwable t) {
-                            // ignore
-                        }
-                    }
-                    LauncherAppState.getInstance(context).getIconCache()
-                            .getTitleAndIcon(si, () -> lai,
-                                    DESKTOP_ICON_FLAG.withUsePackageIcon(usePackageIcon));
-                    return Pair.create(si, null);
-                }
                 case ITEM_TYPE_DEEP_SHORTCUT: {
                     WorkspaceItemInfo itemInfo = new WorkspaceItemInfo(shortcutInfo, context);
                     LauncherAppState.getInstance(context).getIconCache()
@@ -398,8 +340,6 @@ public class ItemInstallQueue {
 
     private PendingInstallShortcutInfo decode(int itemType, UserHandle user, Intent intent) {
         switch (itemType) {
-            case Favorites.ITEM_TYPE_APPLICATION:
-                return new PendingInstallShortcutInfo(intent.getPackage(), user);
             case Favorites.ITEM_TYPE_DEEP_SHORTCUT: {
                 List<ShortcutInfo> si = ShortcutKey.fromIntent(intent, user)
                         .buildRequest(mContext)

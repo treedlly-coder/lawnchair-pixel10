@@ -66,7 +66,6 @@ import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.model.DeviceGridState;
-import com.android.launcher3.provider.RestoreDbTask;
 import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.DaggerSingletonTracker;
@@ -362,7 +361,6 @@ public class InvariantDeviceProfile {
                 context,
                 gridName,
                 displayInfo,
-                (RestoreDbTask.isPending(mPrefs) && !Flags.oneGridSpecs()),
                 mPrefs.get(FIXED_LANDSCAPE_MODE)
         );
 
@@ -402,7 +400,6 @@ public class InvariantDeviceProfile {
                 context,
                 gridName,
                 displayInfo,
-                (RestoreDbTask.isPending(mPrefs) && !Flags.oneGridSpecs()),
                 mPrefs.get(FIXED_LANDSCAPE_MODE)
         );
 
@@ -427,15 +424,6 @@ public class InvariantDeviceProfile {
         return allOptions.stream()
                 .filter(option -> option.grid.numColumns == numColumns)
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * @deprecated This is a temporary solution because on the backup and restore case we modify the
-     * IDP, this resets it. b/332974074
-     */
-    @Deprecated
-    public void reset(Context context) {
-        initGrid(context, getCurrentGridName(context));
     }
 
     private void initGrid(Context context, Info displayInfo, DisplayOption displayOption,
@@ -646,8 +634,8 @@ public class InvariantDeviceProfile {
     }
 
     private static boolean firstGridFilter(GridOption gridOption, int deviceType,
-            boolean allowDisabledGrid, boolean isFixedLandscapeMode) {
-        return (gridOption.isEnabled(deviceType) || allowDisabledGrid)
+            boolean isFixedLandscapeMode) {
+        return gridOption.isEnabled(deviceType)
                 && gridOption.filterByFlag(deviceType, isFixedLandscapeMode);
     }
 
@@ -655,7 +643,6 @@ public class InvariantDeviceProfile {
             Context context,
             String gridName,
             Info displayInfo,
-            boolean allowDisabledGrid,
             boolean isFixedLandscapeMode
     ) {
         ArrayList<DisplayOption> profiles = new ArrayList<>();
@@ -669,7 +656,7 @@ public class InvariantDeviceProfile {
                         && GridOption.TAG_NAME.equals(parser.getName())) {
                     GridOption gridOption = new GridOption(
                             context, Xml.asAttributeSet(parser), displayInfo);
-                    if (firstGridFilter(gridOption, displayInfo.getDeviceType(), allowDisabledGrid,
+                    if (firstGridFilter(gridOption, displayInfo.getDeviceType(),
                             isFixedLandscapeMode)) {
                         final int displayDepth = parser.getDepth();
                         while (((type = parser.next()) != XmlPullParser.END_TAG
@@ -690,8 +677,8 @@ public class InvariantDeviceProfile {
         ArrayList<DisplayOption> filteredProfiles = new ArrayList<>();
         if (!TextUtils.isEmpty(gridName)) {
             for (DisplayOption option : profiles) {
-                if (gridName.equals(option.grid.name) && (option.grid.isEnabled(
-                        displayInfo.getDeviceType()) || allowDisabledGrid)) {
+                if (gridName.equals(option.grid.name) && option.grid.isEnabled(
+                        displayInfo.getDeviceType())) {
                     filteredProfiles.add(option);
                 }
             }
@@ -832,18 +819,6 @@ public class InvariantDeviceProfile {
             minDisplayHeightPx = Math.min(minDisplayHeightPx, display.size.y);
         }
         return new int[]{minDisplayWidthPx, minDisplayHeightPx};
-    }
-
-    /**
-     * Returns the GridOption associated to the given file name or null if the fileName is not
-     * supported.
-     * Ej, launcher.db -> "normal grid", launcher_4_by_4.db -> "practical grid"
-     */
-    public GridOption getGridOptionFromFileName(Context context, String fileName) {
-        return parseAllGridOptions(context).stream()
-                .filter(gridOption -> Objects.equals(gridOption.dbFile, fileName))
-                .findFirst()
-                .orElse(null);
     }
 
     /**
@@ -1105,7 +1080,7 @@ public class InvariantDeviceProfile {
             boolean isLandscape) {
         // Get predefined profiles for provided displayInfo without using any main device's pref.
         List<DisplayOption> allOptions = getPredefinedDeviceProfiles(context,
-                /* gridName= */ null, displayInfo, /* allowDisabledGrid= */ false,
+                /* gridName= */ null, displayInfo,
                 /* isFixedLandscapeMode= */ false);
 
         return new DisplayOptionSpec(

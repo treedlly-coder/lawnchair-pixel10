@@ -70,7 +70,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import app.lawnchair.gestures.folder.FolderCoverMode;
+import app.lawnchair.folder.FolderCoverMode;
 
 public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Launcher> {
 

@@ -83,7 +83,6 @@ class InstallSessionTrackerTest {
         // Then
         verify(mockCallback).onInstallSessionCreated(any())
         verify(mockCallback).onUpdateSessionDisplay(expectedPackageKey, expectedSession)
-        verify(mockInstallSessionHelper).tryQueuePromiseAppIcon(expectedSession)
     }
 
     @Test
@@ -128,7 +127,7 @@ class InstallSessionTrackerTest {
     }
 
     @Test
-    fun `onFinished failure calls onSessionFailure and promise icon removal for existing icon`() {
+    fun `onFinished failure calls onSessionFailure for verified session`() {
         // Given
         val expectedSessionId = 1
         val expectedPackage = "appPackageName"
@@ -143,12 +142,10 @@ class InstallSessionTrackerTest {
             .thenReturn(expectedSession)
         whenever(mockInstallSessionHelper.activeSessions)
             .thenReturn(hashMapOf(expectedPackageKey to expectedSession))
-        whenever(mockInstallSessionHelper.promiseIconAddedForId(expectedSessionId)).thenReturn(true)
         // When
         installSessionTracker.onFinished(expectedSessionId, /* success */ false)
         // Then
         verify(mockCallback).onSessionFailure(expectedPackage, expectedPackageKey.mUser)
-        verify(mockInstallSessionHelper).removePromiseIconId(expectedSessionId)
     }
 
     @Test
@@ -170,7 +167,7 @@ class InstallSessionTrackerTest {
     }
 
     @Test
-    fun `onBadgingChanged triggers session display update and queues promise icon if verified`() {
+    fun `onBadgingChanged triggers session display update if verified`() {
         // Given
         val expectedSessionId = 1
         val expectedSession =
@@ -186,7 +183,6 @@ class InstallSessionTrackerTest {
         installSessionTracker.onBadgingChanged(expectedSessionId)
         // Then
         verify(mockCallback).onUpdateSessionDisplay(expectedPackageKey, expectedSession)
-        verify(mockInstallSessionHelper).tryQueuePromiseAppIcon(expectedSession)
     }
 
     @Test

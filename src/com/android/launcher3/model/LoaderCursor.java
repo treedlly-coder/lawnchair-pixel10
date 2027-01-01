@@ -48,12 +48,9 @@ import com.android.launcher3.BuildConfigs;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
-import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.icons.IconCache;
 import com.android.launcher3.logging.FileLog;
@@ -98,7 +95,6 @@ public class LoaderCursor extends CursorWrapper {
     private final PackageManagerHelper mPmHelper;
     private final IconCache mIconCache;
     private final InvariantDeviceProfile mIDP;
-    private final @Nullable LauncherRestoreEventLogger mRestoreEventLogger;
 
     private final IntArray mItemsToRemove = new IntArray();
     private final IntArray mRestoredRows = new IntArray();
@@ -148,7 +144,6 @@ public class LoaderCursor extends CursorWrapper {
     public LoaderCursor(
             @Assisted Cursor cursor,
             @Assisted UserManagerState userManagerState,
-            @Assisted @Nullable LauncherRestoreEventLogger restoreEventLogger,
             @ApplicationContext Context context,
             IconCache iconCache,
             InvariantDeviceProfile idp,
@@ -162,7 +157,6 @@ public class LoaderCursor extends CursorWrapper {
         mPmHelper = pmHelper;
 
         allUsers = userManagerState.allUsers;
-        mRestoreEventLogger = restoreEventLogger;
 
         preferenceManager2 = PreferenceManager2.getInstance(mContext);
         mPM = mContext.getPackageManager();
@@ -434,17 +428,7 @@ public class LoaderCursor extends CursorWrapper {
             boolean loadIconFromCache,
             WorkspaceItemInfo info
     ) {
-        boolean isPreArchived = Utilities.ATLEAST_V && Flags.enableSupportForArchiving()
-                && Flags.restoreArchivedAppIconsFromDb()
-                && info.isInactiveArchive()
-                && LauncherPrefs.get(mContext).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE);
-        boolean preArchivedIconNotFound = isPreArchived && !loadIconFromDb(info);
-        if (preArchivedIconNotFound) {
-            Log.d(TAG, "loadIconFromDb failed for pre-archived icon, loading from cache."
-                    + " Component=" + info.getTargetComponent());
-            mIconCache.getTitleAndIcon(info, mActivityInfo,
-                    DEFAULT_LOOKUP_FLAG.withUseLowRes(useLowResIcon));
-        } else if (loadIconFromCache && !info.isInactiveArchive()) {
+        if (loadIconFromCache && !info.isInactiveArchive()) {
             mIconCache.getTitleAndIcon(info, mActivityInfo,
                     DEFAULT_LOOKUP_FLAG.withUseLowRes(useLowResIcon));
             if (mIconCache.isDefaultIcon(info.bitmap, user)) {
@@ -467,12 +451,9 @@ public class LoaderCursor extends CursorWrapper {
     /**
      * Marks the current item for removal
      */
-    public void markDeleted(String reason, @RestoreError String errorType) {
+    public void markDeleted(String reason) {
         FileLog.e(TAG, reason);
         mItemsToRemove.add(id);
-        if (mRestoreEventLogger != null) {
-            mRestoreEventLogger.logSingleFavoritesItemRestoreFailed(itemType, errorType);
-        }
     }
 
     /**
@@ -510,9 +491,6 @@ public class LoaderCursor extends CursorWrapper {
             values.put(Favorites.RESTORED, 0);
             mModel.getModelDbController().update(values,
                     Utilities.createDbSelectionQuery(Favorites._ID, mRestoredRows), null);
-        }
-        if (mRestoreEventLogger != null) {
-            mRestoreEventLogger.reportLauncherRestoreResults();
         }
     }
 
@@ -590,9 +568,6 @@ public class LoaderCursor extends CursorWrapper {
                     && info.container != CONTAINER_HOTSEAT) {
                 findOrMakeFolder(info.container, loadedItems).add(info);
             }
-            if (mRestoreEventLogger != null) {
-                mRestoreEventLogger.logSingleFavoritesItemRestored(itemType);
-            }
         } else if (isHotseatItemOutOfBounds(info)) {
             // LC-Note: The hotseat can be smaller for a while (e.g. while a foldable is folded, or
             // after a transient DeviceProfile change), and deleting the item would lose it for
@@ -600,7 +575,7 @@ public class LoaderCursor extends CursorWrapper {
             // hotseat is large enough.
             FileLog.d(TAG, "Keeping hotseat item out of bounds in the database: " + info);
         } else {
-            markDeleted("Item position overlap", RestoreError.OVERLAPPING_ITEM);
+            markDeleted("Item position overlap");
         }
     }
 
@@ -692,8 +667,6 @@ public class LoaderCursor extends CursorWrapper {
     @AssistedFactory
     public interface LoaderCursorFactory {
 
-        LoaderCursor createLoaderCursor(Cursor cursor,
-                UserManagerState userManagerState,
-                @Nullable LauncherRestoreEventLogger restoreEventLogger);
+        LoaderCursor createLoaderCursor(Cursor cursor, UserManagerState userManagerState);
     }
 }

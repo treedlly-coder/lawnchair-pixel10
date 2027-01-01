@@ -99,21 +99,9 @@ object ColorTokens {
 
     @JvmField val FocusHighlight = DayNightColorToken(Neutral1_0, Neutral1_700)
 
-    @JvmField val FocusHighlightBlur = DayNightColorToken(
-        Neutral1_0.setAlpha(0.32f),
-        Accent1_100.setAlpha(0.15f),
-    )
-
     @JvmField val GroupHighlight = Surface
 
-    @JvmField val GroupHighlightBlur = Surface.setAlpha(0.54f)
-
     @JvmField val OverviewScrimColor = DayNightColorToken(Neutral2_100.setLStar(87.0), Neutral1_800)
-
-    @JvmField val OverviewScrimOverBlurColor = DayNightColorToken(
-        StaticColorToken(0x80FFFFFF),
-        StaticColorToken(0x80000000),
-    )
 
     @JvmField val OverviewScrim = OverviewScrimColor
         .withPreferences { prefs ->
@@ -122,16 +110,7 @@ object ColorTokens {
             if (translucent) setAlpha(translucentIntensity) else this
         }
 
-    @JvmField val OverviewScrimOverBlur = OverviewScrimOverBlurColor
-        .withPreferences { prefs ->
-            val translucent = prefs.recentsTranslucentBackground.get()
-            val translucentIntensity = prefs.recentsTranslucentBackgroundAlpha.get()
-            if (translucent) setAlpha(translucentIntensity) else this
-        }
-
     @JvmField val SearchboxHighlight = DayNightColorToken(Neutral2_600.setLStar(98.0), Neutral1_800)
-
-    @JvmField val SearchboxHighlightBlur = SearchboxHighlight.setAlpha(.54f)
 
     @JvmField val DotColor = Accent3_200
 

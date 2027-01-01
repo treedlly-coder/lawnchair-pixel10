@@ -46,7 +46,6 @@ import com.android.launcher3.util.CancellableTask;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.widget.model.WidgetsListHeaderEntry;
 
-import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
 /**
@@ -103,10 +102,6 @@ public final class WidgetsListHeader extends LinearLayout implements ItemInfoUpd
 
         var mContent = ViewCompat.requireViewById(this, R.id.widgets_list_header);
         mContent.setBackground(DrawableTokens.WidgetsListBackground.resolve(getContext()));
-
-        FontManager fontManager = FontManager.INSTANCE.get(getContext());
-        fontManager.setCustomFont(mTitle, R.id.font_body_medium);
-        fontManager.setCustomFont(mTitle, R.id.font_body);
 
         // Lists that cannot collapse, don't need EXPAND or COLLAPSE accessibility actions.
         if (mIsCollapsable) {

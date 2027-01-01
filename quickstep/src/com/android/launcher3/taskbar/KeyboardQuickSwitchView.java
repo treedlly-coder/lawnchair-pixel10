@@ -68,8 +68,6 @@ import com.android.quickstep.util.SingleTask;
 import com.android.quickstep.util.SplitTask;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
-import com.android.wm.shell.shared.TypefaceUtils;
-import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 
 import java.util.HashMap;
 import java.util.List;
@@ -218,10 +216,6 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 getResources().getDimension(R.dimen.transient_taskbar_stroke_width));
         mStrokePaint.setColor(
                 getResources().getColor(R.color.taskbar_stroke, getContext().getTheme()));
-
-        TypefaceUtils.setTypeface(
-                mNoRecentItemsPane.findViewById(R.id.no_recent_items_text),
-                FontFamily.GSF_LABEL_LARGE);
     }
 
     @Override
@@ -584,6 +578,7 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
         contentAlphaAnimation.setStartDelay(CONTENT_ALPHA_ANIMATION_START_DELAY_MS);
         contentAlphaAnimation.setDuration(CONTENT_ALPHA_ANIMATION_DURATION_MS);
         animator.play(contentAlphaAnimation);
+
     }
 
     protected void animateOpen(int currentFocusIndexOverride) {

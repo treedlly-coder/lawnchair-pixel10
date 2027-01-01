@@ -18,7 +18,6 @@ package com.android.launcher3.model;
 import static android.provider.BaseColumns._ID;
 
 import static com.android.launcher3.LauncherPrefs.DB_FILE;
-import static com.android.launcher3.LauncherPrefs.NO_DB_FILES_RESTORED;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_PAIR;
@@ -52,8 +51,6 @@ import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.logging.FileLog;
@@ -61,20 +58,18 @@ import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.preview.PreviewContext;
 import com.android.launcher3.provider.LauncherDbUtils;
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction;
-import com.android.launcher3.provider.RestoreDbTask;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.SandboxContext;
 import com.android.launcher3.widget.LauncherWidgetHolder;
 
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.LawnchairAppKt;
-import app.lawnchair.backup.LauncherDbMigration;
+import app.lawnchair.data.LauncherDbMigration;
 
 /**
  * Utility class which maintains an instance of Launcher database and provides utility methods
@@ -86,7 +81,6 @@ public class ModelDbController {
 
     private static final String EMPTY_DATABASE_CREATED = "EMPTY_DATABASE_CREATED";
     public static final String EXTRA_DB_NAME = "db_name";
-    public static final String DATA_TYPE_DB_FILE = "database_file";
 
     protected DatabaseHelper mOpenHelper;
 
@@ -110,32 +104,13 @@ public class ModelDbController {
         mLayoutParserFactory = layoutParserFactory;
     }
 
-    /** Short-lived verifier with its own helper. Never closes the injected model singleton. */
-    public static final class LocalRestore extends ModelDbController implements AutoCloseable {
-        public LocalRestore(Context context) {
-            super(context, InvariantDeviceProfile.INSTANCE.get(context), LauncherPrefs.get(context),
-                    UserCache.INSTANCE.get(context), new LayoutParserFactory(context));
-        }
-
-        @Override
-        public void close() {
-            if (mOpenHelper != null) {
-                mOpenHelper.close();
-                mOpenHelper = null;
-            }
-        }
-    }
-
     private synchronized void createDbIfNotExists() {
         if (mOpenHelper == null) {
-            // Initialize the restore task before opening the DB
-            Consumer<ModelDbController> restoreTask = RestoreDbTask.createRestoreTask(mContext);
             String dbFile = mPrefs.get(DB_FILE);
             if (dbFile.isEmpty()) {
                 dbFile = mIdp.dbFile;
             }
             mOpenHelper = createDatabaseHelper(false /* forMigration */, dbFile);
-            restoreTask.accept(this);
         }
     }
 
@@ -145,23 +120,14 @@ public class ModelDbController {
 
         if (!forMigration && dbName != null) {
             try {
-                LauncherDbMigration.prepareDatabase(mContext, dbName, dbFile);
+                LauncherDbMigration.migrateLegacyDatabase(mContext, dbName);
             } catch (Exception e) {
                 Log.w(TAG, "Failed to prepare launcher database", e);
             }
         }
 
-        // A restore must never commit a replacement database created by the normal
-        // launcher's recovery path after a failed schema migration.
-        Runnable onEmptyDbCreateCallback;
-        if (this instanceof LocalRestore) {
-            onEmptyDbCreateCallback = () -> {
-                throw new IllegalStateException("Refusing empty database fallback during restore");
-            };
-        } else {
-            onEmptyDbCreateCallback = forMigration ? () -> { }
-                    : () -> mPrefs.putSync(getEmptyDbCreatedKey(dbFile).to(true));
-        }
+        Runnable onEmptyDbCreateCallback = forMigration ? () -> { }
+                : () -> mPrefs.putSync(getEmptyDbCreatedKey(dbFile).to(true));
 
         DatabaseHelper databaseHelper = new DatabaseHelper(mContext, dbFile,
                 this::getSerialNumberForUser, onEmptyDbCreateCallback);
@@ -170,9 +136,6 @@ public class ModelDbController {
             // This way, we will try to create a table every time after crash, so the device
             // would eventually be able to recover.
             if (!tableExists(databaseHelper.getReadableDatabase(), Favorites.TABLE_NAME)) {
-                if (this instanceof LocalRestore) {
-                    throw new IllegalStateException("Missing restored favorites table");
-                }
                 Log.e(TAG, "Tables are missing after onCreate has been called. Trying to recreate");
                 // This operation is a no-op if the table already exists.
                 addTableToDb(databaseHelper.getWritableDatabase(),
@@ -323,10 +286,7 @@ public class ModelDbController {
     /**
      * Resets the launcher DB if we should reset it.
      */
-    public void resetLauncherDb(@Nullable LauncherRestoreEventLogger restoreEventLogger) {
-        if (restoreEventLogger != null) {
-            sendMetricsForFailedMigration(restoreEventLogger, getDb());
-        }
+    private void resetLauncherDb() {
         FileLog.d(TAG, "resetLauncherDb: Migration failed: resetting launcher database");
         createEmptyDB();
         mPrefs.putSync(getEmptyDbCreatedKey(mOpenHelper.getDatabaseName()).to(true));
@@ -382,11 +342,10 @@ public class ModelDbController {
     /**
      * Migrates the DB. If the migration failed, it clears the DB.
      */
-    public void attemptMigrateDb(LauncherRestoreEventLogger restoreEventLogger,
-            ModelDelegate modelDelegate) throws Exception {
+    public void attemptMigrateDb(ModelDelegate modelDelegate) throws Exception {
         createDbIfNotExists();
         if (shouldResetDb()) {
-            resetLauncherDb(restoreEventLogger);
+            resetLauncherDb();
             return;
         }
 
@@ -410,7 +369,7 @@ public class ModelDbController {
             gridSizeMigrationLogic.migrateGrid(mContext, srcDeviceState, destDeviceState,
                     mOpenHelper, oldHelper.getWritableDatabase(), isDestNewDb, modelDelegate);
         } catch (Exception e) {
-            resetLauncherDb(restoreEventLogger);
+            resetLauncherDb();
             throw new Exception("attemptMigrateDb: Failed to migrate grid", e);
         } finally {
             if (mOpenHelper != oldHelper) {
@@ -422,28 +381,9 @@ public class ModelDbController {
     /**
      * Migrates the DB if needed. If the migration failed, it clears the DB.
      */
-    public void tryMigrateDB(@Nullable LauncherRestoreEventLogger restoreEventLogger,
-            ModelDelegate modelDelegate) {
+    public void tryMigrateDB(ModelDelegate modelDelegate) {
         if (!migrateGridIfNeeded(modelDelegate)) {
-            if (restoreEventLogger != null) {
-                if (mPrefs.get(NO_DB_FILES_RESTORED)) {
-                    restoreEventLogger.logLauncherItemsRestoreFailed(DATA_TYPE_DB_FILE, 1,
-                            RestoreError.DATABASE_FILE_NOT_RESTORED);
-                    mPrefs.put(NO_DB_FILES_RESTORED, false);
-                    FileLog.d(TAG, "There is no data to migrate: resetting launcher database");
-                } else {
-                    restoreEventLogger.logLauncherItemsRestored(DATA_TYPE_DB_FILE, 1);
-                    sendMetricsForFailedMigration(restoreEventLogger, getDb());
-                }
-            }
-            FileLog.d(TAG, "tryMigrateDB: Migration failed: resetting launcher database");
-            createEmptyDB();
-            mPrefs.putSync(getEmptyDbCreatedKey(mOpenHelper.getDatabaseName()).to(true));
-
-            // Write the grid state to avoid another migration
-            new DeviceGridState(mIdp).writeToPrefs(mContext);
-        } else if (restoreEventLogger != null) {
-            restoreEventLogger.logLauncherItemsRestored(DATA_TYPE_DB_FILE, 1);
+            resetLauncherDb();
         }
     }
 
@@ -494,30 +434,6 @@ public class ModelDbController {
             if (mOpenHelper != oldHelper) {
                 oldHelper.close();
             }
-        }
-    }
-
-    /**
-     * In case of migration failure, report metrics for the count of each itemType in the DB.
-     * @param restoreEventLogger logger used to report Launcher restore metrics
-     */
-    private void sendMetricsForFailedMigration(LauncherRestoreEventLogger restoreEventLogger,
-            SQLiteDatabase db) {
-        try (Cursor cursor = db.rawQuery(
-                "SELECT itemType, COUNT(*) AS count FROM favorites GROUP BY itemType",
-                null
-        )) {
-            if (cursor.moveToFirst()) {
-                do {
-                    restoreEventLogger.logFavoritesItemsRestoreFailed(
-                            cursor.getInt(cursor.getColumnIndexOrThrow(ITEM_TYPE)),
-                            cursor.getInt(cursor.getColumnIndexOrThrow("count")),
-                            RestoreError.GRID_MIGRATION_FAILURE
-                    );
-                } while (cursor.moveToNext());
-            }
-        } catch (Exception e) {
-            FileLog.e(TAG, "sendMetricsForFailedDb: Error reading from database", e);
         }
     }
 

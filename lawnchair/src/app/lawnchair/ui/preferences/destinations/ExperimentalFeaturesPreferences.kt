@@ -32,11 +32,6 @@ fun ExperimentalFeaturesPreferences(
             modifier = Modifier,
             heading = stringResource(R.string.workspace_label),
         ) {
-            SwitchPreference(
-                adapter = prefs2.enableFontSelection.getAdapter(),
-                label = stringResource(id = R.string.font_picker_label),
-                description = stringResource(id = R.string.font_picker_description),
-            )
             /* TODO: Make this stable in the next version of Lawnchair 16 */
             ListPreference(
                 adapter = prefs2.folderAnimationSpeed.getAdapter(),

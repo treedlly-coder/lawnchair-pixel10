@@ -172,7 +172,7 @@ object LauncherDbUtils {
         ums.run {
             init(UserCache.INSTANCE[context], context.getSystemService(UserManager::class.java))
         }
-        val lc = context.appComponent.loaderCursorFactory.createLoaderCursor(c, ums, null)
+        val lc = context.appComponent.loaderCursorFactory.createLoaderCursor(c, ums)
         val deletedShortcuts = IntSet()
 
         while (lc.moveToNext()) {

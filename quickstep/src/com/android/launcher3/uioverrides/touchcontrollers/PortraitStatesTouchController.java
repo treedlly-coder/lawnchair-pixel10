@@ -26,7 +26,6 @@ import android.view.MotionEvent;
 import com.android.app.animation.Interpolators;
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.allapps.AllAppsTransitionController;
@@ -34,7 +33,6 @@ import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.touch.AbstractStateChangeTouchController;
 import com.android.launcher3.touch.AllAppsSwipeController;
 import com.android.launcher3.touch.SingleAxisSwipeDetector;
-import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.uioverrides.states.OverviewState;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.LayoutUtils;
@@ -58,19 +56,7 @@ public class PortraitStatesTouchController extends AbstractStateChangeTouchContr
 
     @Override
     protected boolean canInterceptTouch(MotionEvent ev) {
-        // Lawnchair: Icon Swipe Gestures (For vertical up gestures)
-        if (mLauncher.getWorkspace() != null && mLauncher.getDragLayer() != null) {
-            float[] coord = new float[]{ev.getX(), ev.getY()};
-            mLauncher.getDragLayer().mapCoordInSelfToDescendant(mLauncher.getWorkspace(), coord);
-                if (mLauncher.getWorkspace()
-                        .isTouchOnIconWithSwipeGesture(coord[0], coord[1], true)) {
-                    return false;
-                }
-        }
-        // Lawnchair: same as above, but for icons docked in the hotseat (e.g. a cover-mode
-        // folder), which isn't a Workspace descendant.
-        if (mLauncher.getHotseat() != null
-                && mLauncher.getHotseat().isTouchOnIconWithSwipeGesture(ev.getX(), ev.getY(), true)) {
+        if (mLauncher.getWorkspace() != null && mLauncher.getWorkspace().isTouchOnFolderCover(ev)) {
             return false;
         }
         // If we are swiping to all apps instead of overview, allow it from anywhere.
@@ -233,11 +219,6 @@ public class PortraitStatesTouchController extends AbstractStateChangeTouchContr
     @Override
     protected void onReinitToState(LauncherState newToState) {
         super.onReinitToState(newToState);
-        if (Flags.allAppsBlur() && mLauncher.isAllAppsBackgroundBlurEnabled()
-                && newToState == ALL_APPS) {
-            // About to start blurring during swipe to All Apps; prepare the renderer.
-            ((QuickstepLauncher) mLauncher).getDepthController().setEarlyWakeup(true);
-        }
         if (newToState != ALL_APPS) {
             InteractionJankMonitorWrapper.cancel(Cuj.CUJ_LAUNCHER_OPEN_ALL_APPS);
         }

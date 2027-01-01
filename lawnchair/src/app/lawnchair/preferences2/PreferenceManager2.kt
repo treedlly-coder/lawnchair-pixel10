@@ -27,13 +27,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.animation.FolderAnimationSpeed
-import app.lawnchair.font.FontCache
-import app.lawnchair.gestures.config.GestureHandlerConfig
-import app.lawnchair.gestures.handlers.SleepMode
 import app.lawnchair.hotseat.HotseatMode
-import app.lawnchair.preferences.PreferenceManager as LawnchairPreferenceManager
 import app.lawnchair.smartspace.model.SmartspaceCalendar
-import app.lawnchair.smartspace.model.SmartspaceMode
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
 import app.lawnchair.theme.color.ColorMode
 import app.lawnchair.theme.color.ColorOption
@@ -41,7 +36,6 @@ import app.lawnchair.theme.color.ColorStyle
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.toOptionOrderString
 import app.lawnchair.ui.preferences.components.HiddenAppsInSearch
-import app.lawnchair.util.kotlinxJson
 import app.lawnchair.views.overlay.FullScreenOverlayMode
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.INDEX_DEFAULT
@@ -367,17 +361,6 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = context.resources.getBoolean(R.bool.config_default_hide_private_space_in_search),
     )
 
-    val enableFontSelection = preference(
-        key = booleanPreferencesKey(name = "enable_font_selection"),
-        defaultValue = context.resources.getBoolean(R.bool.config_default_enable_font_selection),
-        onSet = { newValue ->
-            if (!newValue) {
-                val fontCache = FontCache.INSTANCE.get(context)
-                LawnchairPreferenceManager.getInstance(context).fontWorkspace.set(newValue = fontCache.uiText)
-            }
-        },
-    )
-
     val autoShowKeyboardInDrawer = preference(
         key = booleanPreferencesKey(name = "auto_show_keyboard_in_drawer"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_auto_show_keyboard_in_drawer),
@@ -554,11 +537,6 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
-    val additionalFonts = preference(
-        key = stringPreferencesKey(name = "additional_fonts"),
-        defaultValue = "",
-    )
-
     val enableTaskbarOnPhone = preference(
         key = booleanPreferencesKey("enable_taskbar_on_phone"),
         defaultValue = false,
@@ -567,19 +545,6 @@ class PreferenceManager2 @Inject constructor(
             reloadHelper.reloadTaskbar()
             reloadHelper.recreate()
         },
-    )
-
-    val smartspaceMode = preference(
-        key = stringPreferencesKey("smartspace_mode"),
-        defaultValue = SmartspaceMode.fromString(context.getString(R.string.config_default_smartspace_mode)),
-        parse = { SmartspaceMode.fromString(it) },
-        save = { it.toString() },
-        onSet = { reloadHelper.recreate() },
-    )
-
-    val smartspaceAagWidget = preference(
-        key = booleanPreferencesKey("enable_smartspace_aag_widget"),
-        defaultValue = true,
     )
 
     val smartspaceBatteryStatus = preference(
@@ -626,12 +591,6 @@ class PreferenceManager2 @Inject constructor(
         save = { it.toString() },
     )
 
-    val smartspacerMaxCount = preference(
-        key = intPreferencesKey(name = "smartspace_max_count"),
-        defaultValue = 5,
-        onSet = { reloadHelper.recreate() },
-    )
-
     val wallpaperDepthEffect = preference(
         key = booleanPreferencesKey(name = "enable_wallpaper_depth_effect"),
         defaultValue = true,
@@ -641,66 +600,6 @@ class PreferenceManager2 @Inject constructor(
     val enableLabelInDock = preference(
         key = booleanPreferencesKey(name = "enable_label_dock"),
         defaultValue = false,
-    )
-
-    val doubleTapGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("double_tap_gesture_handler"),
-        defaultValue = GestureHandlerConfig.Sleep,
-    )
-
-    val sleepMode = preference(
-        key = stringPreferencesKey(name = "sleep_mode"),
-        defaultValue = SleepMode.AUTO,
-        parse = { SleepMode.fromString(it) ?: SleepMode.AUTO },
-        save = { it.toString() },
-    )
-
-    val swipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("swipe_up_gesture_handler"),
-        defaultValue = GestureHandlerConfig.OpenAppDrawer,
-    )
-
-    /** Swipe down gesture handler
-     *
-     * Important: It is imperative swipe down gesture handler only passed over to or handled by the native touch controller at [com.android.launcher3.uioverrides.touchcontrollers.StatusBarTouchController]
-     *
-     * This is needed for ease of touch slop implementation and smooth notifications panel pulling for rooted device via SystemUI Proxy.
-     * */
-    val swipeDownGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("swipe_down_gesture_handler"),
-        defaultValue = GestureHandlerConfig.OpenNotifications,
-    )
-
-    val twoFingerSwipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("two_finger_swipe_up_gesture_handler"),
-        defaultValue = GestureHandlerConfig.NoOp,
-    )
-
-    val twoFingerSwipeDownGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("two_finger_swipe_down_gesture_handler"),
-        defaultValue = GestureHandlerConfig.OpenQuickSettings,
-    )
-
-    val homePressGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("home_press_gesture_handler"),
-        defaultValue = GestureHandlerConfig.NoOp,
-    )
-
-    val backPressGestureHandler = serializablePreference<GestureHandlerConfig>(
-        key = stringPreferencesKey("back_press_gesture_handler"),
-        defaultValue = GestureHandlerConfig.NoOp,
-    )
-
-    private inline fun <reified T> serializablePreference(
-        key: Preferences.Key<String>,
-        defaultValue: T,
-    ) = preference(
-        key = key,
-        defaultValue = defaultValue,
-        parse = { value ->
-            runCatching { kotlinxJson.decodeFromString<T>(value) }.getOrDefault(defaultValue)
-        },
-        save = kotlinxJson::encodeToString,
     )
 
     init {

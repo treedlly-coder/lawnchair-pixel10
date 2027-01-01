@@ -38,7 +38,6 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.Utilities.EMPTY_PERSON_ARRAY
-import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.icons.CacheableShortcutInfo
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.model.data.FolderInfo
@@ -205,7 +204,7 @@ class WorkspaceItemProcessorTest {
 
         // Then
         verify(mockCursor)
-            .markDeleted("User has been deleted for item id=1", RestoreError.PROFILE_DELETED)
+            .markDeleted("User has been deleted for item id=1")
         verify(mockCursor, times(0)).checkAndAddItem(any(), any(), anyOrNull())
     }
 
@@ -219,7 +218,7 @@ class WorkspaceItemProcessorTest {
         itemProcessorUnderTest.processItem()
         // Then
         verify(mockCursor)
-            .markDeleted("Null intent from db for item id=1", RestoreError.APP_NO_DB_INTENT)
+            .markDeleted("Null intent from db for item id=1")
         verify(mockCursor, times(0)).checkAndAddItem(any(), any(), anyOrNull())
     }
 
@@ -238,7 +237,7 @@ class WorkspaceItemProcessorTest {
 
         // Then
         verify(mockCursor)
-            .markDeleted("No target package for item id=1", RestoreError.APP_NO_TARGET_PACKAGE)
+            .markDeleted("No target package for item id=1")
         verify(mockCursor, times(0)).checkAndAddItem(any(), any(), anyOrNull())
     }
 
@@ -256,7 +255,7 @@ class WorkspaceItemProcessorTest {
 
         // Then
         verify(mockCursor)
-            .markDeleted("No target package for item id=1", RestoreError.APP_NO_TARGET_PACKAGE)
+            .markDeleted("No target package for item id=1")
         verify(mockCursor, times(0)).checkAndAddItem(any(), any(), anyOrNull())
     }
 
@@ -332,7 +331,6 @@ class WorkspaceItemProcessorTest {
                     " targetPkg=package," +
                     " component=ComponentInfo{package/class}." +
                     " Unable to create launch Intent.",
-                RestoreError.APP_NO_LAUNCH_INTENT,
             )
         verify(mockCursor, times(0)).checkAndAddItem(any(), any(), anyOrNull())
     }
@@ -430,7 +428,6 @@ class WorkspaceItemProcessorTest {
         verify(mockCursor)
             .markDeleted(
                 "Pinned shortcut not found from request. package=pkg, user=$mUserHandle",
-                "shortcut_not_found",
             )
     }
 
@@ -489,7 +486,6 @@ class WorkspaceItemProcessorTest {
         verify(mockCursor)
             .markDeleted(
                 "Pinned shortcut not found from request. package=pkg, user=$mUserHandle",
-                "shortcut_not_found",
             )
     }
 
@@ -733,7 +729,6 @@ class WorkspaceItemProcessorTest {
         verify(mockCursor)
             .markDeleted(
                 "processWidget: Unrestored Pending widget removed: id=1, appWidgetId=0, component=$expectedComponentName, restoreFlag:=4",
-                RestoreError.UNRESTORED_PENDING_WIDGET,
             )
     }
 
@@ -759,7 +754,6 @@ class WorkspaceItemProcessorTest {
                 type = WidgetInflater.TYPE_DELETE,
                 widgetInfo = null,
                 reason = "test_delete_reason",
-                restoreErrorType = RestoreError.MISSING_WIDGET_PROVIDER,
             )
         mockWidgetInflater =
             mock<WidgetInflater>().apply {
@@ -771,6 +765,6 @@ class WorkspaceItemProcessorTest {
         itemProcessorUnderTest.processItem()
 
         // Then
-        verify(mockCursor).markDeleted(inflationResult.reason, inflationResult.restoreErrorType)
+        verify(mockCursor).markDeleted(inflationResult.reason)
     }
 }

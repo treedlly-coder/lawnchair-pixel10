@@ -60,11 +60,9 @@ public class FavoriteItemsTransaction {
             ModelDbController controller = model.getModelDbController();
             // Migrate any previous data so that the DB state is correct
             if (Flags.gridMigrationRefactor()) {
-                controller.attemptMigrateDb(
-                        null /* restoreEventLogger */, model.getModelDelegate());
+                controller.attemptMigrateDb(model.getModelDelegate());
             } else {
-                controller.tryMigrateDB(null /* restoreEventLogger */,
-                        model.getModelDelegate());
+                controller.tryMigrateDB(model.getModelDelegate());
             }
 
             // Create DB again to load fresh data

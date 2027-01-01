@@ -69,7 +69,6 @@ import java.util.function.Consumer;
 
 import android.content.res.ColorStateList;
 import app.lawnchair.LawnchairAppWidgetHostView;
-import app.lawnchair.font.FontManager;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
@@ -161,16 +160,15 @@ public class WidgetCell extends LinearLayout {
         mWidgetTextContainer = findViewById(R.id.widget_text_container);
         mWidgetAddButton = findViewById(R.id.widget_add_button);
 
-        FontManager fontManager = FontManager.INSTANCE.get(getContext());
-        fontManager.setCustomFont(mWidgetName, R.id.font_body_medium);
-        fontManager.setCustomFont(mWidgetDescription, R.id.font_body);
+        mWidgetName.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
+        mWidgetDescription.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
         
         // LC: Allow customisability to the Add Button, Test: Press on any Widget on the Widget sheet.
         mWidgetAddButton.setBackground(DrawableTokens.WidgetAddButtonBackground.resolve(getContext()));
         int widgetAddButtonTextColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
         mWidgetAddButton.setTextColor(widgetAddButtonTextColor);
         mWidgetAddButton.setCompoundDrawableTintList(ColorStateList.valueOf(widgetAddButtonTextColor));
-        fontManager.setCustomFont(mWidgetAddButton, R.id.font_body_medium);
+        mWidgetAddButton.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         setAccessibilityDelegate(new AccessibilityDelegate() {
             @Override

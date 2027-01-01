@@ -39,8 +39,6 @@ import com.android.launcher3.util.Preconditions;
 import com.android.quickstep.util.BorderAnimator;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
-import com.android.wm.shell.shared.TypefaceUtils;
-import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
 import com.android.wm.shell.shared.split.SplitBounds;
 
 import kotlin.Unit;
@@ -112,15 +110,6 @@ public class KeyboardQuickSwitchTaskView extends ConstraintLayout {
         mContent = findViewById(R.id.content);
 
         Preconditions.assertNotNull(mContent);
-
-        TypefaceUtils.setTypeface(
-                mContent.findViewById(R.id.large_text),
-                FontFamily.GSF_HEADLINE_LARGE_EMPHASIZED
-        );
-        TypefaceUtils.setTypeface(
-                mContent.findViewById(R.id.small_text),
-                FontFamily.GSF_LABEL_LARGE
-        );
 
         Resources resources = mContext.getResources();
         mBorderAnimator = BorderAnimator.createScalingBorderAnimator(

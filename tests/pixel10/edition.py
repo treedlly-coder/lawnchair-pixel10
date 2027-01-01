@@ -1,4 +1,5 @@
 """Single-language, package continuity and runtime cleanup checks for PixelChair."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,7 +23,7 @@ def check_sources():
     ls = ET.parse(ROOT / "lawnchair/res/values/strings.xml").getroot()
     text = {s.get("name"): "".join(s.itertext()) for s in ls if s.tag == "string"}
     for name in ("enable_cover_mode", "enable_cover_mode_description", "hide_private_space_in_search_results",
-                 "wallpaper_depth_effect_description", "profile_restore_unavailable", "settings_button_text"):
+                 "wallpaper_depth_effect_description", "settings_button_text"):
         assert re.search(r"[\u4e00-\u9fff]", text[name]), name
     assert not any("persian" in name or "Lawnchair" in value for name, value in text.items())
     assert not (APP / "root/RootHelper.kt").exists()
@@ -30,12 +31,11 @@ def check_sources():
     for stale in ("libs.libsu.service", "coreLibraryDesugaring", "generateLocaleConfig = true",
                   "pseudoLocalesEnabled = true", 'Lawnchair P10'):
         assert stale not in build
-    assert "libs.libsu.core" in build
-    for key in ("accessibility_service_description", "generic_a11y_hint", "dt2s_admin_hint"):
-        assert "performGlobalAction" not in text[key] and "`" not in text[key]
-    assert text["generic_a11y_hint"].count("%1$s") == 1
-    assert "无障碍" in text["generic_a11y_hint"] and "设备管理员" not in text["generic_a11y_hint"]
-    assert "设备管理员" in text["dt2s_admin_hint"] and "无障碍" not in text["dt2s_admin_hint"]
+    for stale in ("libs.libsu", "libs.shizuku", "libs.smartspacer"):
+        assert stale not in build
+    for key in ("accessibility_service_description", "generic_a11y_hint", "dt2s_admin_hint",
+                "glass_blur_enable", "font_picker_label", "gesture_double_tap", "restore_backup"):
+        assert key not in text
     for name in ("Android.bp", "systemUI/shared/Android.bp", "prebuilts/libs/README.md", "build.gradle"):
         metadata = (ROOT / name).read_text().lower()
         assert "systemui-statsd" not in metadata and "framework-statsd" not in metadata, name
@@ -51,7 +51,7 @@ def check_sources():
         source = receiver.read_text()
         assert source.count(".registerReceiver(") == source.count("Context.RECEIVER_NOT_EXPORTED") == 1, receiver
     print("PASS explicit non-exported receivers for system icons, custom packs, time, battery, profiles and overlay")
-    print("PASS distinct accessibility and device admin messages and API 37 shell path")
+    print("PASS removal of device admin controls and API 37 shell path")
     print("PASS default Simplified Chinese, PixelChair edition and retired dependencies")
 
 
@@ -60,16 +60,26 @@ def check_apk(apk, tools, label):
         return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
     info = dump("badging")
     assert f"application-label:'{label}'" in info, label
-    assert "versionCode='601' versionName='0.6.1'" in info
+    assert "versionCode='700' versionName='0.7.0'" in info
     locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
     assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
     manifest = dump("xmltree", "--file", "AndroidManifest.xml")
     assert "android:localeConfig" not in manifest
     assert "RootHelper" not in manifest
+    assert re.search(r"android:allowBackup[^\n]*=(?:false|0x0)\b", manifest)
+    for forbidden in ("backupAgent", "READ_MEDIA_", "MANAGE_EXTERNAL_STORAGE", "BIND_ACCESSIBILITY_SERVICE",
+                      "BIND_DEVICE_ADMIN", "ACCESS_SMARTSPACER", "permission.QSB", "SESSION_COMMITTED",
+                      "APPWIDGET_HOST_RESTORED", "rikka.shizuku", "EXPAND_STATUS_BAR"):
+        assert forbidden not in manifest, forbidden
     with ZipFile(apk) as z:
+        fonts = [path for path in z.namelist() if path.lower().endswith((".ttf", ".otf"))]
+        digest = "d353d39e948f6f826a9db6cf86ee93a68c435fc7133c33fbf29ff9d0e2edd2c0"
+        assert len(fonts) == 1 and hashlib.sha256(z.read(fonts[0])).hexdigest() == digest, fonts
+        assert b"SIL Open Font License" in z.read("assets/licenses/sarasa-ui-sc.txt")
+        print("PASS bundled Sarasa UI SC and OFL, removed permissions and platform backup disabled")
         libs = {(s["groupId"], s["artifactId"]) for s in json.loads(z.read("assets/licenses.json"))}
-        assert ("com.github.topjohnwu.libsu", "service") not in libs
-        assert ("com.github.topjohnwu.libsu", "core") in libs
+        assert not any(group.startswith(("com.github.topjohnwu.libsu", "dev.rikka.shizuku",
+                                         "com.kieronquinn.smartspacer")) for group, _ in libs)
         assert not any(k == "desugar_jdk_libs" for _, k in libs)
         for path in z.namelist():
             if not re.fullmatch(r"classes\d*\.dex", path):

@@ -129,7 +129,6 @@ import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulContainer;
 import com.android.launcher3.taskbar.TaskbarThresholdUtils;
 import com.android.launcher3.taskbar.TaskbarUIController;
-import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.DisplayController;
 import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.SafeCloseable;
@@ -1109,7 +1108,6 @@ public abstract class AbsSwipeUpHandler<
         }
         mRecentsView.setClampScrollOffset(clampScrollOffset);
     }
-
 
     /**
      * Notifies the launcher that the swipe gesture has started. This can be called multiple times.
@@ -2622,12 +2620,6 @@ public abstract class AbsSwipeUpHandler<
             @NonNull RemoteAnimationTarget[] appearedTaskTargets,
             @NonNull RemoteAnimationTarget[] animatingTargets) {
         ViewGroup splashView = activity.getDragLayer();
-        final QuickstepLauncher quickstepLauncher = activity instanceof QuickstepLauncher
-                ? (QuickstepLauncher) activity : null;
-        if (quickstepLauncher != null) {
-            quickstepLauncher.getDepthController().pauseBlursOnWindows(true);
-        }
-
         // When revealing the app with launcher splash screen, make the app visible
         // and behind the splash view before the splash is animated away.
         SurfaceTransactionApplier surfaceApplier =
@@ -2652,10 +2644,6 @@ public abstract class AbsSwipeUpHandler<
                             // the views on launcher again, so it can be visible when next
                             // animation starts.
                             splashView.setAlpha(0);
-                            if (quickstepLauncher != null) {
-                                quickstepLauncher.getDepthController()
-                                        .pauseBlursOnWindows(false);
-                            }
                             finishRecentsAnimationOnTasksAppeared(() -> splashView.setAlpha(1));
                         }
                     });
