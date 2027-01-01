@@ -15,9 +15,7 @@ import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.ColorStyle
 import app.lawnchair.theme.color.MonetColorSchemeCompat
 import app.lawnchair.theme.color.SystemColorScheme
-import app.lawnchair.ui.theme.getSystemAccent
 import app.lawnchair.wallpaper.WallpaperManagerCompat
-import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -68,10 +66,8 @@ class ThemeProvider @Inject constructor(
     private var isClosed = false
 
     init {
-        if (Utilities.ATLEAST_S) {
-            colorSchemeMap[Pair(0, Style.TONAL_SPOT)] = SystemColorScheme(context)
-            registerOverlayChangedListener()
-        }
+        colorSchemeMap[Pair(0, Style.TONAL_SPOT)] = SystemColorScheme(context)
+        registerOverlayChangedListener()
         wallpaperManager.addOnChangeListener(wallpaperColorsChangedListener)
         preferenceManager2.accentColor.onEach(launchIn = coroutineScope) {
             accentColor = it
@@ -113,10 +109,7 @@ class ThemeProvider @Inject constructor(
         else -> getColorScheme(ColorOption.LawnchairBlue.color, colorStyle.style)
     }
 
-    private val systemColorScheme get() = when {
-        Utilities.ATLEAST_S -> getColorScheme(0, colorStyle.style)
-        else -> getColorScheme(context.getSystemAccent(darkTheme = false), colorStyle.style)
-    }
+    private val systemColorScheme get() = getColorScheme(0, colorStyle.style)
 
     private fun getColorScheme(
         colorInt: Int,

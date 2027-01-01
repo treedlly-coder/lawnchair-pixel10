@@ -144,7 +144,7 @@ fun ReorderableDragHandle(
     ) {
         Icon(
             imageVector = Icons.Rounded.DragHandle,
-            contentDescription = "Drag indicator",
+            contentDescription = "拖动排序",
             modifier = Modifier.width(24.dp),
         )
     }

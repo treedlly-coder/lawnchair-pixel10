@@ -18,6 +18,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @LauncherAppSingleton
 class IconOverrideRepository @Inject constructor(
@@ -25,73 +27,100 @@ class IconOverrideRepository @Inject constructor(
 ) : SafeCloseable {
 
     private val scope = MainScope() + CoroutineName("IconOverrideRepository")
-    private val dao = AppDatabase.INSTANCE.get(context).iconOverrideDao()
+    private val db = AppDatabase.INSTANCE.get(context)
+    private val dao = db.iconOverrideDao()
+    private val writers = Mutex()
+    private val readers = Mutex()
 
-    @Volatile
-    private var _overridesMap = mapOf<ComponentKey, IconPickerItem>()
-    val overridesMap get() = _overridesMap
-
-    init {
-        scope.launch {
-            // Room can emit before the writer resumes. Compare successive database snapshots
-            // independently of the map updated immediately by the picker, including cold start.
-            var previous = emptyMap<ComponentKey, IconPickerItem>()
-            dao.observeAll().collect { overrides ->
-                val current = overrides.associate { it.target to it.iconPickerItem }
-                _overridesMap = current
-                val changed = (previous.keys + current.keys).filter { previous[it] != current[it] }
-                previous = current
-                changed.groupBy { it.user }.forEach { (user, keys) ->
-                    val packages = keys.mapTo(hashSetOf<String?>()) { it.componentName.packageName }
-                    LauncherAppState.INSTANCE.get(context).model.onPackageIconsUpdated(packages, user)
-                }
+    // Package freshness is queried for every app during a model load. Index the small
+    // override set only when it changes, and publish both indexes together.
+    private class Snapshot(val items: Map<ComponentKey, IconPickerItem>) {
+        val packages = items.entries.groupBy { it.key.user }.mapValues { (_, entries) ->
+            entries.groupBy { it.key.componentName.packageName }.mapValues { (_, targets) ->
+                val fingerprint = targets.sortedBy { it.key.componentName.className }
+                    .joinToString(";") { (key, item) ->
+                        "${key.componentName.className}:${item.packPackageName}/${item.drawableName}/${item.type}"
+                    }
+                val packs = targets.map { it.value.packPackageName }.filter { it.isNotEmpty() }.distinct().sorted()
+                PackageState(fingerprint, packs)
             }
         }
     }
 
-    suspend fun setOverride(target: ComponentKey, item: IconPickerItem) {
-        dao.insert(IconOverride(target, item))
-        if (!scope.isActive) return
-        // Keep the in-memory map in sync before any icon reload. The Room Flow update is
-        // async and can race with onAppIconChanged / forceReload, leaving stale icons cached.
-        _overridesMap = _overridesMap + (target to item)
+    private class PackageState(val fingerprint: String, val packs: List<String>)
+
+    @Volatile
+    private var snapshot = Snapshot(emptyMap())
+    val overridesMap get() = snapshot.items
+
+    init {
+        scope.launch {
+            // Invalidation signals never carry a stale list. Fetch after taking the reader
+            // lock, including the initial event for a cold start or a restored database.
+            db.invalidationTracker.createFlow("IconOverride").collect { refresh() }
+        }
     }
 
-    suspend fun deleteOverride(target: ComponentKey) {
+    private suspend fun refresh() = readers.withLock {
+        if (!scope.isActive) return@withLock
+        val items = dao.readAll().associate { it.target to it.iconPickerItem }
+        publish(items)
+    }
+
+    @Synchronized
+    private fun publish(items: Map<ComponentKey, IconPickerItem>) {
+        val previous = snapshot.items
+        if (!scope.isActive || previous == items) return
+        snapshot = Snapshot(items)
+        val changed = (previous.keys + items.keys).filter { previous[it] != items[it] }
+        changed.groupBy { it.user }.forEach { (user, keys) ->
+            val packages = keys.mapTo(hashSetOf<String?>()) { it.componentName.packageName }
+            LauncherAppState.INSTANCE.get(context).model.onPackageIconsUpdated(packages, user)
+        }
+    }
+
+    // Serialize picker writes through commit and refresh. The independent reader lock
+    // lets Room refresh early when a commit succeeds before its writer resumes.
+    suspend fun setOverride(target: ComponentKey, item: IconPickerItem) = writers.withLock {
+        if (!scope.isActive) return@withLock
+        dao.insert(IconOverride(target, item))
+        refresh()
+    }
+
+    suspend fun deleteOverride(target: ComponentKey) = writers.withLock {
+        if (!scope.isActive) return@withLock
         dao.delete(target)
-        if (!scope.isActive) return
-        _overridesMap = _overridesMap - target
+        refresh()
     }
 
     fun observeTarget(target: ComponentKey) = dao.observeTarget(target)
 
     fun observeCount() = dao.observeCount()
 
-    /**
-     * Returns a persistable fingerprint of per-app icon overrides for [packageName]/[user].
-     * Used as part of icon-cache freshness so clearing an override invalidates the cache entry.
-     */
-    fun getPackageOverrideState(packageName: String, user: UserHandle): String {
-        return overridesMap.asSequence()
-            .filter {
-                it.key.componentName.packageName == packageName && it.key.user == user
-            }
-            .sortedBy { it.key.componentName.className }
-            .joinToString(";") { (key, item) ->
-                "${key.componentName.className}:${item.packPackageName}/${item.drawableName}/${item.type}"
-            }
+    fun hasOverride(packageName: String, user: UserHandle) =
+        snapshot.packages[user]?.containsKey(packageName) == true
+
+    fun getPackageOverrideState(
+        packageName: String,
+        user: UserHandle,
+        packState: ((String) -> String)? = null,
+    ): String {
+        val entry = snapshot.packages[user]?.get(packageName) ?: return ""
+        if (packState == null || entry.packs.isEmpty()) return entry.fingerprint
+        return entry.fingerprint + entry.packs.joinToString(prefix = "@", transform = packState)
     }
 
-    suspend fun deleteAll() {
+    suspend fun deleteAll() = writers.withLock {
+        if (!scope.isActive) return@withLock
         dao.deleteAll()
-        if (!scope.isActive) return
-        _overridesMap = emptyMap()
-        LauncherAppState.getInstance(context).model.reloadIfActive()
+        refresh()
+        if (scope.isActive) LauncherAppState.getInstance(context).model.reloadIfActive()
     }
 
+    @Synchronized
     override fun close() {
         scope.cancel()
-        _overridesMap = emptyMap()
+        snapshot = Snapshot(emptyMap())
     }
 
     companion object {

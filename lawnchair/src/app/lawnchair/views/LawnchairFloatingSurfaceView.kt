@@ -35,7 +35,6 @@ import com.android.launcher3.Insettable
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.QuickstepTransitionManager.CONTENT_SCALE_DURATION
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.MultiPropertyFactory
@@ -177,31 +176,22 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
             depthController,
             targetDepth,
             onEnd = {
-                if (Utilities.ATLEAST_R) {
-                    val viewRootImpl = mLauncher.dragLayer.getViewRootImpl()
-                    val parent = viewRootImpl?.surfaceControl
-                    val dimLayer: SurfaceControl = SurfaceControl.Builder()
-                        .setName("Blur layer")
-                        .setParent(parent)
-                        .setOpaque(false)
-                        .setEffectLayer()
-                        .build()
+                val viewRootImpl = mLauncher.dragLayer.getViewRootImpl()
+                val parent = viewRootImpl?.surfaceControl
+                val dimLayer: SurfaceControl = SurfaceControl.Builder()
+                    .setName("Blur layer")
+                    .setParent(parent)
+                    .setOpaque(false)
+                    .setEffectLayer()
+                    .build()
 
-                    createDepthAnimator(
-                        depthController,
-                        mLauncher.depthController.stateDepth.value,
-                    ) {
-                        depthController.dispose()
-                        SurfaceControl.Transaction().remove(dimLayer).apply()
-                    }.start()
-                } else {
-                    createDepthAnimator(
-                        depthController,
-                        mLauncher.depthController.stateDepth.value,
-                    ) {
-                        depthController.dispose()
-                    }.start()
-                }
+                createDepthAnimator(
+                    depthController,
+                    mLauncher.depthController.stateDepth.value,
+                ) {
+                    depthController.dispose()
+                    SurfaceControl.Transaction().remove(dimLayer).apply()
+                }.start()
             },
         )
 
@@ -346,7 +336,7 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
     }
 
     private fun sendIconInfo() {
-        if (mContract != null && Utilities.ATLEAST_Q) {
+        if (mContract != null) {
             mContract!!.sendEndPosition(mIconPosition, mLauncher, mSurfaceView.surfaceControl)
         }
     }

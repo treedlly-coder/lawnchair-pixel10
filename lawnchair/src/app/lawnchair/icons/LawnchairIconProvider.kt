@@ -23,11 +23,10 @@ import androidx.core.content.getSystemService
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
-import app.lawnchair.icons.picker.IconEntry
-import app.lawnchair.icons.picker.IconType
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.util.MultiSafeCloseable
 import app.lawnchair.util.requireSystemService
+import com.android.launcher3.LauncherAppState
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager
@@ -50,26 +49,7 @@ class LawnchairIconProvider @Inject constructor(
     private val iconPackProvider = IconPackProvider.INSTANCE.get(context)
     private val overrideRepo = IconOverrideRepository.INSTANCE.get(context)
 
-    private val iconPack
-        get() = iconPackProvider.getIconPack(iconPackPref.get())?.apply { loadBlocking() }
-
-    private fun resolveIconEntry(componentName: ComponentName, user: UserHandle): IconEntry? {
-        val componentKey = ComponentKey(componentName, user)
-        // first look for user-overridden icon
-        val overrideItem = overrideRepo.overridesMap[componentKey]
-        if (overrideItem != null) {
-            return overrideItem.toIconEntry()
-        }
-
-        val iconPack = iconPack ?: return null
-        // then look for dynamic calendar
-        val calendarEntry = iconPack.getCalendar(componentName)
-        if (calendarEntry != null) {
-            return calendarEntry
-        }
-        // finally, look for normal icon
-        return iconPack.getIcon(componentName)
-    }
+    private val artwork = PixelArtworkCache(context.resources)
 
     /**
      * Resolves launch component and icon entry.
@@ -91,7 +71,7 @@ class LawnchairIconProvider @Inject constructor(
         return try {
             val launcherApps: LauncherApps = context.requireSystemService()
             launcherApps.getActivityList(packageName, user).firstOrNull()?.componentName
-        } catch (t: Throwable) {
+        } catch (t: RuntimeException) {
             Log.w(TAG, "Failed to resolve launch component for $packageName user=$user", t)
             null
         }
@@ -103,12 +83,15 @@ class LawnchairIconProvider @Inject constructor(
         iconDpi: Int,
     ): Drawable {
         val user = UserHandle.getUserHandleForUid(appInfo.uid)
-        val componentName = resolveComponentName(info, appInfo, user)
-
-        val entry = componentName?.let { resolveIconEntry(it, user) }
-        if (entry != null) {
-            val resolved = if (entry.type == IconType.Calendar) entry.resolveDynamicCalendar(getDay()) else entry
-            iconPackProvider.getDrawable(resolved, iconDpi, user)?.let { return it }
+        val pack = iconPackPref.get()
+        // No LauncherApps binder lookup or ComponentKey allocation on the default path.
+        if (pack.isNotEmpty() || overrideRepo.hasOverride(appInfo.packageName, user)) {
+            resolveComponentName(info, appInfo, user)?.let { component ->
+                val key = ComponentKey(component, user)
+                val manual = overrideRepo.overridesMap[key]?.toIconEntry()
+                iconPackProvider.preferredDrawable(component, manual, pack, iconDpi, user) { getDay() }
+                    ?.let { return it }
+            }
         }
         return applyBundledIcon(info, appInfo, super.getIcon(info, appInfo, iconDpi))
     }
@@ -126,19 +109,21 @@ class LawnchairIconProvider @Inject constructor(
             pkg == mClock?.packageName || pkg == mCalendar?.packageName ||
             icon is ClockDrawableWrapper || context.packageManager.isDefaultApplicationIcon(icon)
         ) return icon
-        return rule.render(context.resources, icon)
+        return rule.render(context.resources, icon, artwork::load)
     }
 
     override fun getStateForApp(info: ApplicationInfo?): String {
         val base = super.getStateForApp(info)
         val overrideState = if (info != null) {
             val user = UserHandle.getUserHandleForUid(info.uid)
-            overrideRepo.getPackageOverrideState(info.packageName, user)
+            overrideRepo.getPackageOverrideState(info.packageName, user, iconPackProvider::sourceId)
         } else {
             ""
         }
+        val pack = iconPackPref.get()
+        val packId = if (pack.isEmpty()) "" else "$pack@${iconPackProvider.sourceId(pack)}"
         return "$base|lc:" +
-            "ip=${iconPackPref.get()}," +
+            "ip=$packId," +
             "ov=$overrideState" + pixelIconCacheSuffix(info?.packageName)
     }
 
@@ -156,8 +141,9 @@ class LawnchairIconProvider @Inject constructor(
         private val context: Context,
         private val handler: Handler,
         private val callback: IconChangeListener,
-    ) : SafeCloseable {
+    ) : BroadcastReceiver(), SafeCloseable {
 
+        @Volatile private var closed = false
         private var calendarAndClockChangeReceiver: CalendarAndClockChangeReceiver? = null
             set(value) {
                 field?.close()
@@ -168,11 +154,50 @@ class LawnchairIconProvider @Inject constructor(
         }
 
         init {
+            val packages = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            }
+            context.registerReceiver(this, packages, null, handler)
             recreateCalendarAndClockChangeReceiver()
         }
 
+        // Runs on the model handler. Drop resources when a previously loaded pack is
+        // updated or removed, then reload just its users unless it was the global pack.
+        override fun onReceive(context: Context, intent: Intent) {
+            if (closed) return
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            iconPackProvider.invalidate(pkg)
+            if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) return
+            if (pkg == iconPackPref.get()) {
+                recreateCalendarAndClockChangeReceiver()
+                val state = LauncherAppState.getInstance(context)
+                val idp = state.invariantDeviceProfile
+                state.iconCache.updateIconParams(idp.fillResIconDpi, idp.iconBitmapSize)
+                state.model.forceReload()
+            } else {
+                overrideRepo.overridesMap.entries.asSequence()
+                    .filter { it.value.packPackageName == pkg }
+                    .map { it.key.componentName.packageName to it.key.user }
+                    .distinct()
+                    .forEach { (target, user) ->
+                        try {
+                            callback.onAppIconChanged(target, user)
+                        } catch (_: SecurityException) {
+                            // Locked profiles revalidate the install path on unlock.
+                        }
+                    }
+            }
+        }
+
+        @Synchronized
         private fun recreateCalendarAndClockChangeReceiver() {
-            val iconPack = IconPackProvider.INSTANCE.get(context).getIconPack(iconPackPref.get())
+            if (closed) return
+            val iconPack = iconPackProvider.getIconPack(iconPackPref.get())
             calendarAndClockChangeReceiver = if (iconPack != null) {
                 CalendarAndClockChangeReceiver(context, handler, iconPack, callback)
             } else {
@@ -180,9 +205,14 @@ class LawnchairIconProvider @Inject constructor(
             }
         }
 
+        @Synchronized
         override fun close() {
+            if (closed) return
+            closed = true
             calendarAndClockChangeReceiver = null
             subscription.close()
+            context.unregisterReceiver(this)
+            artwork.clear()
         }
     }
 
@@ -203,24 +233,20 @@ class LawnchairIconProvider @Inject constructor(
         }
 
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                ACTION_TIMEZONE_CHANGED, ACTION_TIME_CHANGED, ACTION_TIME_TICK -> {
-                    context.getSystemService<UserManager>()?.userProfiles?.forEach { user ->
-                        iconPack.getClocks().forEach { componentName ->
-                            callback.onAppIconChanged(
-                                componentName.packageName,
-                                user,
-                            )
-                        }
-                    }
-                }
-
-                ACTION_DATE_CHANGED -> {
-                    context.getSystemService<UserManager>()?.userProfiles?.forEach { user ->
-                        iconPack.getCalendars().forEach { componentName ->
-                            callback.onAppIconChanged(componentName.packageName, user)
-                        }
-                    }
+            // Never iterate maps while a pack is still being parsed. A static
+            // pack need not query user profiles on every minute tick.
+            if (!iconPack.isLoaded) return
+            val components = when (intent.action) {
+                ACTION_TIMEZONE_CHANGED, ACTION_TIME_CHANGED, ACTION_TIME_TICK -> iconPack.getClocks()
+                ACTION_DATE_CHANGED -> iconPack.getCalendars()
+                else -> return
+            }
+            if (components.isEmpty()) return
+            context.getSystemService<UserManager>()?.userProfiles?.forEach { user ->
+                try {
+                    components.forEach { callback.onAppIconChanged(it.packageName, user) }
+                } catch (_: SecurityException) {
+                    // A locked profile may become unavailable during dispatch.
                 }
             }
         }

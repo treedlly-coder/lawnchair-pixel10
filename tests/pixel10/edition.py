@@ -1,0 +1,60 @@
+"""Single-language, package continuity and runtime cleanup checks for PixelChair."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / "lawnchair/src/app/lawnchair"
+if not __debug__:
+    raise SystemExit("Enable assertions.")
+
+
+def check_sources():
+    for directory in ("res", "quickstep/res", "lawnchair/res", "go/quickstep/res",
+                      "wmshell/res", "modules/widgetpicker/res", "systemUI/shared/biometrics/res"):
+        for folder in (ROOT / directory).glob("values-*"):
+            if re.fullmatch(r"values-(?:[a-z]{2,3}(?:-r[A-Z]{2})?|b\+.*)", folder.name):
+                assert not list(folder.glob("*.xml")), folder
+    ls = ET.parse(ROOT / "lawnchair/res/values/strings.xml").getroot()
+    text = {s.get("name"): "".join(s.itertext()) for s in ls if s.tag == "string"}
+    for name in ("enable_cover_mode", "enable_cover_mode_description", "hide_private_space_in_search_results",
+                 "wallpaper_depth_effect_description", "profile_restore_unavailable", "settings_button_text"):
+        assert re.search(r"[\u4e00-\u9fff]", text[name]), name
+    assert not any("persian" in name or "Lawnchair" in value for name, value in text.items())
+    assert not (APP / "root/RootHelper.kt").exists()
+    build = (ROOT / "build.gradle").read_text()
+    for stale in ("libs.libsu.service", "coreLibraryDesugaring", "generateLocaleConfig = true",
+                  "pseudoLocalesEnabled = true", 'Lawnchair P10'):
+        assert stale not in build
+    assert "libs.libsu.core" in build
+    print("PASS default Simplified Chinese, PixelChair edition and retired dependencies")
+
+
+def check_apk(apk, tools, label):
+    def dump(*args):
+        return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
+    info = dump("badging")
+    assert f"application-label:'{label}'" in info, label
+    assert "versionCode='600' versionName='0.6.0'" in info
+    locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
+    assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
+    manifest = dump("xmltree", "--file", "AndroidManifest.xml")
+    assert "android:localeConfig" not in manifest
+    assert "RootHelper" not in manifest
+    with ZipFile(apk) as z:
+        libs = {(s["groupId"], s["artifactId"]) for s in json.loads(z.read("assets/licenses.json"))}
+        assert ("com.github.topjohnwu.libsu", "service") not in libs
+        assert ("com.github.topjohnwu.libsu", "core") in libs
+        assert not any(k == "desugar_jdk_libs" for _, k in libs)
+    print("PASS", label, "language configs", sorted(locales), "no RootHelper service or desugar library")
+
+
+if __name__ == "__main__":
+    check_sources()
+    candidates = list((ROOT / "build/outputs/apk").glob("**/debug/*.apk"))
+    assert len(candidates) == 1, candidates
+    check_apk(candidates[0], Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0", "PixelChair（调试版）")

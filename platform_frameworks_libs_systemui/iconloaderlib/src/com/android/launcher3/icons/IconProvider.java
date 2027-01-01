@@ -21,7 +21,6 @@ import static android.content.Intent.ACTION_TIMEZONE_CHANGED;
 import static android.content.Intent.ACTION_TIME_CHANGED;
 import static android.content.res.Resources.ID_NULL;
 
-import android.annotation.TargetApi;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -45,7 +44,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.os.BuildCompat;
 
 import com.android.launcher3.icons.cache.CachingLogic;
 import com.android.launcher3.util.ComponentKey;
@@ -54,8 +52,6 @@ import com.android.launcher3.util.SafeCloseable;
 import java.util.Calendar;
 import java.util.Objects;
 
-import app.lawnchair.icons.CustomAdaptiveIconDrawable;
-
 /**
  * Class to handle icon loading from different packages
  */
@@ -63,8 +59,6 @@ public class IconProvider {
 
     private static final String TAG = "IconProvider";
     private static final boolean DEBUG = false;
-    public static final boolean ATLEAST_T = BuildCompat.isAtLeastT();
-    public static final boolean ATLEAST_OREO = BuildCompat.isAtLeastO();
 
     private static final String ICON_METADATA_KEY_PREFIX = ".dynamic_icons";
 
@@ -157,8 +151,8 @@ public class IconProvider {
     protected Drawable loadPackageIconWithFallback(
             PackageItemInfo info, ApplicationInfo appInfo, int density) {
         Drawable icon = null;
-        if (BuildCompat.isAtLeastV() && info.isArchived) {
-            // Icons for archived apps com from system service, let the default impl handle that
+        if (info.isArchived) {
+            // Icons for archived apps come from system service, let the default impl handle that
             icon = info.loadIcon(mContext.getPackageManager());
         }
         if (icon == null && density != 0 && (info.icon != 0 || appInfo.icon != 0)) {
@@ -190,7 +184,6 @@ public class IconProvider {
         return null;
     }
 
-    @TargetApi(Build.VERSION_CODES.TIRAMISU)
     protected Drawable loadCalendarDrawable(int iconDpi) {
         PackageManager pm = mContext.getPackageManager();
         try {
@@ -218,10 +211,10 @@ public class IconProvider {
      */
     @NonNull
     public Drawable getFullResDefaultActivityIcon(final int iconDpi) {
-        Drawable icon = Objects.requireNonNull(Resources.getSystem().getDrawableForDensity(
-            android.R.drawable.sym_def_app_icon, iconDpi));
-        
-        return CustomAdaptiveIconDrawable.wrapNonNull(icon);
+        // Keep the framework resource ID intact for PackageManager.isDefaultApplicationIcon.
+        // BaseIconFactory applies the One UI mask later when rendering the shared placeholder.
+        return Objects.requireNonNull(Resources.getSystem().getDrawableForDensity(
+                android.R.drawable.sym_def_app_icon, iconDpi));
     }
 
     /**

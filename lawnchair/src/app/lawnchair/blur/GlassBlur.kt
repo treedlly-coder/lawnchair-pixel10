@@ -29,6 +29,7 @@ import app.lawnchair.theme.blur.GlassDrawable
 import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
+import app.lawnchair.util.PixelScroll
 
 enum class GlassSurface {
     FOLDERS,
@@ -131,6 +132,7 @@ object GlassPowerSave {
                 val now = power.isPowerSaveMode
                 if (now == on) return
                 on = now
+                PixelScroll.onPowerSaveChanged(now)
                 // Pause capture even if the compositor is already disabled.
                 GlassDrawable.invalidateGlassHosts()
                 HomeBackdrop.notifyWindowBlurChanged()
@@ -140,7 +142,7 @@ object GlassPowerSave {
             app,
             receiver,
             IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-            ContextCompat.RECEIVER_EXPORTED,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 }

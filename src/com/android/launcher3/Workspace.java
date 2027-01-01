@@ -761,7 +761,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mStateTransitionAnimation.applyChildState(
                 mLauncher.getStateManager().getState(), newScreen, insertIndex);
 
-        updatePageScrollValues();
+        updatePageScrollValues(/* updateAlpha= */ false);
         updateCellLayoutMeasures();
         return newScreen;
     }
@@ -1474,8 +1474,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             showPageIndicatorAtCurrentScroll();
         }
 
-        updatePageAlphaValues();
-        updatePageScrollValues();
+        updatePageScrollValues(/* updateAlpha= */ true);
         enableHwLayersOnVisiblePages();
     }
 
@@ -1484,7 +1483,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // LC-Note: Use wrap-aware scroll for continuous infinite-scroll indicator animation.
             mPageIndicator.setScroll(getScrollForPageIndicator(), computeMaxScroll());
             var isHotseatEnabled = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.isHotseatEnabled());
-            mPageIndicator.setVisibility(isHotseatEnabled ? VISIBLE : INVISIBLE);
+            int visibility = isHotseatEnabled ? VISIBLE : INVISIBLE;
+            if (mPageIndicator.getVisibility() != visibility) mPageIndicator.setVisibility(visibility);
         }
     }
 
@@ -1597,36 +1597,30 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
-    private void updatePageAlphaValues() {
-        // We need to check the isDragging case because updatePageAlphaValues is called between
-        // goToState(SPRING_LOADED) and onStartStateTransition.
-        if (!workspaceInModalState() && !mIsSwitchingState && !mDragController.isDragging()) {
-            int screenCenter = getScrollX() + getMeasuredWidth() / 2;
-            for (int i = 0; i < getChildCount(); i++) {
-                CellLayout child = (CellLayout) getChildAt(i);
-                if (child != null) {
-                    float scrollProgress = getScrollProgress(screenCenter, child, i);
-                    float alpha = 1 - Math.abs(scrollProgress);
-                    if (mWorkspaceFadeInAdjacentScreens) {
-                        child.getShortcutsAndWidgets().setAlpha(alpha);
-                    } else {
-                        // Pages that are off-screen aren't important for accessibility.
-                        child.getShortcutsAndWidgets().setImportantForAccessibility(
-                                alpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                                        : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-                    }
-                }
-            }
-        }
-    }
-
-    private void updatePageScrollValues() {
+    // A single progress calculation per page drives both its background and its contents.
+    private void updatePageScrollValues(boolean updateAlpha) {
+        // A drag can begin before the transition to SPRING_LOADED has started.
+        boolean updateContents = updateAlpha && !workspaceInModalState()
+                && !mIsSwitchingState && !mDragController.isDragging();
         int screenCenter = getScrollX() + getMeasuredWidth() / 2;
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout child = (CellLayout) getChildAt(i);
-            if (child != null) {
-                float scrollProgress = getScrollProgress(screenCenter, child, i);
-                child.setScrollProgress(scrollProgress);
+            if (child == null) continue;
+            float progress = getScrollProgress(screenCenter, child, i);
+            child.setScrollProgress(progress);
+            if (!updateContents) continue;
+
+            View contents = child.getShortcutsAndWidgets();
+            float alpha = 1 - Math.abs(progress);
+            if (mWorkspaceFadeInAdjacentScreens) {
+                if (contents.getAlpha() != alpha) contents.setAlpha(alpha);
+            } else {
+                // Only change accessibility at a page boundary, not on every scroll tick.
+                int importance = alpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                        : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
+                if (contents.getImportantForAccessibility() != importance) {
+                    contents.setImportantForAccessibility(importance);
+                }
             }
         }
     }
@@ -1666,7 +1660,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mWallpaperOffset.jumpToFinal();
         }
         super.onLayout(changed, left, top, right, bottom);
-        updatePageAlphaValues();
+        updatePageScrollValues(/* updateAlpha= */ true);
     }
 
     @Override
@@ -3569,7 +3563,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 addView(layout, i);
             }
         }
-        updatePageScrollValues();
+        updatePageScrollValues(/* updateAlpha= */ false);
     }
 
     public void reorderBoundWorkspaceScreens(IntArray orderedScreenIds) {

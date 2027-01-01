@@ -6,10 +6,14 @@ import app.lawnchair.LawnchairApp
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.backup.LawnchairBackup.Companion.INCLUDE_LAYOUT_AND_SETTINGS as LAYOUT
 import app.lawnchair.backup.LawnchairBackup.Companion.INCLUDE_WALLPAPER as WALLPAPER
+import app.lawnchair.backup.LocalProfileBackup
+import app.lawnchair.backup.UnavailableBackupProfile
 import app.lawnchair.blur.IWallpaperCapture
 import app.lawnchair.blur.LiveWallpaperCapture
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.preferences.PreferenceManager
+import app.lawnchair.ui.preferences.destinations.editableHiddenKeys
+import app.lawnchair.util.App
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -82,10 +86,96 @@ private suspend fun backup(context: Context) {
     check(!ready.exists() && context.getDatabasePath("restored.db").readBytes().contentEquals(original))
 }
 
+private suspend fun profiles(root: File) {
+    val context = Context(root.resolve("profiles"))
+    val db = context.getDatabasePath("live.db")
+    db.parentFile.mkdirs()
+    root.resolve("profiles.db").copyTo(db)
+    val original = db.readBytes()
+    val archive = context.root.resolve("multi.zip")
+    LawnchairBackup.create(context, LAYOUT or WALLPAPER, Bitmap(byteArrayOf(1)), archive)
+    val copy = LawnchairBackup(context, archive)
+    copy.readInfoAndPreview()
+    val pending = context.filesDir.resolve("pending_restore")
+    db.writeText("do not replace")
+    val users = context.users
+    val ids = users.ids
+    WallpaperManager.last = null
+    suspend fun reject(file: LawnchairBackup = copy) {
+        val error = runCatching { file.restore(LAYOUT or WALLPAPER) }.exceptionOrNull()
+        check(error is UnavailableBackupProfile) { "Unexpected profile result: $error" }
+        check(!pending.resolve("ready").exists() && WallpaperManager.last == null)
+        check(db.readText() == "do not replace")
+    }
+    val foreign = Context(root.resolve("other-install"))
+    // Same serials on another phone are not evidence of the same profiles.
+    reject(LawnchairBackup(foreign, archive).apply { readInfoAndPreview() })
+    val legacy = context.root.resolve("untagged.zip")
+    ZipOutputStream(legacy.outputStream()).use { out ->
+        out.putNextEntry(ZipEntry("info.pb"))
+        copy.info.writeTo(out)
+        out.putNextEntry(ZipEntry("launcher.db"))
+        out.write(original)
+    }
+    reject(LawnchairBackup(context, legacy).apply { readInfoAndPreview() })
+    users.quiet = setOf(10)
+    reject()
+    users.quiet = emptySet()
+    users.locked = setOf(12)
+    reject()
+    users.locked = emptySet()
+    users.denied = true
+    reject()
+    users.denied = false
+    users.ids = ids - 12
+    reject()
+    users.ids = ids + (10 to 47L) // Reusing a user handle does not reuse its serial.
+    reject()
+    users.ids = ids + (0 to 9L)
+    reject()
+    users.ids = ids
+
+    // Recheck a valid staged copy at startup, before touching live data.
+    copy.restore(LAYOUT)
+    users.locked = setOf(12)
+    LawnchairBackup.applyPendingRestore(context)
+    check(db.readText() == "do not replace" && !pending.exists())
+    users.locked = emptySet()
+    copy.restore(LAYOUT)
+    pending.resolve(LocalProfileBackup.PROOF).writeBytes(ByteArray(32))
+    LawnchairBackup.applyPendingRestore(context)
+    check(db.readText() == "do not replace" && !pending.exists())
+
+    copy.restore(LAYOUT)
+    LawnchairBackup.applyPendingRestore(context)
+    LawnchairBackup.finishPendingRestore(context)
+    check(com.android.launcher3.provider.RestoreDbTask.localCalls == 1)
+    check(context.getDatabasePath("restored.db").readBytes().contentEquals(original))
+    println("PASS local owner + work + private profiles, foreign/legacy ZIP, serial reuse, lock and recheck")
+}
+
+private fun hidden(context: Context) {
+    val rows = listOf(App(0), App(10), App(12))
+    val hidden = rows.map { it.key.toString() }.toSet() + "missing/#0"
+    fun reset() = hidden - editableHiddenKeys(context, rows)
+    check(reset() == setOf("missing/#0"))
+    context.users.locked = setOf(12)
+    context.users.quiet = setOf(10)
+    check(reset() == hidden - "example/#0")
+    context.users.denied = true
+    check(reset() == hidden)
+    println("PASS hidden reset retains locked, quiet, filtered and inaccessible profiles")
+}
+
 private fun binding(context: Context) {
     LawnchairApp.instance = context
     val name = ComponentName("demo", "service")
     val binder = IWallpaperCapture()
+    LiveWallpaperCapture.connect(context)
+    val expired = Shizuku.request
+    LiveWallpaperCapture.cancelPendingBind()
+    expired.onServiceConnected(name, binder)
+    check(Shizuku.unbound === expired && !LiveWallpaperCapture.isConnected)
     LiveWallpaperCapture.connect(context)
     val first = Shizuku.request
     PreferenceManager.enabled = false
@@ -99,6 +189,7 @@ private fun binding(context: Context) {
     first.onServiceConnected(name, binder)
     check(!LiveWallpaperCapture.isConnected)
     second.onServiceConnected(name, binder)
+    LiveWallpaperCapture.cancelPendingBind()
     first.onServiceDisconnected(name)
     check(LiveWallpaperCapture.isConnected)
     LiveWallpaperCapture.disconnect()
@@ -112,6 +203,8 @@ private fun binding(context: Context) {
 suspend fun main(args: Array<String>) {
     val context = Context(File(args.single()))
     backup(context)
+    profiles(context.root)
+    hidden(context)
     binding(context)
     println("PASS backup selection, incomplete restore, retry, binding cancellation and permission revocation")
 }

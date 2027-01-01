@@ -18,7 +18,6 @@ package app.lawnchair
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -26,7 +25,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.layout.Spacer
@@ -54,7 +52,6 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.util.Executors
 import com.android.quickstep.RecentsActivity
 import com.android.systemui.shared.system.QuickStepContract
@@ -64,7 +61,6 @@ class LawnchairApp : LauncherApplication() {
     private val compatible = Build.VERSION.SDK_INT in BuildConfig.QUICKSTEP_MIN_SDK..BuildConfig.QUICKSTEP_MAX_SDK
     private val isRecentsComponent: Boolean by unsafeLazy { checkRecentsComponent() }
     private val recentsEnabled: Boolean get() = compatible && isRecentsComponent
-    private val isAtleastT = Utilities.ATLEAST_T
     internal var accessibilityService: LawnchairAccessibilityService? = null
     val isVibrateOnIconAnimation: Boolean by unsafeLazy { getSystemUiBoolean("config_vibrateOnIconAnimation", false) }
 
@@ -83,13 +79,7 @@ class LawnchairApp : LauncherApplication() {
         if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
     }
 
-    private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        Application.getProcessName() == packageName
-    } else {
-        // API 26–27 has no Application.getProcessName().
-        getSystemService(ActivityManager::class.java)?.runningAppProcesses
-            ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
-    }
+    private fun isMainProcess(): Boolean = Application.getProcessName() == packageName
 
     /**
      * Writes the bundled baseline profile so ART can use it on sideloaded installs. The manifest
@@ -260,9 +250,6 @@ class LawnchairApp : LauncherApplication() {
 
         @JvmStatic
         val isRecentsEnabled: Boolean get() = instance.recentsEnabled
-
-        @JvmStatic
-        val isAtleastT: Boolean get() = instance.isAtleastT
 
         @JvmStatic
         val launcher: LawnchairLauncher? get() = instance.activityHandler.launcher

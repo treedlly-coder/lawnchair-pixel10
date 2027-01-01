@@ -1,7 +1,7 @@
-name: Lawnchair P10 Android 17
+name: PixelChair Android 17
 on:
   push:
-    branches: ['pixel10/0.3.0']
+    branches: ['pixel10/0.6.0']
   workflow_dispatch:
 
 permissions:
@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -35,6 +35,7 @@ jobs:
           ./gradlew --no-configuration-cache --no-parallel --max-workers=2 -Pksp.incremental=false -Pkotlin.compiler.execution.strategy=in-process :licenseeAndroidLawnWithQuickstepPixelDebug :assembleLawnWithQuickstepPixelDebug
       - name: Verify launcher behavior and packaged resources
         run: |
+          python3 tests/pixel10/edition.py
           python3 tests/pixel10/verify.py --apk
           python3 tests/pixel10/compat.py
           python3 tests/pixel10/wallpaper/run.py

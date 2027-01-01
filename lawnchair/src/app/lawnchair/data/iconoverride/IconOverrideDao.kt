@@ -18,7 +18,7 @@ interface IconOverrideDao {
     suspend fun delete(target: ComponentKey)
 
     @Query("SELECT * FROM iconoverride")
-    fun observeAll(): Flow<List<IconOverride>>
+    suspend fun readAll(): List<IconOverride>
 
     @Query("SELECT * FROM iconoverride WHERE target = :target")
     fun observeTarget(target: ComponentKey): Flow<IconOverride?>

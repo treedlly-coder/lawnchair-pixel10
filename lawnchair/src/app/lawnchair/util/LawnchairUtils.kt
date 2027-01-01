@@ -113,8 +113,7 @@ fun getWindowCornerRadius(context: Context): Float {
     val prefs = getPrefsIfUnlocked(context)
     return when {
         prefs?.overrideWindowCornerRadius?.get() == true -> prefs.windowCornerRadius.get().toFloat()
-        Utilities.ATLEAST_Q -> QuickStepContract.getWindowCornerRadius(context)
-        else -> 0.0f
+        else -> QuickStepContract.getWindowCornerRadius(context)
     }
 }
 
@@ -123,8 +122,7 @@ fun supportsRoundedCornersOnWindows(context: Context): Boolean {
 
     return when {
         prefs?.overrideWindowCornerRadius?.get() == true -> true
-        Utilities.ATLEAST_Q -> QuickStepContract.supportsRoundedCornersOnWindows(context.resources)
-        else -> false
+        else -> QuickStepContract.supportsRoundedCornersOnWindows(context.resources)
     }
 }
 

@@ -133,27 +133,28 @@ private fun ListSortingOptions(
     onUpdateList: (Set<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     OverflowMenuGrouped(modifier) {
         DropdownMenuGroup(
             shapes = MenuDefaults.groupShape(0, 2),
         ) {
-            val originalKeys = originalList.mapTo(mutableSetOf()) { it.key.toString() }
-            val unavailable = filteredList - originalKeys
             DropdownMenuItem(
                 onClick = {
                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    onUpdateList(unavailable + (originalKeys - filteredList))
+                    val keys = editableHiddenKeys(context, originalList)
+                    onUpdateList((filteredList - keys) + (keys - filteredList))
                     hideMenu()
                 },
                 text = {
                     Text(stringResource(R.string.inverse_selection))
                 },
             )
-            val selectedAll = filteredList.containsAll(originalKeys)
+            val selectedAll = originalList.all { it.key.toString() in filteredList }
             DropdownMenuItem(
                 onClick = {
-                    onUpdateList(if (selectedAll) unavailable else filteredList + originalKeys)
+                    val keys = editableHiddenKeys(context, originalList)
+                    onUpdateList(if (selectedAll) filteredList - keys else filteredList + keys)
                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     hideMenu()
                 },
@@ -173,9 +174,8 @@ private fun ListSortingOptions(
             DropdownMenuItem(
                 onClick = {
                     mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
-                    onUpdateList(
-                        emptySet(),
-                    )
+                    onUpdateList(filteredList - editableHiddenKeys(context, originalList))
+                    hideMenu()
                 },
                 text = {
                     Text(stringResource(R.string.action_reset))

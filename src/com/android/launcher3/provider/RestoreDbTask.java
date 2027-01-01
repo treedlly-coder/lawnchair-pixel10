@@ -208,10 +208,28 @@ public class RestoreDbTask {
     }
 
     public static boolean performRestore(Context context, ModelDbController controller) {
+        return performRestore(context, controller, false);
+    }
+
+    /** For local ZIPs whose profile serials were validated before the database swap. */
+    public static boolean performLocalRestore(Context context, ModelDbController controller) {
+        return performRestore(context, controller, true);
+    }
+
+    private static boolean performRestore(Context context, ModelDbController controller,
+            boolean fromLocalZip) {
         SQLiteDatabase db = controller.getDb();
         FileLog.d(TAG, "performRestore: starting restore from db");
         try (SQLiteTransaction t = new SQLiteTransaction(db)) {
             RestoreDbTask task = new RestoreDbTask();
+            if (fromLocalZip && task.getManagedProfileIds(db, task.getDefaultProfileId(db)).size() > 0) {
+                // These are current serials, not ancestral ones. Even marking ordinary shortcuts
+                // as pending app installs can cause them to be deleted on first load. Only widget
+                // IDs need rebinding. Single-profile backups retain normal owner-ID migration.
+                markWidgetsForRestore(db, Utilities.isPropertyEnabled(LogConfig.KEEP_ALL_ICONS));
+                t.commit();
+                return true;
+            }
             BackupManager backupManager = new BackupManager(context);
             LauncherRestoreEventLogger restoreEventLogger =
                     LauncherRestoreEventLogger.Companion.newInstance(context);
@@ -293,13 +311,7 @@ public class RestoreDbTask {
                 | (keepAllIcons ? WorkspaceItemInfo.FLAG_RESTORE_STARTED : 0));
         db.update(Favorites.TABLE_NAME, values, null, null);
 
-        // Mark widgets with appropriate restore flag.
-        values.put(Favorites.RESTORED,  LauncherAppWidgetInfo.FLAG_ID_NOT_VALID
-                | LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
-                | LauncherAppWidgetInfo.FLAG_UI_NOT_READY
-                | (keepAllIcons ? LauncherAppWidgetInfo.FLAG_RESTORE_STARTED : 0));
-        db.update(Favorites.TABLE_NAME, values, "itemType = ?",
-                new String[]{Integer.toString(Favorites.ITEM_TYPE_APPWIDGET)});
+        markWidgetsForRestore(db, keepAllIcons);
 
         // Migrate ids. To avoid any overlap, we initially move conflicting ids to a temp
         // location. Using Long.MIN_VALUE since profile ids can not be negative, so there will
@@ -339,6 +351,16 @@ public class RestoreDbTask {
         // Override shortcuts
         maybeOverrideShortcuts(context, controller, db, myProfileId);
         return itemsDeletedCount;
+    }
+
+    private static void markWidgetsForRestore(SQLiteDatabase db, boolean keepAllIcons) {
+        ContentValues values = new ContentValues();
+        values.put(Favorites.RESTORED,  LauncherAppWidgetInfo.FLAG_ID_NOT_VALID
+                | LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
+                | LauncherAppWidgetInfo.FLAG_UI_NOT_READY
+                | (keepAllIcons ? LauncherAppWidgetInfo.FLAG_RESTORE_STARTED : 0));
+        db.update(Favorites.TABLE_NAME, values, "itemType = ?",
+                new String[]{Integer.toString(Favorites.ITEM_TYPE_APPWIDGET)});
     }
 
     /**

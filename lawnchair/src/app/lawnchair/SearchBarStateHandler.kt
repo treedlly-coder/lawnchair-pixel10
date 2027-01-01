@@ -8,7 +8,6 @@ import androidx.lifecycle.lifecycleScope
 import app.lawnchair.preferences2.PreferenceManager2
 import com.android.app.animation.Interpolators
 import com.android.launcher3.LauncherState
-import com.android.launcher3.Utilities
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.anim.AnimatorListeners.forEndCallback
 import com.android.launcher3.anim.AnimatorListeners.forSuccessCallback
@@ -40,84 +39,68 @@ class SearchBarStateHandler(private val launcher: LawnchairLauncher) : StateMana
         animation: PendingAnimation,
     ) {
         if (shouldAnimateKeyboardShow(toState)) {
-            if (Utilities.ATLEAST_R) {
-                val editText = launcher.appsView.searchUiManager.editText
-                editText?.requestFocus()
+            val editText = launcher.appsView.searchUiManager.editText
+            editText?.requestFocus()
 
-                val handler = SearchBarShowInsetsHandler(launcher.allAppsController.shiftRange)
-                val cancellationSignal = CancellationSignal()
-                val windowInsetsController = launcher.appsView.windowInsetsController
-                val interpolator = getKeyboardInterpolator(
-                    isUserControlled = config.isUserControlled,
-                )
-                windowInsetsController?.controlWindowInsetsAnimation(
-                    WindowInsets.Type.ime(),
-                    -1,
-                    interpolator,
-                    cancellationSignal,
-                    handler,
-                )
-                animation.setFloat(
-                    handler.progress,
-                    AnimatedFloat.VALUE,
-                    1f,
-                    interpolator,
-                )
-                animation.addListener(
-                    forEndCallback(
-                        Runnable {
-                            handler.onAnimationEnd()
-                            cancellationSignal.cancel()
-                        },
-                    ),
-                )
-            } else {
-                animation.addListener(
-                    forSuccessCallback {
-                        showKeyboard()
+            val handler = SearchBarShowInsetsHandler(launcher.allAppsController.shiftRange)
+            val cancellationSignal = CancellationSignal()
+            val windowInsetsController = launcher.appsView.windowInsetsController
+            val interpolator = getKeyboardInterpolator(
+                isUserControlled = config.isUserControlled,
+            )
+            windowInsetsController?.controlWindowInsetsAnimation(
+                WindowInsets.Type.ime(),
+                -1,
+                interpolator,
+                cancellationSignal,
+                handler,
+            )
+            animation.setFloat(
+                handler.progress,
+                AnimatedFloat.VALUE,
+                1f,
+                interpolator,
+            )
+            animation.addListener(
+                forEndCallback(
+                    Runnable {
+                        handler.onAnimationEnd()
+                        cancellationSignal.cancel()
                     },
-                )
-            }
+                ),
+            )
             return
         }
 
         if (shouldAnimateKeyboardHide(toState)) {
-            if (Utilities.ATLEAST_R) {
-                val handler = SearchBarInsetsHandler(launcher.allAppsController.shiftRange)
-                val cancellationSignal = CancellationSignal()
-                val windowInsetsController = launcher.appsView.windowInsetsController
-                windowInsetsController?.controlWindowInsetsAnimation(
-                    WindowInsets.Type.ime(),
-                    -1,
-                    Interpolators.LINEAR,
-                    cancellationSignal,
-                    handler,
-                )
-                animation.setFloat(
-                    handler.progress,
-                    AnimatedFloat.VALUE,
-                    1f,
-                    Interpolators.DECELERATE_1_7,
-                )
-                animation.addListener(
-                    forEndCallback(
-                        Runnable {
-                            handler.onAnimationEnd()
-                            cancellationSignal.cancel()
-                        },
-                    ),
-                )
-            } else {
-                animation.addListener(
-                    forSuccessCallback {
-                        launcher.appsView.searchUiManager.editText?.hideKeyboard()
+            val handler = SearchBarInsetsHandler(launcher.allAppsController.shiftRange)
+            val cancellationSignal = CancellationSignal()
+            val windowInsetsController = launcher.appsView.windowInsetsController
+            windowInsetsController?.controlWindowInsetsAnimation(
+                WindowInsets.Type.ime(),
+                -1,
+                Interpolators.LINEAR,
+                cancellationSignal,
+                handler,
+            )
+            animation.setFloat(
+                handler.progress,
+                AnimatedFloat.VALUE,
+                1f,
+                Interpolators.DECELERATE_1_7,
+            )
+            animation.addListener(
+                forEndCallback(
+                    Runnable {
+                        handler.onAnimationEnd()
+                        cancellationSignal.cancel()
                     },
-                )
-            }
+                ),
+            )
         }
     }
     private fun shouldAnimateKeyboardShow(toState: LauncherState): Boolean {
-        if (!autoShowKeyboard || !Utilities.ATLEAST_R) return false
+        if (!autoShowKeyboard) return false
 
         // If you are in Workspace and going somewhere that isn't AllApps, then false!
         if (!launcher.isInState(LauncherState.NORMAL) || toState != LauncherState.ALL_APPS) return false

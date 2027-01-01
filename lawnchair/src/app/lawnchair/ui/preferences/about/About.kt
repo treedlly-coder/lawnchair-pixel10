@@ -94,7 +94,7 @@ fun About(modifier: Modifier = Modifier) {
             ) {
                 Text(
                     text = if (prefs.hideVersionInfo.get()) {
-                        prefs.pseudonymVersion.get() + " (pseudonym)"
+                        prefs.pseudonymVersion.get() + "（自定义版本名）"
                     } else {
                         BuildConfig.VERSION_DISPLAY_NAME
                     },
@@ -108,7 +108,7 @@ fun About(modifier: Modifier = Modifier) {
         item {
             PreferenceGroupItem(cutTop = false, cutBottom = true) {
                 ClickablePreference(
-                    label = "Lawnchair · 16-dev · a64f523",
+                    label = "上游项目 Lawnchair · 16-dev · a64f523",
                     onClick = {
                         val source = "https://github.com/LawnchairLauncher/lawnchair/tree/a64f523f710d30f27eeb41d3fbc9bde0aed58879"
                         val intent = Intent(Intent.ACTION_VIEW, source.toUri())

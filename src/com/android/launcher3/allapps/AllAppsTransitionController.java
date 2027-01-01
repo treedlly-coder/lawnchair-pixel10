@@ -46,7 +46,6 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
-import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
@@ -56,7 +55,6 @@ import com.android.launcher3.anim.PropertySetter;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.touch.AllAppsSwipeController;
-import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.MultiValueAlpha;
@@ -64,7 +62,6 @@ import com.android.launcher3.util.ScrollableLayoutManager;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ScrimView;
 
-import com.google.android.msdl.data.model.MSDLToken;
 
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -189,7 +186,6 @@ public class AllAppsTransitionController
     private MultiPropertyFactory<View> mAppsViewTranslationY;
 
     private boolean mHasScaleEffect;
-    private final MSDLPlayerWrapper mMSDLPlayerWrapper;
     // Indicates whether this transition should scale the allapps header in addition to its content.
     private boolean mShouldScaleHeader;
 
@@ -205,7 +201,6 @@ public class AllAppsTransitionController
         setShiftRange(dp.allAppsShiftRange);
         mAllAppScale.value = 1;
         mLauncher.addOnDeviceProfileChangeListener(this);
-        mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(mLauncher.getApplicationContext());
     }
 
     public float getShiftRange() {
@@ -409,18 +404,11 @@ public class AllAppsTransitionController
             boolean hapticEnabled = PreferenceCacheExtensionsKt.firstCached(
                     prefs.getAppDrawerHapticFeedback(), prefs);
 
-            if (hapticEnabled) {
-                if (Flags.msdlFeedback()) {
-                    if (config.isUserControlled()) {
-                        mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
-                    } else {
-                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_HIGH_EMPHASIS);
-                    }
-                } else {
-                    mLauncher.getAppsView().performHapticFeedback(
-                            HapticFeedbackConstants.VIRTUAL_KEY,
-                            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                }
+            if (hapticEnabled && mLauncher.getAppsView().isHapticFeedbackEnabled()) {
+                // Preserve Android's per-view and system haptics preferences.
+                mLauncher.getAppsView().performHapticFeedback(config.isUserControlled()
+                        ? HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+                        : HapticFeedbackConstants.CONTEXT_CLICK);
             }
         }
     }

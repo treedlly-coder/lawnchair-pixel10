@@ -20,8 +20,6 @@ import android.app.ActivityThread
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
-import android.os.Build
-import android.os.Build.VERSION
 import android.os.UserHandle
 import android.util.Log
 import com.android.launcher3.Flags.useNewIconForArchivedApps
@@ -47,22 +45,15 @@ object LauncherActivityCachingLogic : CachingLogic<LauncherActivityInfo> {
         cache: BaseIconCache,
         info: LauncherActivityInfo,
     ): BitmapInfo {
-        // LC-Note: LauncherActivityInfo.getActivityInfo or known as info.getActivityInfo in the code requires Android 12
-        val activityInfo = if (VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            info.activityInfo
-        } else {
-            context.packageManager.getActivityInfo(info.componentName, 0)
-        }
+        val activityInfo = info.activityInfo
         cache.iconFactory.use { li ->
             val iconOptions: IconOptions = IconOptions().setUser(info.user)
             iconOptions
                 .setIsArchived(
-                    useNewIconForArchivedApps() &&
-                        VERSION.SDK_INT >= 35 &&
-                        activityInfo.isArchived
+                    useNewIconForArchivedApps() && activityInfo.isArchived
                 )
             val iconDrawable = cache.iconProvider.getIcon(activityInfo, li.fullResIconDpi)
-            if (VERSION.SDK_INT >= 30 && context.packageManager.isDefaultApplicationIcon(iconDrawable)) {
+            if (context.packageManager.isDefaultApplicationIcon(iconDrawable)) {
                 Log.w(
                     TAG,
                     "loadIcon: Default app icon returned from PackageManager." +

@@ -16,56 +16,51 @@
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Placeholder text shown when app name is not loaded yet to display in the widget picker [CHAR_LIMIT=25] -->
-    <string name="widgets_list_header_app_name_fallback_label">App name</string>
+    <string name="widgets_list_header_app_name_fallback_label" msgid="5151621916941957989">"应用名称"</string>
     <!-- Label for showing the number of widgets an app has in the full widgets picker.
      [CHAR_LIMIT=25] -->
-    <string name="widgets_list_header_widgets_count_label">{count, plural,
-        =1 {# widget}
-        other {# widgets}
-    }</string>
+    <string name="widgets_list_header_widgets_count_label" msgid="578128450351893001">"{count,plural, =1{# 个小组件}other{# 个小组件}}"</string>
 
     <!-- The format string for the cell dimensions of a widget in the widget picker e.g. 2x2 -->
     <!-- There is a special version of this format string for Farsi (%1$dx%2$d) -->
-    <string name="widget_span_dimensions_format">%1$d \u00d7 %2$d</string>
+    <string name="widget_span_dimensions_format" msgid="4325492869474815131">"%1$d × %2$d"</string>
     <!-- Accessibility spoken message format for the cell dimensions of a widget in the widget picker [CHAR_LIMIT=none] -->
-    <string name="widget_span_dimensions_accessible_format">%1$d wide by %2$d high</string>
+    <string name="widget_span_dimensions_accessible_format" msgid="6976586776463259811">"宽 %1$d，高 %2$d"</string>
     <!-- Accessibility spoken message format for the widget's details shown in the widget picker. [CHAR_LIMIT=none] -->
-    <string name="widget_details_accessibility_label">
-      <xliff:g id="widget_name" example="Calendar month view">%1$s</xliff:g> widget, %2$d wide by %3$d high
-    </string>
+    <string name="widget_details_accessibility_label" msgid="4525863892199168041">"“<xliff:g id="WIDGET_NAME">%1$s</xliff:g>”小组件，宽 %2$d，高 %3$d"</string>
     <!-- Accessibility label on the widget preview that on click (if add button is hidden) shows the button to add widget to the home screen. [CHAR_LIMIT=none] -->
-    <string name="widget_tap_to_show_add_button_label">Show add button</string>
+    <string name="widget_tap_to_show_add_button_label" msgid="3358071294981269937">"显示“添加”按钮"</string>
     <!-- Accessibility label on the widget preview that on click (if add button is showing) hides the button to add widget to the home screen. [CHAR_LIMIT=none] -->
-    <string name="widget_tap_to_hide_add_button_label">Hide add button</string>
+    <string name="widget_tap_to_hide_add_button_label" msgid="7484536838079871360">"隐藏“添加”按钮"</string>
     <!-- Text on the button that adds a widget to the home screen. [CHAR_LIMIT=15] -->
-    <string name="widget_tap_to_add_button_label">Add</string>
+    <string name="widget_tap_to_add_button_label" msgid="3110313936849291769">"添加"</string>
     <!-- Accessibility content description for the button that adds a widget to the home screen. The
          placeholder text is the widget name. [CHAR_LIMIT=none] -->
-    <string name="widget_tap_to_add_button_content_description">Add <xliff:g id="widget_name" example="Calendar month view">%1$s</xliff:g> widget</string>
+    <string name="widget_tap_to_add_button_content_description" msgid="3591512565497536699">"添加“<xliff:g id="WIDGET_NAME">%1$s</xliff:g>”小组件"</string>
 
     <!-- Tab / list header label. A user can tap this to access recommended (or featured) widgets.
      [CHAR_LIMIT=25]  -->
-    <string name="featured_widgets_tab_label">Featured</string>
+    <string name="featured_widgets_tab_label" msgid="5911854248145111652">"精选"</string>
 
     <!-- Tab label. A user can tap this tab to access list of all apps hosting appwidgets.
     [CHAR_LIMIT=25]  -->
-    <string name="browse_widgets_tab_label">Browse</string>
+    <string name="browse_widgets_tab_label" msgid="7179933202350730737">"浏览"</string>
 
     <!-- accessibilityPaneTitle for the right pane when showing widgets selected on left. -->
-    <string name="widget_picker_right_pane_accessibility_label"><xliff:g id="selected_header" example="Calendar">%1$s</xliff:g> widgets on right, search and options on left</string>
+    <string name="widget_picker_right_pane_accessibility_label" msgid="5095301787174820892">"右侧是“<xliff:g id="SELECTED_HEADER">%1$s</xliff:g>”小组件，左侧是搜索功能和选项"</string>
 
     <!-- Search bar strings -->
     <!-- Placeholder text displayed in the widget's search bar [CHAR_LIMIT=50] -->
-    <string name="widgets_search_bar_hint">Search</string>
+    <string name="widgets_search_bar_hint" msgid="5705758627532180867">"搜索"</string>
     <!-- Accessibility label for the button to clear text in widgets search bar -->
-    <string name="widget_search_bar_clear_button_label">Clear</string>
+    <string name="widget_search_bar_clear_button_label" msgid="6120140737164336517">"清除"</string>
     <!-- Accessibility label for the button to go back from the search screen -->
-    <string name="widget_search_bar_back_button_label">Back</string>
+    <string name="widget_search_bar_back_button_label" msgid="7028448831228587743">"返回"</string>
 
     <!-- Text shown when there are no widgets or shortcuts that can be added to the device.
          [CHAR_LIMIT=150] -->
-    <string name="widgets_list_no_widgets_available">Widgets and shortcuts aren\'t available</string>
+    <string name="widgets_list_no_widgets_available" msgid="6451723564588621540">"无法使用小组件和快捷方式"</string>
     <!-- Text shown when there are no matching widget or shortcut search results for user's search
      query. [CHAR_LIMIT=150] -->
-    <string name="widgets_no_search_results">No widgets or shortcuts found</string>
+    <string name="widgets_no_search_results" msgid="4336254967062545985">"未找到任何小组件或快捷方式"</string>
 </resources>

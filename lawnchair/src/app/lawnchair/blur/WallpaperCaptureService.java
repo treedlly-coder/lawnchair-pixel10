@@ -19,7 +19,6 @@ package app.lawnchair.blur;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
-import android.os.Build;
 import android.os.IBinder;
 import android.view.Display;
 import android.view.SurfaceControl;
@@ -45,6 +44,7 @@ public class WallpaperCaptureService extends IWallpaperCapture.Stub {
     private Method mScreenshotWallpaper;
 
     private Method mCaptureLayers;
+    private Method mGetHardwareBuffer;
     private SurfaceControl mMirror;
     private HardwareBuffer mLastFrame;
     private boolean mFramesUnsupported;
@@ -99,7 +99,7 @@ public class WallpaperCaptureService extends IWallpaperCapture.Stub {
 
     @Override
     public HardwareBuffer captureFrame(int width, int height, float scale) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || mFramesUnsupported) return null;
+        if (mFramesUnsupported) return null;
         try {
             ensureWindowManager();
             if (mCaptureLayers == null) mCaptureLayers = findCaptureLayers();
@@ -120,7 +120,10 @@ public class WallpaperCaptureService extends IWallpaperCapture.Stub {
                 return null;
             }
             mEmptyFrames = 0;
-            HardwareBuffer buffer = (HardwareBuffer) shot.getClass().getMethod("getHardwareBuffer").invoke(shot);
+            if (mGetHardwareBuffer == null) {
+                mGetHardwareBuffer = shot.getClass().getMethod("getHardwareBuffer");
+            }
+            HardwareBuffer buffer = (HardwareBuffer) mGetHardwareBuffer.invoke(shot);
             // The previous frame was sent by now; the caller holds its own reference.
             if (mLastFrame != null) mLastFrame.close();
             mLastFrame = buffer;
@@ -158,6 +161,10 @@ public class WallpaperCaptureService extends IWallpaperCapture.Stub {
         if (mMirror != null) {
             mMirror.release();
             mMirror = null;
+        }
+        if (mLastFrame != null) {
+            mLastFrame.close();
+            mLastFrame = null;
         }
     }
 

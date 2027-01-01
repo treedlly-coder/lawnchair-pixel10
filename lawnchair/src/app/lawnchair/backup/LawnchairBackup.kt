@@ -89,6 +89,9 @@ class LawnchairBackup(
                     throw IOException("Can't prepare the backup staging directory")
                 }
             }
+            handlers[LocalProfileBackup.PROOF] = { input ->
+                File(stagingDir, LocalProfileBackup.PROOF).writeBytes(input.readNBytes(33))
+            }
             getFiles(context, forRestore = true).keys.forEach { name ->
                 handlers[name] = { input ->
                     File(stagingDir, name).outputStream().use { out -> input.copyTo(out) }
@@ -107,6 +110,7 @@ class LawnchairBackup(
                 if (!opensAsLauncherDb(File(stagingDir, LAUNCHER_DB_FILE_NAME))) {
                     throw IOException("Missing or unreadable launcher database")
                 }
+                LocalProfileBackup.verify(context, stagingDir)
                 // DataStore is read during startup. Reject a corrupt file before replacing it.
                 val settings = File(stagingDir, PREFS_DATASTORE_FILE_NAME)
                 if (settings.exists()) settings.inputStream().use { PreferencesFileSerializer.readFrom(it) }
@@ -188,7 +192,7 @@ class LawnchairBackup(
         )
 
         fun generateBackupFileName(): String {
-            val fileName = "Lawnchair_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
+            val fileName = "PixelChair ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
             return "$fileName.lawnchairbackup"
         }
 
@@ -235,6 +239,9 @@ class LawnchairBackup(
                     showRestoreFailed(context)
                     return
                 }
+                // A profile can be locked, removed or replaced between staging and restart.
+                // Check again while the original databases and preferences are still untouched.
+                LocalProfileBackup.verify(context, stagingDir)
                 // This restore replaces whatever an earlier one installed, so that one's finishing
                 // records must go first; otherwise they'd act on this one. Wait if they can't.
                 if (!clearFinishRecords(context)) {
@@ -246,15 +253,22 @@ class LawnchairBackup(
                 val gridPrefs = gridPreferences(infoFile)
                 getFiles(context, forRestore = true).forEach { (name, destination) ->
                     val staged = File(stagingDir, name)
-                    val updateGrid = name == PREFS_FILE_NAME && gridPrefs.isNotEmpty()
-                    if (!staged.exists() && !updateGrid) return@forEach
+                    val rewritePrefs = name == PREFS_FILE_NAME &&
+                        (staged.exists() || gridPrefs.isNotEmpty() || readablePrefsFile(destination) != null)
+                    if (!staged.exists() && !rewritePrefs) return@forEach
                     destination.parentFile?.mkdirs()
                     val copy = File(destination.path + RESTORING_SUFFIX)
                     replacements += copy to destination
-                    if (updateGrid) {
+                    if (rewritePrefs) {
                         // With no preferences in the archive, retain the current settings.
                         val source = staged.takeIf { it.exists() } ?: readablePrefsFile(destination)
-                        rewritePreferences(source, copy, { it in gridPrefs.keys }) {
+                        // A local ZIP must not trigger ModelDbController's platform restore
+                        // callback. Widget ID mappings also belong to that specific transfer.
+                        rewritePreferences(source, copy, {
+                            it in gridPrefs.keys || it == RestoreDbTask.RESTORED_DEVICE_TYPE ||
+                                it == RestoreDbTask.APPWIDGET_IDS || it == RestoreDbTask.APPWIDGET_OLD_IDS ||
+                                it == EMPTY_DATABASE_FLAG || it.startsWith("$EMPTY_DATABASE_FLAG@")
+                        }) {
                             gridPrefs.forEach { (key, value) ->
                                 startTag(null, "int")
                                 attribute(null, "name", key)
@@ -297,6 +311,8 @@ class LawnchairBackup(
                 // Retire this restore before cleaning up, so it can't be applied a second time;
                 // if that fails, the next start finishes both (see rollBackSwap).
                 if (retireStaging(stagingDir)) deleteWithMarkerLast(swapDir, SWAP_COMMITTED_FILE_NAME)
+            } catch (e: UnavailableBackupProfile) {
+                runCatching { Toast.makeText(context, R.string.profile_restore_unavailable, Toast.LENGTH_LONG).show() }
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to apply the restored backup", t)
                 runCatching { rollBackSwap(context) }.onFailure { Log.e(TAG, "Couldn't roll back the restore", it) }
@@ -484,8 +500,8 @@ class LawnchairBackup(
             try {
                 val info = started.inputStream().use { BackupInfo.parseFrom(it) }
                 DeviceGridState(info.gridState).writeToPrefs(context, true)
-                // performRestore reports most failures by returning false rather than throwing.
-                check(RestoreDbTask.performRestore(context, ModelDbController(context))) {
+                // Reuse the validated local serials. Only system transfers have ancestral IDs.
+                check(RestoreDbTask.performLocalRestore(context, ModelDbController(context))) {
                     "The restored launcher database failed verification"
                 }
             } catch (t: Throwable) {
@@ -655,7 +671,11 @@ class LawnchairBackup(
                             getFiles(context, forRestore = false).forEach { (name, file) ->
                                 if (name != LAUNCHER_DB_FILE_NAME && !file.exists()) return@forEach
                                 out.putNextEntry(ZipEntry(name))
-                                file.inputStream().use { input -> input.copyTo(out) }
+                                if (name == LAUNCHER_DB_FILE_NAME) {
+                                    LocalProfileBackup.writeLayout(context, file, out)
+                                } else {
+                                    file.inputStream().use { input -> input.copyTo(out) }
+                                }
                             }
                         }
                     }

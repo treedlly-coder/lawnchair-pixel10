@@ -47,7 +47,6 @@ import app.lawnchair.util.collectAsStateBlocking
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellPosMapper
 import kotlinx.coroutines.launch
 
@@ -113,13 +112,11 @@ fun HomeScreenPreferences(
                 prefs.wallpaperScrolling.getAdapter(),
                 label = stringResource(id = R.string.wallpaper_scrolling_label),
             )
-            ExpandAndShrink(visible = Utilities.ATLEAST_R) {
-                SwitchPreference(
-                    prefs2.wallpaperDepthEffect.getAdapter(),
-                    label = stringResource(id = R.string.wallpaper_depth_effect_label),
-                    description = stringResource(id = R.string.wallpaper_depth_effect_description),
-                )
-            }
+            SwitchPreference(
+                prefs2.wallpaperDepthEffect.getAdapter(),
+                label = stringResource(id = R.string.wallpaper_depth_effect_label),
+                description = stringResource(id = R.string.wallpaper_depth_effect_description),
+            )
             SwitchPreference(
                 adapter = prefs2.showTopShadow.getAdapter(),
                 label = stringResource(id = R.string.show_sys_ui_scrim),

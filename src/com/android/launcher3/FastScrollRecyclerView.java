@@ -26,13 +26,11 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.views.RecyclerViewFastScroller;
-
-import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
-import app.lawnchair.preferences2.PreferenceManager2;
 
 /**
  * A base {@link RecyclerView}, which does the following:
@@ -45,9 +43,9 @@ public abstract class FastScrollRecyclerView extends RecyclerView  {
 
     protected RecyclerViewFastScroller mScrollbar;
 
-    private int savedScrollPosition = RecyclerView.NO_POSITION;
-
-    private final PreferenceManager2 pref2;
+    private final float[] mTouchPoint = new float[2];
+    private int mAnchorPosition = NO_POSITION;
+    private int mAnchorOffset;
 
     public FastScrollRecyclerView(Context context) {
         this(context, null);
@@ -59,7 +57,6 @@ public abstract class FastScrollRecyclerView extends RecyclerView  {
 
     public FastScrollRecyclerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        pref2 = PreferenceManager2.getInstance(context);
     }
 
     public void bindFastScrollbar(RecyclerViewFastScroller scrollbar,
@@ -91,26 +88,44 @@ public abstract class FastScrollRecyclerView extends RecyclerView  {
         return mScrollbar.getHeight() - getScrollBarTop() - getScrollBarMarginBottom();
     }
 
-    public int getSavedScrollPosition() {
-        return savedScrollPosition;
+    protected boolean rememberPosition() {
+        return false;
     }
 
-    /**
-     * Saved the scroll position
-     */
-    public void saveScrollPosition() {
-        savedScrollPosition = PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition())
-                ? computeVerticalScrollOffset()
-                : 0;
+    private int offsetOf(LinearLayoutManager layout, View child) {
+        LayoutParams lp = (LayoutParams) child.getLayoutParams();
+        return layout.getDecoratedTop(child) - lp.topMargin - getPaddingTop();
+    }
+
+    // A scroll distance in pixels is not a valid adapter position, especially for mixed rows.
+    private void saveScrollPosition() {
+        if (!rememberPosition()) {
+            mAnchorPosition = NO_POSITION;
+            return;
+        }
+        if (!(getLayoutManager() instanceof LinearLayoutManager layout)) return;
+        int position = layout.findFirstVisibleItemPosition();
+        if (position == NO_POSITION) return;
+        View child = layout.findViewByPosition(position);
+        if (child == null) return;
+        mAnchorPosition = position;
+        mAnchorOffset = offsetOf(layout, child);
     }
 
     /**
      * Restore the scroll position to the previously saved position.
      */
     public void restoreScrollPosition() {
-        if (savedScrollPosition != RecyclerView.NO_POSITION) {
-            scrollToPosition(savedScrollPosition);
-        }
+        if (mAnchorPosition == NO_POSITION || !rememberPosition()
+                || !(getLayoutManager() instanceof LinearLayoutManager layout)) return;
+        int size = layout.getItemCount();
+        if (size == 0) return;
+        int position = Math.min(mAnchorPosition, size - 1);
+        int offset = position == mAnchorPosition ? mAnchorOffset : 0;
+        View child = layout.findViewByPosition(position);
+        // Reopening a still-laid-out drawer should not request another layout.
+        if (child != null && offsetOf(layout, child) == offset) return;
+        layout.scrollToPositionWithOffset(position, offset);
     }
 
     /**
@@ -162,13 +177,14 @@ public abstract class FastScrollRecyclerView extends RecyclerView  {
      * @param ev MotionEvent in {@param eventSource}
      */
     public boolean shouldContainerScroll(MotionEvent ev, View eventSource) {
-        float[] point = new float[2];
-        point[0] = ev.getX();
-        point[1] = ev.getY();
-        Utilities.mapCoordInSelfToDescendant(mScrollbar, eventSource, point);
-        // IF the MotionEvent is inside the thumb, container should not be pulled down.
-        if (mScrollbar.shouldBlockIntercept((int) point[0], (int) point[1])) {
-            return false;
+        if (mScrollbar != null) {
+            mTouchPoint[0] = ev.getX();
+            mTouchPoint[1] = ev.getY();
+            Utilities.mapCoordInSelfToDescendant(mScrollbar, eventSource, mTouchPoint);
+            // Let the thumb keep ownership of its drag.
+            if (mScrollbar.shouldBlockIntercept((int) mTouchPoint[0], (int) mTouchPoint[1])) {
+                return false;
+            }
         }
 
         // IF scroller is at the very top OR there is no scroll bar because there is probably not
@@ -231,7 +247,12 @@ public abstract class FastScrollRecyclerView extends RecyclerView  {
         if (mScrollbar != null) {
             mScrollbar.reattachThumbToScroll();
         }
-        saveScrollPosition();
-        scrollToPosition(savedScrollPosition);
+        if (rememberPosition()) {
+            saveScrollPosition();
+            restoreScrollPosition();
+        } else {
+            mAnchorPosition = NO_POSITION;
+            scrollToPosition(0);
+        }
     }
 }

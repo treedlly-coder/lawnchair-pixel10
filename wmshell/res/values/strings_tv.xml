@@ -17,49 +17,47 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Picture-in-Picture (PIP) notification -->
     <!-- Title for the notification channel for TV PIP controls. [CHAR LIMIT=NONE] -->
-    <string name="notification_channel_tv_pip">Picture-in-Picture</string>
+    <string name="notification_channel_tv_pip" msgid="2576686079160402435">"画中画"</string>
 
     <!-- Title of the picture-in-picture (PIP) notification title
          when the media doesn't have title [CHAR LIMIT=NONE] -->
-    <string name="pip_notification_unknown_title">(No title program)</string>
+    <string name="pip_notification_unknown_title" msgid="2729870284350772311">"（节目没有标题）"</string>
 
     <!-- Picture-in-Picture (PIP) menu -->
-    <eat-comment />
+    <eat-comment/>
     <!-- Button to close picture-in-picture (PIP) in PIP menu [CHAR LIMIT=30] -->
-    <string name="pip_close">Close</string>
+    <string name="pip_close" msgid="2955969519031223530">"关闭"</string>
 
     <!-- Button to move picture-in-picture (PIP) screen to the fullscreen in PIP menu [CHAR LIMIT=30] -->
-    <string name="pip_fullscreen">Full screen</string>
+    <string name="pip_fullscreen" msgid="7278047353591302554">"全屏"</string>
 
     <!-- Button to move picture-in-picture (PIP) via DPAD in the PIP menu [CHAR LIMIT=30] -->
-    <string name="pip_move">Move</string>
+    <string name="pip_move" msgid="158770205886688553">"移动"</string>
 
     <!-- Button to expand the picture-in-picture (PIP) window [CHAR LIMIT=30] -->
-    <string name="pip_expand">Expand</string>
+    <string name="pip_expand" msgid="1051966011679297308">"展开"</string>
 
     <!-- Button to collapse/shrink the picture-in-picture (PIP) window [CHAR LIMIT=30] -->
-    <string name="pip_collapse">Collapse</string>
+    <string name="pip_collapse" msgid="3903295106641385962">"收起"</string>
 
     <!-- Educative text instructing the user to double press the HOME button to access the pip
         controls menu [CHAR LIMIT=50] -->
-    <string name="pip_edu_text">Double press <annotation icon="home_icon">HOME</annotation> for
-        controls</string>
+    <string name="pip_edu_text" msgid="7930546669915337998">"按两次"<annotation icon="home_icon">"主屏幕"</annotation>"按钮可查看相关控件"</string>
 
     <!-- Accessibility announcement when opening the PiP menu. [CHAR LIMIT=NONE] -->
-    <string name="a11y_pip_menu_entered">Picture-in-Picture menu.</string>
+    <string name="a11y_pip_menu_entered" msgid="5106343214776801614">"画中画菜单。"</string>
 
     <!-- Accessibility action: move the PiP window to the left [CHAR LIMIT=30] -->
-    <string name="a11y_action_pip_move_left">Move left</string>
+    <string name="a11y_action_pip_move_left" msgid="6612980937817141583">"左移"</string>
     <!-- Accessibility action: move the PiP window to the right [CHAR LIMIT=30] -->
-    <string name="a11y_action_pip_move_right">Move right</string>
+    <string name="a11y_action_pip_move_right" msgid="1119409122645529936">"右移"</string>
     <!-- Accessibility action: move the PiP window up [CHAR LIMIT=30] -->
-    <string name="a11y_action_pip_move_up">Move up</string>
+    <string name="a11y_action_pip_move_up" msgid="98502616918621959">"上移"</string>
     <!-- Accessibility action: move the PiP window down [CHAR LIMIT=30] -->
-    <string name="a11y_action_pip_move_down">Move down</string>
+    <string name="a11y_action_pip_move_down" msgid="3858802832725159740">"下移"</string>
     <!-- Accessibility action: done with moving the PiP [CHAR LIMIT=30] -->
-    <string name="a11y_action_pip_move_done">Done</string>
+    <string name="a11y_action_pip_move_done" msgid="1486845365134416210">"完成"</string>
 
     <string name="font_display_medium" translatable="false">sans-serif</string>
 
 </resources>
-

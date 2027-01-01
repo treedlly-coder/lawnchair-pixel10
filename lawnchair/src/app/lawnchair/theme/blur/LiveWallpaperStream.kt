@@ -22,13 +22,11 @@ import android.graphics.Paint
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
-import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.util.Log
 import android.view.Choreographer
-import androidx.annotation.RequiresApi
 import app.lawnchair.blur.LiveWallpaperCapture
 import com.android.launcher3.BuildConfig
 import java.util.concurrent.TimeUnit
@@ -45,7 +43,6 @@ import java.util.concurrent.atomic.AtomicReference
  * Threads: [resume], [pause], [stop], [draw] and [ensureRecorded] run on the main thread, and so
  * do the [Listener] calls. Capturing and its scheduling state stay on the worker thread.
  */
-@RequiresApi(Build.VERSION_CODES.S)
 internal class LiveWallpaperStream(
     /** Window size the frames cover. */
     private val width: Int,
@@ -106,14 +103,18 @@ internal class LiveWallpaperStream(
         if (clock.due(frameTimeNanos, pending.get() != null) && !capture(frameTimeNanos, clock)) {
             return@FrameCallback
         }
-        postFrameCallback()
+        postFrameCallback(clock.delayMillis(System.nanoTime()))
     }
 
     /** Posts [frameCallback] unless it is already posted. Worker thread. */
-    private fun postFrameCallback() {
+    private fun postFrameCallback(delayMillis: Long = 0) {
         if (session == null || callbackPosted) return
         callbackPosted = true
-        choreographer.postFrameCallback(frameCallback)
+        if (delayMillis > 0L) {
+            choreographer.postFrameCallbackDelayed(frameCallback, delayMillis)
+        } else {
+            choreographer.postFrameCallback(frameCallback)
+        }
     }
 
     private fun cancelFrameCallback() {
@@ -123,7 +124,7 @@ internal class LiveWallpaperStream(
 
     /** Captures one frame. Returns false when frames don't work here and the stream gave up. Worker thread. */
     private fun capture(frameTimeNanos: Long, clock: WallpaperCadence): Boolean {
-        val started = System.nanoTime()
+        val started = if (stats != null) System.nanoTime() else 0L
         val buffer = LiveWallpaperCapture.captureFrame(width, height, scale)
         if (session !== clock) {
             buffer?.close()
@@ -214,6 +215,7 @@ internal class LiveWallpaperStream(
 
     /** Keep only the displayed frame. In-flight and queued results belong to the old session. */
     fun pause() {
+        if (session == null) return
         synchronized(pending) {
             session = null
             main.removeCallbacks(deliver)

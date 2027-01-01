@@ -12,6 +12,11 @@ class Choreographer {
         callbacks.add(callback)
     }
 
+    fun postFrameCallbackDelayed(callback: FrameCallback, delayMillis: Long) {
+        check(delayMillis > 0L)
+        postFrameCallback(callback)
+    }
+
     fun removeFrameCallback(callback: FrameCallback) {
         callbacks.removeAll { it === callback }
     }

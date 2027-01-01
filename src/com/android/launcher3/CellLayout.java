@@ -382,7 +382,10 @@ public class CellLayout extends ViewGroup {
     }
 
     public void enableHardwareLayer(boolean hasLayer) {
-        mShortcutsAndWidgets.setLayerType(hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
+        int type = hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
+        if (mShortcutsAndWidgets.getLayerType() != type) {
+            mShortcutsAndWidgets.setLayerType(type, sPaint);
+        }
     }
 
     public boolean isHardwareLayerEnabled() {

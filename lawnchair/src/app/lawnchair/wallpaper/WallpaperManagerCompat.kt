@@ -6,7 +6,6 @@ import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.util.MainThreadInitializedObject
 import app.lawnchair.util.requireSystemService
 import app.lawnchair.wallpaper.WallpaperColorsCompat.Companion.HINT_SUPPORTS_DARK_THEME
-import com.android.launcher3.Utilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,12 +52,8 @@ sealed class WallpaperManagerCompat(val context: Context) {
     companion object {
 
         @JvmField
-        val INSTANCE = MainThreadInitializedObject { context ->
-            when {
-                Utilities.ATLEAST_S -> WallpaperManagerCompatVS(context)
-                Utilities.ATLEAST_O_MR1 -> WallpaperManagerCompatVOMR1(context)
-                else -> WallpaperManagerCompatVO(context)
-            }
+        val INSTANCE = MainThreadInitializedObject<WallpaperManagerCompat> { context ->
+            WallpaperManagerCompatVS(context)
         }
     }
 }

@@ -151,7 +151,7 @@ class LawnchairShortcut {
             // Work profile app can lose its Pause Apps shortcut.
             if (itemInfo.user.identifier != context.userId &&
                 (
-                    !Utilities.ATLEAST_U || context.checkCallingOrSelfPermission(INTERACT_ACROSS_USERS_FULL_PERMISSION)
+                    context.checkCallingOrSelfPermission(INTERACT_ACROSS_USERS_FULL_PERMISSION)
                         != PackageManager.PERMISSION_GRANTED
                     )
             ) {

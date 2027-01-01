@@ -17,19 +17,16 @@
 package app.lawnchair.gestures.handlers
 
 import android.accessibilityservice.AccessibilityService
-import android.annotation.TargetApi
 import android.app.admin.DeviceAdminReceiver
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.requireSystemService
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.flow.first
 
@@ -74,9 +71,8 @@ class SleepMethodRoot(context: Context) : SleepGestureHandler.SleepMethod(contex
 }
 
 class SleepMethodPieAccessibility(context: Context) : SleepGestureHandler.SleepMethod(context) {
-    override suspend fun isSupported() = Utilities.ATLEAST_P
+    override suspend fun isSupported() = true
 
-    @TargetApi(Build.VERSION_CODES.P)
     override suspend fun sleep(launcher: LawnchairLauncher) {
         GestureWithAccessibilityHandler.onTrigger(
             launcher,

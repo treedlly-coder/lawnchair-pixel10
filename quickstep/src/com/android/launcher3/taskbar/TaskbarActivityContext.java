@@ -1549,7 +1549,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         } else if (tag instanceof AppPairInfo api) {
             // Tapping an app pair icon on Taskbar
             if (recents != null && recents.isSplitSelectionActive()) {
-                Toast.makeText(this, "Unable to split with an app pair. Select another app.",
+                Toast.makeText(this, "无法与应用对分屏，请选择其他应用。",
                         Toast.LENGTH_SHORT).show();
             } else {
                 // Else launch the selected app pair

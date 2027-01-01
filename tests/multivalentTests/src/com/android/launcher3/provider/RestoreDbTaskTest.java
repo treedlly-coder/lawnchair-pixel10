@@ -187,6 +187,21 @@ public class RestoreDbTaskTest {
     }
 
     @Test
+    public void localZipKeepsWorkAndPrivateSerialsWithoutAncestralMappings() {
+        ModelDbController controller = getModelDbController(0);
+        mDb = controller.getDb();
+        addIconsBulk(controller, 2, 0, 0);
+        addIconsBulk(controller, 1, 1, 42);
+        addIconsBulk(controller, 1, 2, 81);
+
+        assertThat(RestoreDbTask.performLocalRestore(mContext, controller)).isTrue();
+        assertEquals(2, getItemCountForProfile(mDb, 0));
+        assertEquals(1, getItemCountForProfile(mDb, 42));
+        assertEquals(1, getItemCountForProfile(mDb, 81));
+        assertEquals(4, getCount(mDb, "select * from favorites where restored = 0"));
+    }
+
+    @Test
     public void testSanitizeDB_bothProfiles() throws Exception {
         UserHandle myUser = myUserHandle();
         long myProfileId = mContext.getSystemService(UserManager.class)

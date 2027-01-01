@@ -16,6 +16,7 @@ import app.lawnchair.icons.picker.IconPickerItem
 import app.lawnchair.icons.picker.IconType
 import com.android.launcher3.R
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -32,11 +33,11 @@ class CustomIconPack(context: Context, packPackageName: String) : IconPack(conte
     private val clockMap = mutableMapOf<ComponentName, IconEntry>()
     private val clockMetas = mutableMapOf<IconEntry, ClockMetadata>()
 
-    private val idCache = mutableMapOf<String, Int>()
+    private val idCache = ConcurrentHashMap<String, Int>()
 
-    override val label = context.packageManager.let { pm ->
-        pm.getApplicationInfo(packPackageName, 0).loadLabel(pm).toString()
-    }
+    private val packInfo = context.packageManager.getApplicationInfo(packPackageName, 0)
+    val sourceId: String = packInfo.sourceDir.orEmpty()
+    override val label = packInfo.loadLabel(context.packageManager).toString()
 
     init {
         startLoad()
@@ -171,7 +172,7 @@ class CustomIconPack(context: Context, packPackageName: String) : IconPack(conte
     }.flowOn(Dispatchers.IO)
 
     @SuppressLint("DiscouragedApi")
-    private fun getDrawableId(name: String) = idCache.getOrPut(name) {
+    private fun getDrawableId(name: String) = idCache.computeIfAbsent(name) {
         packResources.getIdentifier(name, "drawable", packPackageName)
     }
 

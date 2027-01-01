@@ -6,7 +6,6 @@ import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceEn
 import app.lawnchair.ui.theme.getSystemAccent
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 
 sealed class ColorOption {
 
@@ -27,7 +26,7 @@ sealed class ColorOption {
     }
 
     object WallpaperPrimary : ColorOption() {
-        override val isSupported = Utilities.ATLEAST_O_MR1
+        override val isSupported = true
 
         override val colorPreferenceEntry = ColorPreferenceEntry<ColorOption>(
             this,
@@ -90,11 +89,7 @@ sealed class ColorOption {
                 }
             } catch (_: IllegalArgumentException) {
             }
-            return when {
-                Utilities.ATLEAST_S -> SystemAccent
-                Utilities.ATLEAST_O_MR1 -> WallpaperPrimary
-                else -> LawnchairBlue
-            }
+            return SystemAccent
         }
     }
 }

@@ -190,7 +190,7 @@ fun <T> Modifier.a11yDrag(
 ) = this.semantics {
     customActions = listOf(
         CustomAccessibilityAction(
-            label = "Move up",
+            label = "向上移",
             action = {
                 if (index > 0) {
                     onMoveUp(
@@ -207,7 +207,7 @@ fun <T> Modifier.a11yDrag(
             },
         ),
         CustomAccessibilityAction(
-            label = "Move down",
+            label = "向下移",
             action = {
                 if (index < items.size - 1) {
                     onMoveDown(

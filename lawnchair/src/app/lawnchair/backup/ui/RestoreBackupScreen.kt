@@ -43,6 +43,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import app.lawnchair.backup.LawnchairBackup
+import app.lawnchair.backup.UnavailableBackupProfile
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
@@ -136,6 +137,8 @@ fun ColumnScope.RestoreBackupOptions(
                 backup.restore(contents)
                 Toast.makeText(context, R.string.backup_restore_success, Toast.LENGTH_SHORT).show()
                 restartLauncher(context)
+            } catch (e: UnavailableBackupProfile) {
+                Toast.makeText(context, R.string.profile_restore_unavailable, Toast.LENGTH_LONG).show()
             } catch (t: Throwable) {
                 Log.e("RestoreBackupScreen", "failed to restore backup", t)
                 Toast.makeText(context, R.string.backup_restore_error, Toast.LENGTH_SHORT).show()

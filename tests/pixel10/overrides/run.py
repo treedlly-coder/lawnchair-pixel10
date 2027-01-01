@@ -11,6 +11,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[2] / "lawnchair/src/app/lawnchair"
+ICONS = HERE.parents[2] / "platform_frameworks_libs_systemui/iconloaderlib/src/com/android/launcher3/icons"
 
 STUBS = {
     "Context": """package android.content
@@ -19,14 +20,45 @@ data class ComponentName(val packageName: String, val className: String)
 """,
     "OS": """package android.os
 interface Parcelable
-data class UserHandle(val id: Int)
+data class UserHandle(val id: Int) {
+    companion object { fun getUserHandleForUid(uid: Int) = UserHandle(uid / 100000) }
+}
 object Process { fun myUserHandle() = UserHandle(0) }
 object Build { object VERSION { const val SDK_INT = 37 } }
 """,
     "PackageManager": """package android.content.pm
-class PackageManager { class NameNotFoundException : Exception() }
+import android.graphics.drawable.Drawable
+class PackageManager {
+    class NameNotFoundException : Exception()
+    val placeholder = Drawable()
+    fun isDefaultApplicationIcon(icon: Drawable) = icon === placeholder
+}
+class ApplicationInfo(val packageName: String, val uid: Int) {
+    fun loadLabel(pm: PackageManager) = packageName
+}
 """,
-    "Drawable": "package android.graphics.drawable\nclass Drawable",
+    "Resources": """package android.content.res
+import android.graphics.drawable.BitmapDrawable
+class Resources {
+    var decodes = 0
+    fun getDrawable(id: Int, theme: Any?): android.graphics.drawable.Drawable {
+        decodes++
+        return BitmapDrawable(BitmapDrawable.Pixels())
+    }
+}
+""",
+    "Drawable": """package android.graphics.drawable
+import android.content.res.Resources
+open class Drawable {
+    abstract class ConstantState { abstract fun newDrawable(res: Resources): Drawable }
+}
+class BitmapDrawable(val bitmap: Pixels) : Drawable() {
+    class Pixels { val width = 384; val height = 384 }
+    val constantState: ConstantState? = object : ConstantState() {
+        override fun newDrawable(res: Resources) = BitmapDrawable(bitmap)
+    }
+}
+""",
     "Inject": "package javax.inject\nannotation class Inject",
     "Parcelize": "package kotlinx.parcelize\nannotation class Parcelize",
     "SQLite": "package androidx.sqlite.db\ninterface SupportSQLiteQuery",
@@ -78,13 +110,57 @@ import android.graphics.drawable.Drawable
 import app.lawnchair.icons.picker.IconEntry
 open class IconPack {
     val image = Drawable()
-    fun loadBlocking() {}
-    fun getIcon(entry: IconEntry, dpi: Int): Drawable? = image
+    var ready = true
+    fun loadBlocking() = ready
+    var lastName: String? = null
+    fun getIcon(entry: IconEntry, dpi: Int): Drawable? {
+        lastName = entry.name
+        return image.takeUnless { entry.name.startsWith("removed") }
+    }
     fun getClock(entry: IconEntry): Any? = null
 }
-class SystemIconPack(context: Context, name: String) : IconPack()
-class CustomIconPack(context: Context, name: String) : IconPack() {
-    init { if (name == "missing") throw PackageManager.NameNotFoundException() }
+class SystemIconPack(context: Context, name: String) : IconPack() {
+    companion object {
+        fun loadOne(context: Context, entry: IconEntry, dpi: Int): Drawable? = null
+    }
+}
+class CustomIconPack(context: Context, val name: String) : IconPack() {
+    companion object { var installed = true }
+    var calendar: String? = null
+    val sourceId = "source-" + name
+    init { if (name == "missing" || (name == "manual" && !installed)) throw PackageManager.NameNotFoundException() }
+    fun getCalendar(component: android.content.ComponentName) =
+        calendar?.let { IconEntry(name, it, app.lawnchair.icons.picker.IconType.Calendar) }
+    fun getIcon(component: android.content.ComponentName): IconEntry? =
+        IconEntry(name, "regular", app.lawnchair.icons.picker.IconType.Normal)
+}
+""",
+    "Cache": """package com.android.launcher3.icons.cache
+import android.os.UserHandle
+import com.android.launcher3.icons.*
+class BaseIconCache(val iconProvider: IconProvider) {
+    companion object { const val EMPTY_CLASS_NAME = ".placeholder" }
+    val iconFactory = BaseIconFactory()
+    val defaults = mutableMapOf<UserHandle, BitmapInfo>()
+    fun getDefaultIcon(user: UserHandle) = defaults.getOrPut(user) { BitmapInfo() }
+}
+""",
+    "Factory": """package com.android.launcher3.icons
+import android.content.pm.ApplicationInfo
+import android.graphics.drawable.Drawable
+import android.os.UserHandle
+class BitmapInfo
+class IconProvider(var image: Drawable) {
+    fun getIcon(info: ApplicationInfo) = image
+    fun getStateForApp(info: ApplicationInfo) = ""
+}
+class BaseIconFactory : AutoCloseable {
+    class IconOptions {
+        fun setUser(user: UserHandle) = this
+        fun setInstantApp(value: Boolean) = this
+    }
+    override fun close() {}
+    fun createBadgedIconBitmap(image: Drawable, options: IconOptions) = BitmapInfo()
 }
 """,
     "Clock": """package com.android.launcher3.icons
@@ -100,11 +176,22 @@ def main():
     tools = runpy.run_path(str(HERE.parent / "search/run.py"))
     compiler, stdlib = tools["kotlin_tools"]()
     deps = [stdlib, *(tools["coroutines_jar"](kind) for kind in ("core", "test"))]
+    # The platform recognizes the original drawable's source resource ID. Do not wrap it
+    # before either the V3 decision or cache identity check. The device test for the real
+    # PackageManager is IconProviderTest.applicationInfo_wrong_icon.
+    provider = (ICONS / "IconProvider.java").read_text()
+    fallback = provider.split("public Drawable getFullResDefaultActivityIcon(", 1)[1].split("\n    }", 1)[0]
+    assert "android.R.drawable.sym_def_app_icon" in fallback and "wrapNonNull" not in fallback
+    overlay = (APP / "icons/LawnchairIconProvider.kt").read_text()
+    assert overlay.index("isDefaultApplicationIcon(icon)") < overlay.index("rule.render(")
     sources = [
+        ICONS / "cache/CachingLogic.kt",
+        ICONS / "cache/AppInfoCachingLogic.kt",
         APP / "data/iconoverride/IconOverrideRepository.kt",
         APP / "data/iconoverride/IconOverrideDao.kt",
         APP / "data/iconoverride/IconOverride.kt",
         APP / "icons/iconpack/IconPackProvider.kt",
+        APP / "icons/PixelArtworkCache.kt",
         APP / "icons/picker/IconEntry.kt",
         APP / "icons/picker/IconPickerItem.kt",
     ]

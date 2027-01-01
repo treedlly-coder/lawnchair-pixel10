@@ -46,6 +46,8 @@ import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.util.Consumer;
 import androidx.recyclerview.widget.RecyclerView;
 
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.util.PixelScroll;
 
 import com.android.launcher3.DeviceProfile;
@@ -74,6 +76,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     protected final int mNumAppsPerRow;
     private final AllAppsFastScrollHelper mFastScrollHelper;
     private final PixelScroll mListScroll = new PixelScroll(this);
+    private final PreferenceManager2 mPreferences;
     private int mCumulativeVerticalScroll;
     private ConstraintLayout mLetterList;
 
@@ -94,6 +97,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public AllAppsRecyclerView(Context context, AttributeSet attrs, int defStyleAttr,
             int defStyleRes) {
         super(context, attrs, defStyleAttr);
+        mPreferences = PreferenceManager2.getInstance(context);
         mNumAppsPerRow = LauncherAppState.getIDP(context).numColumns;
         mFastScrollHelper = new AllAppsFastScrollHelper(this);
     }
@@ -150,6 +154,12 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         updatePoolSize();
+    }
+
+    @Override
+    protected boolean rememberPosition() {
+        return !(this instanceof SearchRecyclerView)
+                && PreferenceCacheExtensionsKt.firstCached(mPreferences.getRememberPosition(), mPreferences);
     }
 
     public void onSearchResultsChanged() {
@@ -263,7 +273,6 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
             setLettersToScrollLayout(mApps.getFastScrollerSections());
         }
         // Only show the scrollbar if there is height to be scrolled
-        int availableScrollBarHeight = getAvailableScrollBarHeight();
         int availableScrollHeight = getAvailableScrollHeight();
         if (availableScrollHeight <= 0) {
             mScrollbar.setThumbOffsetY(-1);
@@ -272,6 +281,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
         if (mScrollbar.isThumbDetached()) {
             if (!mScrollbar.isDraggingThumb()) {
+                int availableScrollBarHeight = getAvailableScrollBarHeight();
                 // Calculate the current scroll position, the scrollY of the recycler view accounts
                 // for the view padding, while the scrollBarY is drawn right up to the background
                 // padding (ignoring padding)
@@ -334,8 +344,10 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     @Override
     public int getScrollBarMarginBottom() {
-        return getRootWindowInsets() == null ? 0
-                : getRootWindowInsets().getSystemWindowInsetBottom();
+        var insets = getRootWindowInsets();
+        return insets == null ? 0
+                : insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout()).bottom;
     }
 
     @Override

@@ -48,7 +48,6 @@ import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import kotlin.math.roundToInt
@@ -199,15 +198,11 @@ private fun SliderPreference(
                         } else {
                             ((newValue - valueRange.start) / range).coerceIn(0f, 1f)
                         }
-                        if (Utilities.ATLEAST_S) {
-                            playScaledSliderHaptic(
-                                mMSDLPlayerWrapper,
-                                getAppropriateHaptic,
-                                scale,
-                            )
-                        } else {
-                            mMSDLPlayerWrapper.playToken(getAppropriateHaptic)
-                        }
+                        playScaledSliderHaptic(
+                            mMSDLPlayerWrapper,
+                            getAppropriateHaptic,
+                            scale,
+                        )
                     }
                 },
                 onValueChangeFinished = { onValueChangeFinished(sliderValue) },

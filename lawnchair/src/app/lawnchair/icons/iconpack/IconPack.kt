@@ -25,6 +25,10 @@ sealed class IconPack(
     private val ready = CountDownLatch(1)
     private lateinit var deferredLoad: Deferred<Unit>
 
+    @Volatile
+    var isLoaded = false
+        private set
+
     abstract val label: String
 
     private val alphabeticIndexCompat by lazy { AlphabeticIndexCompat(context) }
@@ -34,18 +38,24 @@ sealed class IconPack(
             loadInternal()
         }
         // Release synchronous callers even when a pack disappears mid-load.
-        deferredLoad.invokeOnCompletion { ready.countDown() }
+        deferredLoad.invokeOnCompletion { error ->
+            isLoaded = error == null
+            ready.countDown()
+        }
     }
 
     suspend fun load() {
         return deferredLoad.await()
     }
 
-    fun loadBlocking() {
-        try {
+    fun loadBlocking(): Boolean {
+        if (isLoaded) return true
+        return try {
             ready.await()
-        } catch (e: InterruptedException) {
+            isLoaded
+        } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
+            false
         }
     }
 

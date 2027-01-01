@@ -22,14 +22,14 @@ import kotlinx.coroutines.flow.flowOn
 class SystemIconPack(context: Context, pkg: String) : IconPack(context, pkg) {
 
     override val label = context.getString(R.string.system_icons)
-    private val appMap = run {
+    private val appMap by lazy {
         val profiles = UserCache.INSTANCE.get(context).userProfiles
         val launcherApps: LauncherApps = context.requireSystemService()
         profiles
             .flatMap { profile ->
                 try {
                     launcherApps.getActivityList(null, profile)
-                } catch (_: Throwable) {
+                } catch (_: SecurityException) {
                     emptyList()
                 }
             }
@@ -52,9 +52,7 @@ class SystemIconPack(context: Context, pkg: String) : IconPack(context, pkg) {
     override fun getClocks(): MutableSet<ComponentName> = mutableSetOf()
 
     override fun getIcon(iconEntry: IconEntry, iconDpi: Int): Drawable? {
-        val key = ComponentKey.fromString(iconEntry.name)
-        val app = appMap[key] ?: return null
-        return app.getIcon(iconDpi)
+        return loadOne(context, iconEntry, iconDpi)
     }
 
     override fun loadInternal() {
@@ -72,4 +70,21 @@ class SystemIconPack(context: Context, pkg: String) : IconPack(context, pkg) {
             }
         emit(categorize(items))
     }.flowOn(Dispatchers.IO)
+
+    companion object {
+        /** Loading one saved item must not enumerate every app in every user profile. */
+        fun loadOne(context: Context, entry: IconEntry, iconDpi: Int): Drawable? {
+            val key = ComponentKey.fromString(entry.name) ?: return null
+            val apps: LauncherApps = context.requireSystemService()
+            return try {
+                apps.getActivityList(key.componentName.packageName, key.user)
+                    .firstOrNull { it.user == key.user && it.componentName == key.componentName }
+                    ?.getIcon(iconDpi)
+            } catch (_: SecurityException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    }
 }

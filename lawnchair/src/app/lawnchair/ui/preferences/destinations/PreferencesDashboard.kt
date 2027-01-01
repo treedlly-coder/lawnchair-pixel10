@@ -308,7 +308,7 @@ fun PreferencesDebugWarning(
 ) {
     WarningPreference(
         // Don't move to strings.xml, no need to translate this warning
-        text = "You are using a development build, which may contain bugs and broken features. Use at your own risk!",
+        text = "这是开发版本，部分功能可能出现异常。请谨慎使用。",
         modifier = modifier.padding(horizontal = 16.dp),
         standalone = true,
         colors = ListItemDefaults.segmentedColors(

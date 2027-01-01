@@ -31,7 +31,7 @@ def dump(kind, *args):
 
 
 info = dump("badging")
-assert "name='app.lawnchair.pixel10' versionCode='300' versionName='0.3.0'" in info
+assert "name='app.lawnchair.pixel10' versionCode='600' versionName='0.6.0'" in info
 assert "minSdkVersion:'37'" in info and "targetSdkVersion:'37'" in info
 assert "application-debuggable" not in info
 assert "launchable-activity: name='app.lawnchair.LawnchairLauncher'" in info
@@ -41,8 +41,10 @@ assert "android.intent.action.MAIN" in manifest
 for permission in ("INTERNET", "READ_CONTACTS", "READ_MEDIA_AUDIO", "PACKAGE_USAGE_STATS",
                    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
     assert "android.permission." + permission + "'" not in info, permission
-print("PASS Release 0.3.0 (300), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
+print("PASS PixelChair 0.6.0 (600), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
 
+from edition import check_apk
+check_apk(apk, tools, "PixelChair")
 table = dump("resources")
 icons = set(re.findall(r"resource 0x[0-9a-fA-F]+ drawable/(p10_v3_\w+)", table))
 assert icons == V3_RESOURCES, icons ^ V3_RESOURCES

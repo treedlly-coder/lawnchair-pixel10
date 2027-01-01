@@ -28,10 +28,8 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
@@ -44,8 +42,6 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.theme.toComposeColorScheme
 import app.lawnchair.ui.preferences.components.ThemeChoice
-import app.lawnchair.wallpaper.WallpaperManagerCompat
-import com.android.launcher3.Utilities
 
 @Composable
 fun LawnchairTheme(
@@ -122,26 +118,4 @@ val isSelectedThemeDark: Boolean
         }
     }
 
-val isAutoThemeDark: Boolean @Composable get() =
-    if (LocalInspectionMode.current || Utilities.ATLEAST_P) {
-        isSystemInDarkTheme()
-    } else {
-        wallpaperSupportsDarkTheme
-    }
-
-val wallpaperSupportsDarkTheme: Boolean
-    @Composable get() {
-        val wallpaperManager = WallpaperManagerCompat.INSTANCE.get(LocalContext.current)
-        var supportsDarkTheme by remember { mutableStateOf(wallpaperManager.supportsDarkTheme) }
-
-        DisposableEffect(wallpaperManager) {
-            val listener = object : WallpaperManagerCompat.OnColorsChangedListener {
-                override fun onColorsChanged() {
-                    supportsDarkTheme = wallpaperManager.supportsDarkTheme
-                }
-            }
-            wallpaperManager.addOnChangeListener(listener)
-            onDispose { wallpaperManager.removeOnChangeListener(listener) }
-        }
-        return supportsDarkTheme
-    }
+val isAutoThemeDark: Boolean @Composable get() = isSystemInDarkTheme()

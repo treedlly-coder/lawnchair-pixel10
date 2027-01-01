@@ -17,11 +17,11 @@
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- [CHAR LIMIT=NONE] Messages shown when users press outside udfps region during -->
-    <string name="udfps_accessibility_touch_hints_left"> Move left </string>
+    <string name="udfps_accessibility_touch_hints_left" msgid="3793013841480032588">"左移"</string>
     <!-- [CHAR LIMIT=NONE] Messages shown when users press outside udfps region during -->
-    <string name="udfps_accessibility_touch_hints_down"> Move down </string>
+    <string name="udfps_accessibility_touch_hints_down" msgid="9132329374881388581">"下移"</string>
     <!-- [CHAR LIMIT=NONE] Messages shown when users press outside udfps region during -->
-    <string name="udfps_accessibility_touch_hints_right"> Move right </string>
+    <string name="udfps_accessibility_touch_hints_right" msgid="9011758174187897740">"右移"</string>
     <!-- [CHAR LIMIT=NONE] Messages shown when users press outside udfps region during -->
-    <string name="udfps_accessibility_touch_hints_up"> Move up </string>
+    <string name="udfps_accessibility_touch_hints_up" msgid="140580161237287180">"上移"</string>
 </resources>

@@ -7,9 +7,13 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.util.Log
 
-internal fun PixelIconRule.render(resources: Resources, original: Drawable): Drawable {
+internal inline fun PixelIconRule.render(
+    resources: Resources,
+    original: Drawable,
+    load: (Int) -> Drawable? = { resources.getDrawable(it, null) },
+): Drawable {
     return try {
-        val art = resources.getDrawable(drawableId, null) as? BitmapDrawable ?: return original
+        val art = load(drawableId) as? BitmapDrawable ?: return original
         if (art.intrinsicWidth <= 0 || art.intrinsicWidth != art.intrinsicHeight) return original
 
         // Both the adaptive drawable and launch animation expand the layers to 150%.

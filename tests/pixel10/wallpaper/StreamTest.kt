@@ -1,11 +1,13 @@
 package app.lawnchair.theme.blur
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RenderNode
 import android.os.Looper
 import android.view.Choreographer
 import android.view.Choreographer.Companion.tick
+import app.lawnchair.blur.GlassPowerSave
 import app.lawnchair.blur.LiveWallpaperCapture as Capture
 
 private val ui get() = Looper.ui
@@ -205,6 +207,84 @@ private fun queuedVsync() = with(Session()) {
     println("PASS: stale vsync cannot capture or inherit a previous timeout")
 }
 
+private fun backdropBinding() {
+    val home = checkNotNull(HomeBackdrop.start(Context(), 8))
+    val initial = Capture.disconnects
+    home.onResume()
+    check(Capture.binding && home.isLoading)
+    repeat(5) { Capture.notifyChanged() }
+    check(ui.timers.size == 1) { "Only one timeout may be queued per bind" }
+    ui.expire()
+    check(!Capture.binding && !home.isLoading && ui.timers.isEmpty())
+    home.onPause()
+    home.onResume()
+    check(Capture.binding && home.isLoading && ui.timers.size == 1)
+    // A pending bind can lose permission before delivering even its first frame.
+    Capture.allowed = false
+    Capture.notifyChanged()
+    check(!Capture.binding && !home.isLoading && ui.timers.isEmpty())
+    check(Capture.disconnects == initial + 1)
+    Capture.allowed = true
+    Capture.notifyChanged()
+    Capture.connected()
+    worker.drain()
+    tick(100)
+    ui.drain()
+    check(home.isReady && ui.timers.isEmpty())
+    val frame = Bitmap.frames.last()
+    tick(115) // queued for delivery
+    val queued = Bitmap.frames.last()
+    Capture.allowed = false
+    Capture.notifyChanged()
+    ui.drain()
+    worker.drain()
+    check(Capture.disconnects == initial + 2 && !home.isReady && !Capture.binding)
+    check(queued.recycled && frame.recycled && worker.quitting && Choreographer.isIdle())
+    HomeBackdrop.stop(home)
+    Capture.allowed = true
+    println("PASS: real backdrop cancels pending and active binds on revocation, releases frames")
+}
+
+private fun backgroundRelease() {
+    val home = checkNotNull(HomeBackdrop.start(Context(), 8))
+    home.onResume()
+    Capture.connected()
+    worker.drain()
+    tick(100)
+    ui.drain()
+    val frame = Bitmap.frames.last()
+    home.onPause()
+    home.onPause()
+    worker.drain()
+    check(ui.timers.size == 1 && !frame.recycled && Choreographer.isIdle())
+    home.onResume()
+    worker.drain()
+    ui.expire()
+    check(Capture.isConnected && !frame.recycled && home.isReady)
+    home.isShown = false
+    ui.expire()
+    worker.drain()
+    check(!home.isReady && frame.recycled && !Capture.binding && worker.quitting)
+    home.isShown = true
+    Capture.connected()
+    worker.drain()
+    tick(200)
+    ui.drain()
+    check(home.isReady)
+    GlassPowerSave.saving = true
+    HomeBackdrop.notifyWindowBlurChanged()
+    worker.drain()
+    check(!Capture.binding && !home.isReady && worker.quitting && Choreographer.isIdle())
+    GlassPowerSave.saving = false
+    HomeBackdrop.notifyWindowBlurChanged()
+    check(Capture.binding)
+    HomeBackdrop.stop(home)
+    ui.expire()
+    check(!Capture.binding && ui.timers.isEmpty())
+    check(Capture.buffers.all { it.closed } && Bitmap.frames.all { it.recycled })
+    println("PASS: background grace, cancelled release, saver shutdown and foreground reconnect")
+}
+
 fun main() {
     lifecycle()
     staleResults()
@@ -213,4 +293,6 @@ fun main() {
     invalidBuffer()
     droppedFirstFrame()
     queuedVsync()
+    backdropBinding()
+    backgroundRelease()
 }

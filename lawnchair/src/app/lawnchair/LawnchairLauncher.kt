@@ -45,8 +45,6 @@ import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
-import app.lawnchair.root.RootHelperManager
-import app.lawnchair.root.RootNotAvailableException
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.ui.popup.LauncherOptionsPopup
@@ -198,15 +196,6 @@ class LawnchairLauncher : QuickstepLauncher() {
             launcher.stateManager.addStateListener(homeBackdropStateListener)
             // A state restored in super.onCreate() (such as recents) wasn't seen by the listener.
             backdropView?.setShown(!launcher.stateManager.state.isRecentsViewVisible, animate = false)
-        }
-
-        if (prefs.autoLaunchRoot.get()) {
-            lifecycleScope.launch {
-                try {
-                    RootHelperManager.INSTANCE.get(this@LawnchairLauncher)
-                } catch (_: RootNotAvailableException) {
-                }
-            }
         }
 
         preferenceManager2.showStatusBar.get().distinctUntilChanged().onEach {

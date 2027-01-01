@@ -50,7 +50,6 @@ import app.lawnchair.ui.preferences.components.notificationServiceEnabled
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
 import app.lawnchair.ui.preferences.navigation.GeneralIconPack
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 
 @Composable
 fun GeneralPreferences(modifier: Modifier = Modifier) {
@@ -116,8 +115,7 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
         }
 
         val accentColorAdapter = prefs2.accentColor.getAdapter()
-        val showColorStyle = !(Utilities.ATLEAST_S && accentColorAdapter.state.value == ColorOption.SystemAccent) ||
-            !Utilities.ATLEAST_S
+        val showColorStyle = accentColorAdapter.state.value != ColorOption.SystemAccent
 
         PreferenceGroup(heading = stringResource(id = R.string.colors)) {
             ThemePreference()

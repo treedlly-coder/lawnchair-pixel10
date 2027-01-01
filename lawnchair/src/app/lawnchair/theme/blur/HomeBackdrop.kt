@@ -152,8 +152,33 @@ private constructor(
     private val captureVisible: Boolean
         get() = resumed && isShown && !destroyed && !GlassPowerSave.isOn(context)
 
+    private var awaitingService = false
+    private val connectTimeout = Runnable {
+        if (destroyed || !awaitingService) return@Runnable
+        awaitingService = false
+        if (!LiveWallpaperCapture.isConnected) {
+            LiveWallpaperCapture.cancelPendingBind()
+            finishWaiting()
+        }
+    }
+
+    // Retain the last frame for short transitions only. A background launcher need not hold a
+    // wallpaper mirror, its binder, a capture thread and the displayed hardware buffer.
+    private val releaseInactive = Runnable {
+        if (!destroyed && !captureVisible) stopCapture()
+    }
+
+    private fun cancelConnectTimeout() {
+        if (!awaitingService) return
+        awaitingService = false
+        handler.removeCallbacks(connectTimeout)
+    }
+
     private fun updateCaptureVisibility() {
-        if (!captureVisible) {
+        if (destroyed) return
+        if (GlassPowerSave.isOn(context)) {
+            stopCapture()
+        } else if (!captureVisible) {
             pauseCapture()
         } else if (usesCapture()) {
             resumeCapture()
@@ -163,6 +188,7 @@ private constructor(
     }
 
     private fun pauseCapture() {
+        if (destroyed) return
         handler.removeCallbacks(refreshCapture)
         stream?.pause()
         if (capturing) {
@@ -171,16 +197,25 @@ private constructor(
             capturing = false
             finishWaiting()
         }
+        if ((stream != null || captureMode || fromCapture || awaitingService || LiveWallpaperCapture.isConnected)
+            && !handler.hasCallbacks(releaseInactive)
+        ) {
+            handler.postDelayed(releaseInactive, RELEASE_GRACE_MS)
+        }
     }
 
     private fun stopCapture() {
-        if (stream != null || captureMode || fromCapture) clearCapture()
+        handler.removeCallbacks(releaseInactive)
+        streamFailed = false
+        if (stream != null || captureMode || fromCapture || awaitingService) clearCapture()
         LiveWallpaperCapture.disconnect()
     }
 
     private fun resumeCapture() {
         if (!captureVisible) return
+        handler.removeCallbacks(releaseInactive)
         if (stream != null && LiveWallpaperCapture.isConnected) {
+            cancelConnectTimeout()
             stream?.resume()
         } else if (!capturing) {
             load()
@@ -188,6 +223,7 @@ private constructor(
     }
 
     private fun clearCapture() {
+        cancelConnectTimeout()
         generation++
         capturing = false
         captureMode = false
@@ -215,8 +251,9 @@ private constructor(
         if (usesCapture()) {
             if (!LiveWallpaperCapture.isConnected) stream?.pause()
             resumeCapture()
-        } else if (fromCapture || stream != null || captureMode) {
-            clearCapture()
+        } else {
+            // Also release a bind still in flight. No frame is required for a service to exist.
+            stopCapture()
         }
     }
 
@@ -232,6 +269,7 @@ private constructor(
      * was revoked, so no wallpaper pixels are kept without access.
      */
     fun onResume() {
+        if (destroyed) return
         resumed = true
         if (usesCapture()) {
             resumeCapture()
@@ -266,6 +304,7 @@ private constructor(
         stopStream()
         // Any slower capture or copy still running is outdated now.
         generation++
+        capturing = false
         handler.removeCallbacks(refreshCapture)
         captureMode = false
         val factor = (radiusPx / 3f).toInt().coerceIn(1, 4)
@@ -346,6 +385,7 @@ private constructor(
 
     /** Window blur was turned off or on (battery saver): surfaces switch to or from the tint. */
     fun onWindowBlurChanged() {
+        if (destroyed) return
         updateCaptureVisibility()
         (hosts.keys + waiting).toList().forEach { it.invalidate() }
         hosts.clear()
@@ -389,10 +429,14 @@ private constructor(
         if (!isReady) isLoading = true
         if (capture && !LiveWallpaperCapture.isConnected) {
             // captureListener loads once the service is up; surfaces stop waiting if it isn't.
+            if (!awaitingService) {
+                awaitingService = true
+                handler.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS)
+            }
             LiveWallpaperCapture.connect(context)
-            handler.postDelayed({ if (!isReady && !LiveWallpaperCapture.isConnected) finishWaiting() }, CONNECT_TIMEOUT_MS)
             return
         }
+        cancelConnectTimeout()
         if (capture && !streamFailed) {
             startStream(width, height, radiusPx)
             return
@@ -413,10 +457,14 @@ private constructor(
                     return@execute
                 }
                 capturing = false
-                if (capture && (!captureVisible || !usesCapture())) {
-                    result?.bitmap?.recycle()
-                    finishWaiting()
-                    return@execute
+                if (capture) {
+                    val allowed = usesCapture()
+                    if (!captureVisible || !allowed) {
+                        result?.bitmap?.recycle()
+                        if (!allowed) stopCapture()
+                        finishWaiting()
+                        return@execute
+                    }
                 }
                 // Rendered for a size the window no longer has, or access was revoked meanwhile.
                 if (windowSize() != (width to height)) {
@@ -474,7 +522,9 @@ private constructor(
         bitmap = result.bitmap
         recordNode()
         if (old != null && old !== bitmap) old.recycle()
-        hosts.keys.toList().forEach { it.invalidate() }
+        // The display list references the shared node. One root invalidation presents its
+        // new content without recording each folder, search box and dock again.
+        observedRoot?.invalidate()
     }
 
     private fun render(width: Int, height: Int, radiusPx: Float): Rendered? {
@@ -722,6 +772,7 @@ private constructor(
 
         /** How long surfaces wait for the capture service before they stop waiting. */
         private const val CONNECT_TIMEOUT_MS = 3_000L
+        private const val RELEASE_GRACE_MS = 3_000L
 
         /** Glass surfaces over the home wallpaper that draw slices of the backdrop. */
         private val HOME_SURFACES = listOf(

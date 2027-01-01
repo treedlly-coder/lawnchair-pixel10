@@ -27,7 +27,6 @@ import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 
 @Composable
 fun QuickstepPreferences(
@@ -116,15 +115,13 @@ fun QuickstepPreferences(
             }
         }
 
-        if (Utilities.ATLEAST_S_V2) {
-            PreferenceGroup(
-                heading = stringResource(id = R.string.taskbar_label),
-            ) {
-                SwitchPreference(
-                    adapter = prefs2.enableTaskbarOnPhone.getAdapter(),
-                    label = stringResource(id = R.string.enable_taskbar_experimental),
-                )
-            }
+        PreferenceGroup(
+            heading = stringResource(id = R.string.taskbar_label),
+        ) {
+            SwitchPreference(
+                adapter = prefs2.enableTaskbarOnPhone.getAdapter(),
+                label = stringResource(id = R.string.enable_taskbar_experimental),
+            )
         }
     }
 }

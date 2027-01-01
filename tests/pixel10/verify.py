@@ -56,6 +56,12 @@ public class PowerManager {
     public boolean saving;
     public boolean isPowerSaveMode() { reads++; return saving; }
 }""",
+    "GlassPowerSave.java": """package app.lawnchair.blur;
+public final class GlassPowerSave {
+    public static boolean isOn(android.content.Context context) {
+        return context.power.isPowerSaveMode();
+    }
+}""",
     "Context.java": """package android.content;
 public class Context {
     public final android.os.PowerManager power = new android.os.PowerManager();
@@ -151,6 +157,25 @@ public class Test {
         panel.vote = 60f;
         drawer.setDrawerProgress(Float.NaN);
         assert panel.vote == 60f && panel.writes == 5 : "replacement vote";
+        view.display = new Display();
+        panel.vote = Float.NaN;
+        drawer.setDrawerProgress(.7f);
+        list.setActive(true);
+        assert panel.vote == -4f && view.vote == -4f;
+        PixelScroll.onPowerSaveChanged(true);
+        assert Float.isNaN(panel.vote) && Float.isNaN(view.vote) : "release active votes";
+        int reads = view.context.power.reads;
+        for (int i = 0; i < 240; i++) list.setActive(true);
+        assert view.context.power.reads == reads && Float.isNaN(view.vote);
+        panel.vote = 60f;
+        PixelScroll.onPowerSaveChanged(false);
+        assert panel.vote == 60f && view.vote == -4f : "respect concurrent vote";
+        PixelScroll.onPowerSaveChanged(true);
+        list.setActive(false);
+        panel.vote = Float.NaN;
+        panel.attached = false;
+        PixelScroll.onPowerSaveChanged(false);
+        assert Float.isNaN(panel.vote) && Float.isNaN(view.vote) : "no idle/detached votes";
     }
 }""",
 }
@@ -163,7 +188,8 @@ def check_scroll(tmp):
                                   ("frankel", 36, "false"), ("frankel", 38, "false")]:
         subprocess.run(["java", "-ea", "-cp", tmp, f"-Ddevice={device}", f"-Dapi={api}",
                         "Test", expected], check=True)
-    print("PASS: frame rate votes, drawer/list overlap, visibility, power saver and device/API gates (JVM)", flush=True)
+    print("PASS: frame rate votes, drawer/list overlap, visibility, live power saver and device/API gates (JVM)", flush=True)
+    subprocess.run([sys.executable, HERE / "DrawerAnchorTest.py"], check=True)
 
 def check_mask(tmp):
     fixture = tmp / "mask"

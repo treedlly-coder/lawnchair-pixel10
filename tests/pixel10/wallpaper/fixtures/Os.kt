@@ -8,6 +8,12 @@ object Build {
 
 class Looper {
     val queue = mutableListOf<Runnable>()
+    val timers = mutableListOf<Pair<Handler, Runnable>>()
+    fun expire() {
+        val pending = timers.toList()
+        timers.clear()
+        pending.forEach { it.second.run() }
+    }
     var quitting = false
 
     fun drain() {
@@ -28,7 +34,14 @@ class Handler(private val looper: Looper) {
         return true
     }
 
+    fun postDelayed(run: Runnable, delay: Long) {
+        check(delay > 0)
+        looper.timers += this to run
+    }
+    fun hasCallbacks(run: Runnable) = looper.timers.any { it.first === this && it.second === run }
+    fun removeCallbacksAndMessages(token: Any?) { looper.timers.removeAll { it.first === this } }
     fun removeCallbacks(run: Runnable) {
+        looper.timers.removeAll { it.first === this && it.second === run }
         looper.queue.removeAll { it === run }
     }
 }

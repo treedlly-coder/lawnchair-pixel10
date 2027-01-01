@@ -16,7 +16,25 @@ object RenderEffect {
     fun createBlurEffect(x: Float, y: Float, mode: Shader.TileMode) = RenderEffect
 }
 
+class Matrix { fun reset() {} }
+class Path { fun computeBounds(rect: RectF, exact: Boolean) {} }
+class RectF {
+    var left = 0f
+    var top = 0f
+    private var right = 0f
+    private var bottom = 0f
+    fun width() = right - left
+    fun height() = bottom - top
+    fun set(l: Float, t: Float, r: Float, b: Float) {
+        left = l
+        top = t
+        right = r
+        bottom = b
+    }
+}
+
 class Bitmap {
+    enum class Config { ARGB_8888 }
     val width = 200
     val height = 400
     var recycled = false
@@ -27,6 +45,8 @@ class Bitmap {
     }
 
     companion object {
+        fun createScaledBitmap(shot: Bitmap, w: Int, h: Int, filter: Boolean) = Bitmap()
+        fun createBitmap(w: Int, h: Int, config: Config) = Bitmap()
         val frames = mutableListOf<Bitmap>()
         var duringWrap: (() -> Unit)? = null
         var wrapError = false
@@ -40,7 +60,12 @@ class Bitmap {
     }
 }
 
-class Canvas {
+class RecordingCanvas : Canvas()
+open class Canvas(bitmap: Bitmap? = null) {
+    fun translate(x: Float, y: Float) {}
+    fun saveLayerAlpha(rect: RectF, alpha: Int) = 1
+    fun clipPath(path: Path) {}
+    fun concat(matrix: Matrix) {}
     var drawn: Bitmap? = null
 
     fun drawBitmap(bitmap: Bitmap, x: Float, y: Float, paint: Paint) {
@@ -70,12 +95,17 @@ class RenderNode(name: String) {
 
     private var valid = false
     var recordings = 0
-    val canvas = Canvas()
+    val canvas = RecordingCanvas()
+    var translationX = 0f
+    var pivotX = 0f
+    var pivotY = 0f
+    var scaleX = 0f
+    var scaleY = 0f
 
     fun setRenderEffect(value: RenderEffect) {}
     fun setPosition(l: Int, t: Int, w: Int, h: Int) {}
 
-    fun beginRecording(): Canvas {
+    fun beginRecording(): RecordingCanvas {
         recordings++
         return canvas
     }

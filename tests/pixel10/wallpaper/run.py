@@ -1,6 +1,6 @@
 """Run python3 tests/pixel10/wallpaper/run.py with the project's JDK and Kotlin tools.
 
-The real wallpaper stream and cadence run against deterministic Android stand-ins.
+The real HomeBackdrop, wallpaper stream and cadence run against deterministic Android stand-ins.
 The test controls both message queues, display ticks and capture replies. It does
 not require an emulator, network, Shizuku, a live wallpaper or a running launcher.
 """
@@ -21,7 +21,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="pixel-wallpaper-") as output:
         subprocess.run([
             *compiler, "-no-stdlib", "-no-reflect", "-cp", stdlib, "-d", output,
-            SOURCE / "LiveWallpaperStream.kt", SOURCE / "WallpaperCadence.kt",
+            SOURCE / "LiveWallpaperStream.kt", SOURCE / "WallpaperCadence.kt", SOURCE / "HomeBackdrop.kt",
             HERE / "StreamTest.kt", *sorted((HERE / "fixtures").glob("*.kt")),
         ], check=True)
         classpath = os.pathsep.join((output, str(stdlib)))

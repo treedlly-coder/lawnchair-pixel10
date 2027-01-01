@@ -1,6 +1,6 @@
-# Lawnchair P10 · 0.3.0
+# PixelChair · 0.6.0
 
-本项目面向运行 Android 17 的 Pixel 10 标准版，供个人测试。基于 [Lawnchair 16-dev](https://github.com/LawnchairLauncher/lawnchair/tree/a64f523f710d30f27eeb41d3fbc9bde0aed58879) 创建。本地分支为 `pixel10/0.3.0`，与上游包名分开。原有许可与作者说明见 [LICENSE.txt](LICENSE.txt) 和 [上游说明](README.upstream.md)。
+本项目面向运行 Android 17 的 Pixel 10 标准版，供个人测试。基于 [Lawnchair 16-dev](https://github.com/LawnchairLauncher/lawnchair/tree/a64f523f710d30f27eeb41d3fbc9bde0aed58879) 创建。本地分支为 `pixel10/0.6.0`，与上游包名分开。原有许可与作者说明见 [LICENSE.txt](LICENSE.txt) 和 [上游说明](README.upstream.md)。
 
 ## 范围
 
@@ -10,6 +10,14 @@
 - 只支持 Android 17。最低与目标 API 均为 37，编译平台 37.2。原生库仅打包 arm64-v8a。没有在未来系统上强制退出，也没有机型安装锁。Android 10 至 15 的六套框架 JAR 和分版本适配模块已撤下。仍使用上游四个名称含 16 的 AOSP 内部接口库及部分公共条件分支。
 - 作为普通 HOME 应用运行，不需要替换系统最近任务组件。未验证 root 方式、QuickSwitch 或第三方 ROM。
 - 壁纸备份、预览和模糊仍保留上游的可选存储与照片视频权限，包括“所有文件访问”。本地应用搜索不依赖这些权限。通知角标依赖用户授权通知使用权。
+
+## 0.6.0 变更
+
+- 显示名改为 PixelChair。保留 0.3.0 的正式包名、数据库和偏好键。仅使用简体中文界面，保留公历和农历，旧版的波斯历设置回退为公历。第三方小组件与应用名称由各自的提供方决定。
+- 本机多资料备份与当前安装绑定。恢复时必须能确认来源和资料编号，并且对应资料可见且已解锁。无法确认的旧版多资料备份在覆盖前停止。单资料备份沿用原恢复路径。
+- 修复隐藏应用重置、默认图标识别、手选图标与图标包回退，以及 Shizuku 动态壁纸服务释放。保留 11 张 V3 内置图标。
+- 清理旧 Root 服务和核心库脱糖，保留 Root 熄屏。使用系统边缘拉伸与手势触觉反馈。按分钟刷新一目了然的时钟，减少壁纸颜色查询和滚动重复计算。
+- 分支工作流只验证 Debug 和未签名 Release。签名材料不得提交到仓库。
 
 ## 0.3.0 变更
 

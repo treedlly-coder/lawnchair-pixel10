@@ -40,7 +40,16 @@ class AppDatabase : IconOverrideDao {
         writerGate?.await()
     }
 
-    override fun observeAll() = snapshots
+    val invalidationTracker get() = this
+    fun createFlow(table: String) = snapshots.also { check(table == "IconOverride") }
+
+    var readerGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun readAll(): List<IconOverride> {
+        val captured = rows.values.toList()
+        readerGate?.await()
+        return captured
+    }
     override fun observeCount() = snapshots.map { it.size }
     override fun observeTarget(target: ComponentKey) = snapshots.map { rows -> rows.find { it.target == target } }
     override suspend fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int = error("Unexpected checkpoint")

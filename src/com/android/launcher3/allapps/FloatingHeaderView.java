@@ -134,6 +134,9 @@ public class FloatingHeaderView extends LinearLayout implements
         mTabsAdditionalPaddingBottom = context.getResources()
                 .getDimensionPixelSize(R.dimen.all_apps_header_bottom_adjustment);
         pref2 = PreferenceManager2.getInstance(context);
+        // reset() reuses this animator for the lifetime of the drawer.
+        mAnimator.addUpdateListener(this);
+        mAnimator.setDuration(150);
     }
 
     @Override
@@ -164,6 +167,7 @@ public class FloatingHeaderView extends LinearLayout implements
 
     @Override
     protected void onDetachedFromWindow() {
+        mAnimator.cancel();
         super.onDetachedFromWindow();
         PluginManagerWrapper.INSTANCE.get(getContext()).removePluginListener(this);
     }
@@ -410,10 +414,8 @@ public class FloatingHeaderView extends LinearLayout implements
                 targetTranslationY = Math.max(-currentScroll, -mMaxTranslation);
             }
         }
-        if (animate) {
+        if (animate && mTranslationY != targetTranslationY) {
             mAnimator.setIntValues(mTranslationY, targetTranslationY);
-            mAnimator.addUpdateListener(this);
-            mAnimator.setDuration(150);
             mAnimator.start();
         } else {
             mTranslationY = targetTranslationY;

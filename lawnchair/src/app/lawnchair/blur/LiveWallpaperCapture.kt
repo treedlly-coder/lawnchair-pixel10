@@ -168,6 +168,11 @@ object LiveWallpaperCapture {
         notifyChanged()
     }
 
+    /** Expire a request that never connected. No public state changed, so avoid a retry loop. */
+    fun cancelPendingBind() {
+        if (service == null) unbind()
+    }
+
     private fun unbind() {
         val request = connection ?: return
         connection = null
@@ -184,6 +189,9 @@ object LiveWallpaperCapture {
         val s = service ?: return null
         return try {
             s.capture(maxWidth)
+        } catch (e: SecurityException) {
+            checkAccessAfterFailure(s)
+            null
         } catch (e: RemoteException) {
             Log.w(TAG, "Wallpaper capture failed", e)
             null
@@ -198,9 +206,20 @@ object LiveWallpaperCapture {
         val s = service ?: return null
         return try {
             s.captureFrame(width, height, scale)
+        } catch (e: SecurityException) {
+            checkAccessAfterFailure(s)
+            null
         } catch (e: RemoteException) {
             Log.w(TAG, "Wallpaper frame capture failed", e)
             null
+        }
+    }
+
+    // The permission can be revoked in between a visibility check and an IPC. Do not let a
+    // stale failure tear down a service that has already reconnected.
+    private fun checkAccessAfterFailure(failed: IWallpaperCapture) {
+        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+            if (service === failed && !canCapture(LawnchairApp.instance)) disconnect()
         }
     }
 

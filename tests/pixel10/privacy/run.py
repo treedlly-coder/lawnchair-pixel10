@@ -20,10 +20,12 @@ import java.io.*
 class Context(val root: File) {
     val contentResolver get() = this
     val filesDir = root.resolve("files").apply { mkdirs() }
+    val noBackupFilesDir = root.resolve("nobackup").apply { mkdirs() }
+    val users = android.os.UserManager()
     val cacheDir = root.resolve("cache")
     fun getDatabasePath(name: String) = root.resolve("databases/$name")
     fun openFileDescriptor(file: File, mode: String) = Descriptor(file, mode)
-    fun <T> getSystemService(type: Class<T>): T? = null
+    fun <T> getSystemService(type: Class<T>): T? = if (type.isInstance(users)) type.cast(users) else null
 }
 class Descriptor(file: File, mode: String) : Closeable {
     private val stream = RandomAccessFile(file, if (mode == "w") "rw" else "r")
@@ -36,7 +38,21 @@ interface ServiceConnection {
     fun onServiceDisconnected(name: ComponentName)
 }""",
     "android.net": "typealias Uri = java.io.File",
-    "android.os": "class RemoteException : Exception()\ninterface IBinder { fun pingBinder(): Boolean }",
+    "android.os": """
+class RemoteException : Exception()
+interface IBinder { fun pingBinder(): Boolean }
+data class UserHandle(val id: Int)
+object Process { fun myUserHandle() = UserHandle(0) }
+class UserManager {
+    var ids = mapOf(0 to 0L, 10 to 42L, 12 to 81L)
+    var locked = setOf<Int>()
+    var quiet = setOf<Int>()
+    var denied = false
+    val userProfiles: List<UserHandle> get() = if (denied) throw SecurityException() else ids.keys.map(::UserHandle)
+    fun getSerialNumberForUser(user: UserHandle) = ids[user.id] ?: -1L
+    fun isQuietModeEnabled(user: UserHandle) = user.id in quiet
+    fun isUserUnlocked(user: UserHandle) = user.id !in locked
+}""",
     "android.graphics": """
 class Bitmap(val bytes: ByteArray) {
     val width = 10
@@ -64,11 +80,22 @@ class SQLiteDatabase(val path: String) : AutoCloseable {
         const val OPEN_READONLY = 1
         fun openDatabase(path: String, factory: Any?, flags: Int) = SQLiteDatabase(path)
     }
-    fun rawQuery(sql: String, args: Any?) = apply {
-        val code = "import sqlite3,sys; sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True).execute(sys.argv[2]).fetchone()"
-        check(ProcessBuilder("python3", "-c", code, path, sql).start().waitFor() == 0)
+    fun rawQuery(sql: String, args: Any?): Rows {
+        val code = "import sqlite3,sys;db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); " +
+            "[print(*r,sep='|') for r in db.execute(sys.argv[2])]"
+        val p = ProcessBuilder("python3", "-c", code, path, sql).start()
+        val rows = p.inputStream.bufferedReader().readLines().map { it.split('|') }
+        check(p.waitFor() == 0)
+        return Rows(rows)
     }
-    fun moveToFirst() = false // the fixture layout is intentionally empty
+    override fun close() {}
+}
+class Rows(val data: List<List<String>>) : AutoCloseable {
+    private var idx = -1
+    fun moveToFirst(): Boolean { idx = 0; return data.isNotEmpty() }
+    fun moveToNext() = ++idx < data.size
+    fun getString(i: Int): String? = data[idx][i]
+    fun getLong(i: Int) = data[idx][i].toLong()
     override fun close() {}
 }""",
     "android.widget": """
@@ -121,6 +148,11 @@ object PreferencesFileSerializer {
     suspend fun readFrom(input: java.io.InputStream) { check(input.read() != 255) }
 }""",
     "app.lawnchair.util": """
+class App(id: Int) {
+    val key = this
+    val user = android.os.UserHandle(id)
+    override fun toString() = "example/#" + user.id
+}
 fun android.graphics.Bitmap.scaleDownTo(size: Int) = this
 fun android.graphics.Bitmap.scaleDownToDisplaySize(context: Any) = this""",
     "app.lawnchair": """
@@ -165,11 +197,12 @@ object AppDatabase {
     suspend fun checkpoint() { calls++ }
 }""",
     "com.android.launcher3": """
-object BuildConfig { const val VERSION_CODE = 300; const val APPLICATION_ID = "test"; const val DEBUG = true }
+object BuildConfig { const val VERSION_CODE = 600; const val APPLICATION_ID = "test"; const val DEBUG = true }
 object LauncherAppState { fun getIDP(context: Any) = this; val dbFile = "live.db" }
 object LauncherFiles { const val SHARED_PREFERENCES_KEY = "prefs" }
 object LauncherSettings { object Favorites { const val TABLE_NAME = "favorites" } }
 object R { object string {
+    const val profile_restore_unavailable = 4
     const val backup_restore_error = 1
     const val backup_content_layout_and_settings = 2
     const val backup_content_wallpaper = 3
@@ -177,7 +210,14 @@ object R { object string {
     "com.android.launcher3.model": """
 class DeviceGridState(grid: Any) { fun toProtoMessage() = this; fun writeToPrefs(context: Any, restore: Boolean) {} }
 class ModelDbController(context: Any)""",
-    "com.android.launcher3.provider": "object RestoreDbTask { fun performRestore(context: Any, controller: Any) = true }",
+    "com.android.launcher3.provider": """
+object RestoreDbTask {
+    const val RESTORED_DEVICE_TYPE = "restored_task_pending"
+    const val APPWIDGET_IDS = "appwidget_ids"
+    const val APPWIDGET_OLD_IDS = "appwidget_old_ids"
+    var localCalls = 0
+    fun performLocalRestore(context: Any, controller: Any): Boolean { localCalls++; return true }
+}""",
     "com.google.protobuf": "object Timestamp { fun newBuilder() = this; fun setSeconds(time: Long) = this }",
     "com.android.launcher3.util": "object Executors { val MAIN_EXECUTOR = java.util.concurrent.Executor { it.run() } }",
     "app.lawnchair.preferences": """
@@ -231,11 +271,18 @@ def main():
         cp = os.pathsep.join((str(stdlib), str(framework)))
         subprocess.run([*compiler, "-nowarn", "-no-stdlib", "-no-reflect", "-cp", cp,
                         "-d", tmp, *root.glob("*.kt"), HERE / "PrivacyTest.kt",
-                        APP / "backup/LawnchairBackup.kt", APP / "util/FlagUtils.kt",
+                        APP / "backup/LawnchairBackup.kt", APP / "backup/LocalProfileBackup.kt",
+                        APP / "ui/preferences/destinations/HiddenAppSelection.kt",
+                        APP / "util/FlagUtils.kt",
                         APP / "blur/LiveWallpaperCapture.kt"], check=True)
         (root / "databases").mkdir()
-        with sqlite3.connect(root / "databases/live.db") as db:
-            db.execute("CREATE TABLE favorites (_id, itemType, container, screen, cellX, cellY, spanX, spanY)")
+        for name in ("databases/live.db", "profiles.db"):
+            with sqlite3.connect(root / name) as db:
+                db.execute("CREATE TABLE favorites (_id, itemType, container, screen, cellX, cellY, "
+                           "spanX, spanY, profileId INTEGER DEFAULT 0)")
+                if name == "profiles.db":
+                    db.executemany("INSERT INTO favorites (_id, profileId) VALUES (?, ?)",
+                                   [(1, 0), (2, 42), (3, 81)])
         subprocess.run(["java", "-ea", "-cp", tmp + os.pathsep + cp, "PrivacyTestKt", tmp], check=True)
 
 

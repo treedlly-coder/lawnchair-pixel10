@@ -18,4 +18,8 @@ internal class WallpaperCadence(fps: Int) {
     fun backOff(now: Long) {
         next = now + 100_000_000L
     }
+
+    // Leave a full 60 Hz frame of slack for the next vsync. At 60/120 fps the immediate
+    // Choreographer path stays in use. At 30 fps or during backoff, skip early wakeups.
+    fun delayMillis(now: Long): Long = ((next - now) / 1_000_000L - 17L).coerceAtLeast(0)
 }
