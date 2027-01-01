@@ -170,12 +170,13 @@ class PreferenceManager @Inject constructor(
         sp.registerOnSharedPreferenceChangeListener(this)
         migratePrefs(CURRENT_VERSION) { oldVersion ->
             if (oldVersion < 2) {
-                val gridState = DeviceGridState(context).toProtoMessage()
-                if (gridState.hotseatCount != -1) {
-                    val colsAndRows = gridState.gridSize.split(",")
-                    workspaceColumns.set(colsAndRows[0].toInt())
-                    workspaceRows.set(colsAndRows[1].toInt())
-                    hotseatColumns.set(gridState.hotseatCount)
+                // Migrate the legacy grid from local preferences without any export format.
+                val grid = DeviceGridState(context)
+                val size = runCatching { grid.columns to grid.rows }.getOrNull()
+                if (size != null && size.first > 0 && size.second > 0 && grid.numHotseat > 0) {
+                    workspaceColumns.set(size.first)
+                    workspaceRows.set(size.second)
+                    hotseatColumns.set(grid.numHotseat)
                 }
             }
         }

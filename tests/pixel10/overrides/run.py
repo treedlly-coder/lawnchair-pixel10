@@ -82,7 +82,6 @@ class BitmapDrawable(val bitmap: Pixels) : Drawable() {
 """,
     "Inject": "package javax.inject\nannotation class Inject",
     "Parcelize": "package kotlinx.parcelize\nannotation class Parcelize",
-    "SQLite": "package androidx.sqlite.db\ninterface SupportSQLiteQuery",
     "Room": """package androidx.room
 annotation class Entity
 annotation class Embedded
@@ -90,7 +89,6 @@ annotation class PrimaryKey
 annotation class Dao
 annotation class Insert(val onConflict: Int)
 annotation class Query(val sql: String)
-annotation class RawQuery
 object OnConflictStrategy { const val REPLACE = 1 }
 """,
     "Dagger": """package com.android.launcher3.dagger

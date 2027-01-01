@@ -1,7 +1,6 @@
 package app.lawnchair.data
 
 import android.content.Context
-import androidx.sqlite.db.SupportSQLiteQuery
 import app.lawnchair.data.iconoverride.IconOverride
 import app.lawnchair.data.iconoverride.IconOverrideDao
 import com.android.launcher3.util.ComponentKey
@@ -52,5 +51,4 @@ class AppDatabase : IconOverrideDao {
     }
     override fun observeCount() = snapshots.map { it.size }
     override fun observeTarget(target: ComponentKey) = snapshots.map { rows -> rows.find { it.target == target } }
-    override suspend fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int = error("Unexpected checkpoint")
 }

@@ -26,7 +26,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_TAP_ON_WORK_TAB;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
-import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.ScrollableLayoutManager.PREDICTIVE_BACK_MIN_SCALE;
 import static com.android.launcher3.views.RecyclerViewFastScroller.FastScrollerLocation.ALL_APPS_SCROLLER;
 import static com.android.window.flags2.Flags.predictiveBackThreeButtonNav;
@@ -51,7 +50,6 @@ import android.os.UserManager;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.SparseArray;
-import android.view.CrossWindowBlurListeners;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -207,13 +205,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private float[] mBottomSheetCornerRadii;
     private ScrimView mScrimView;
     private int mHeaderColor;
-    private int mBottomSheetBackgroundColorBlurFallback;
-    private int mBottomSheetBackgroundColorOverBlur;
-    private int mBottomSheetBackgroundColorLegacy;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
-
-    @Nullable private java.util.function.Consumer<Boolean> mCrossWindowBlurListener;
 
     private final PreferenceManager2 pref2;
     private final PreferenceManager pref;
@@ -356,16 +349,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 0 // Bottom left
         };
 
-        if (Flags.allAppsBlur()) {
-            int layerFg = ColorTokens.shade_panel_fg_color.resolveColor(getContext());
-            int layerBg = ColorTokens.shade_panel_bg_color.resolveColor(getContext());
-            mBottomSheetBackgroundColorOverBlur = ColorUtils.compositeColors(layerFg, layerBg);
-            mBottomSheetBackgroundColorBlurFallback = ColorTokens.BottomSheetBackgroundColorBlurFallback.resolveColor(getContext());
-        }
-
-        mBottomSheetBackgroundColorLegacy = ColorTokens.SurfaceDimColor.resolveColor(getContext());
-
-        // LC-Note: Update our allapps cached colour
         updateBottomSheetBackgroundColor();
 
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
@@ -380,22 +363,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchUiDelegate.onInitializeSearchBar();
         }
         mActivityContext.addOnDeviceProfileChangeListener(this);
-        if (Utilities.ATLEAST_S) {
-            java.util.function.Consumer<Boolean> listener = enabled -> {
-                if (updateBottomSheetBackgroundColor(enabled)) {
-                    invalidate();
-                }
-            };
-            mCrossWindowBlurListener = listener;
-            UI_HELPER_EXECUTOR.execute(() -> {
-                try {
-                    CrossWindowBlurListeners.getInstance()
-                            .addListener(MAIN_EXECUTOR, listener);
-                } catch (Throwable t) {
-                    // LC-Ignored
-                }
-            });
-        }
     }
 
     void setDrawerSlideProgress(float progress) {
@@ -413,18 +380,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mDrawerSlide.setActive(false);
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
-        if (mCrossWindowBlurListener != null) {
-            java.util.function.Consumer<Boolean> listener = mCrossWindowBlurListener;
-            UI_HELPER_EXECUTOR.execute(() -> {
-                try {
-                    CrossWindowBlurListeners.getInstance()
-                            .removeListener(listener);
-                } catch (Throwable t) {
-                    // LC-Ignored
-                }
-            });
-            mCrossWindowBlurListener = null;
-        }
     }
 
     public SearchUiManager getSearchUiManager() {
@@ -984,9 +939,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio),
                     Math.round(opacity * 255));
         }
-        return isBackgroundBlurEnabled()
-                ? ColorUtils.setAlphaComponent(mHeaderProtectionColor, (int) (blendRatio * 255))
-                : ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
+        return ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
     }
 
     private int getBackgroundColor() {
@@ -999,31 +952,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return mCachedBottomSheetBgColor;
     }
 
-    // LC-Note: This is getBottomSheetBackgroundColor() in AOSP, but we refactor it to cache our prefs.
     private boolean updateBottomSheetBackgroundColor() {
-        return updateBottomSheetBackgroundColor(mActivityContext.isAllAppsBackgroundBlurEnabled());
-    }
-
-    // LC-Note: For listener to avoid querying stale value.
-    private boolean updateBottomSheetBackgroundColor(boolean blurEnabled) {
-        int defaultColor;
-        if (!Flags.allAppsBlur()) {
-            defaultColor = mBottomSheetBackgroundColorLegacy;
-        } else if (!blurEnabled) {
-            defaultColor = mBottomSheetBackgroundColorBlurFallback;
-        } else {
-            defaultColor = mBottomSheetBackgroundColorOverBlur;
-        }
+        int defaultColor = ColorTokens.AllAppsSheetBackground.resolveColor(getContext());
         int newColor = LawnchairUtilsKt.getAllAppsBackgroundColor(mActivityContext, defaultColor);
         if (mCachedBottomSheetBgColor != newColor) {
             mCachedBottomSheetBgColor = newColor;
             return true;
         }
         return false;
-    }
-
-    boolean isBackgroundBlurEnabled() {
-        return Flags.allAppsBlur() && mActivityContext.isAllAppsBackgroundBlurEnabled();
     }
 
     /**
@@ -1664,41 +1600,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     public void drawOnScrimWithScaleAndBottomOffset(
             Canvas canvas, float scale, @Px int bottomOffsetPx) {
         final View panel = mBottomSheetBackground;
-        final boolean hasBottomSheet = panel.getVisibility() == VISIBLE;
-        final float translationY = ((View) panel.getParent()).getTranslationY();
-
-        final float horizontalScaleOffset = (1 - scale) * panel.getWidth() / 2;
-        final float verticalScaleOffset = (1 - scale) * (panel.getHeight() - getHeight() / 2);
-        // Left and right insets can be applied to this container, as well as the panel.
-        float left = getLeft() + panel.getLeft();
-        float right = left + panel.getWidth();
-
-        final float topNoScale = panel.getTop() + translationY;
-        final float topWithScale = topNoScale + verticalScaleOffset;
-        final float leftWithScale = left + horizontalScaleOffset;
-        final float rightWithScale = right - horizontalScaleOffset;
-        final float bottomWithOffset = panel.getBottom() + bottomOffsetPx;
-        // Draw full background panel if presenting on a sheet.
-        int bottomSheetBackgroundColor = getBottomSheetBackgroundColor();
-        float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
-        if (hasBottomSheet) {
-            mHeaderPaint.setColor(bottomSheetBackgroundColor);
-            mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255));
-
+        if (panel.getVisibility() == VISIBLE) {
+            // This color already includes the user's drawer opacity.
+            mHeaderPaint.setColor(getBottomSheetBackgroundColor());
+            final float horizontalInset = (1 - scale) * panel.getWidth() / 2;
+            final float verticalInset = (1 - scale) * (panel.getHeight() - getHeight() / 2);
+            final float translationY = ((View) panel.getParent()).getTranslationY();
             mTmpRectF.set(
-                    leftWithScale,
-                    topWithScale,
-                    rightWithScale,
-                    bottomWithOffset);
+                    getLeft() + panel.getLeft() + horizontalInset,
+                    panel.getTop() + translationY + verticalInset,
+                    getLeft() + panel.getRight() - horizontalInset,
+                    panel.getBottom() + bottomOffsetPx);
             mTmpPath.reset();
             mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
             canvas.drawPath(mTmpPath, mHeaderPaint);
-
-            // When the background panel is blurred (or fallback), we don't add header protection.
-            // TODO (b/414671116): Apply header protection whenever search bar is focused.
-            if (Flags.allAppsBlur()) {
-                return;
-            }
+            return;
         }
 
         if (DEBUG_HEADER_PROTECTION) {
@@ -1716,65 +1632,23 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
 
-        if (hasBottomSheet) {
-            mHeaderPaint.setAlpha((int) (mHeaderPaint.getAlpha() * bottomSheetBackgroundAlpha));
-        }
-
-        // Draw header on background panel
         final float headerBottomNoScale =
                 getHeaderBottom() + getVisibleContainerView().getPaddingTop();
-        final float headerHeightNoScale = headerBottomNoScale - topNoScale;
-        final float headerBottomWithScaleOnTablet = topWithScale + headerHeightNoScale * scale;
-        final float headerBottomOffset = (getVisibleContainerView().getHeight() * (1 - scale) / 2);
-        final float headerBottomWithScaleOnPhone = headerBottomNoScale * scale + headerBottomOffset;
-        final FloatingHeaderView headerView = getFloatingHeaderView();
-        if (hasBottomSheet) {
-            // Start adding header protection if search bar or tabs will attach to the top.
-            if (!isSearchBarFloating() || mUsingTabs) {
-                mTmpRectF.set(
-                        leftWithScale,
-                        topWithScale,
-                        rightWithScale,
-                        headerBottomWithScaleOnTablet);
-                mTmpPath.reset();
-                mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-                canvas.drawPath(mTmpPath, mHeaderPaint);
-            }
-        } else {
-            canvas.drawRect(0, 0, canvas.getWidth(), headerBottomWithScaleOnPhone, mHeaderPaint);
-        }
+        final float headerBottomOffset = getVisibleContainerView().getHeight() * (1 - scale) / 2;
+        final float headerBottom = headerBottomNoScale * scale + headerBottomOffset;
+        canvas.drawRect(0, 0, canvas.getWidth(), headerBottom, mHeaderPaint);
 
-        // If tab exist (such as work profile), extend header with tab height
-        final int tabsHeight = headerView.getPeripheralProtectionHeight(/* expectedHeight */ false);
+        // Extend header protection over tabs such as the work profile.
+        final int tabsHeight = getFloatingHeaderView().getPeripheralProtectionHeight(false);
         if (mTabsProtectionAlpha > 0 && tabsHeight != 0) {
             if (DEBUG_HEADER_PROTECTION) {
                 mHeaderPaint.setColor(Color.BLUE);
                 mHeaderPaint.setAlpha(255);
             } else {
-                float tabAlpha = getAlpha() * mTabsProtectionAlpha;
-                if (hasBottomSheet) {
-                    tabAlpha *= bottomSheetBackgroundAlpha;
-                }
-                mHeaderPaint.setAlpha((int) tabAlpha);
+                mHeaderPaint.setAlpha((int) (getAlpha() * mTabsProtectionAlpha));
             }
-            left = 0f;
-            right = canvas.getWidth();
-            if (hasBottomSheet) {
-                left = leftWithScale;
-                right = rightWithScale;
-            }
-
-            final float tabTopWithScale = hasBottomSheet
-                    ? headerBottomWithScaleOnTablet
-                    : headerBottomWithScaleOnPhone;
-            final float tabBottomWithScale = tabTopWithScale + tabsHeight * scale;
-
-            canvas.drawRect(
-                    left,
-                    tabTopWithScale,
-                    right,
-                    tabBottomWithScale,
-                    mHeaderPaint);
+            canvas.drawRect(0, headerBottom, canvas.getWidth(),
+                    headerBottom + tabsHeight * scale, mHeaderPaint);
         }
     }
 

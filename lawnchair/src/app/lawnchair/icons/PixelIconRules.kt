@@ -2,6 +2,7 @@ package app.lawnchair.icons
 
 import androidx.annotation.DrawableRes
 import com.android.launcher3.R
+import java.util.concurrent.atomic.AtomicLong
 
 /** The revision is the first 16 hex digits of the bundled PNG's SHA-256, checked offline. */
 internal class PixelIconRule(
@@ -11,6 +12,10 @@ internal class PixelIconRule(
     val scalePercent: Int = 100,
     val preferBundled: Boolean = false,
 ) {
+    // A render failure invalidates only writes in progress for this artwork. The next load
+    // can retry immediately, even if the earlier request came from a different thread.
+    val loadFailures = AtomicLong()
+
     // Resource IDs are reassigned between builds. Only the affected artwork should expire.
     val cacheSuffix = "|px3:$revision:$edgeRgb" +
         if (preferBundled) ":p$scalePercent" else ""

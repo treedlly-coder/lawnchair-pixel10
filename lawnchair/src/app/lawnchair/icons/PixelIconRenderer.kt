@@ -7,14 +7,19 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.util.Log
 
-internal inline fun PixelIconRule.render(
+internal fun PixelIconRule.render(
     resources: Resources,
     original: Drawable,
     load: (Int) -> Drawable? = { resources.getDrawable(it, null) },
 ): Drawable {
+    fun fallback(): Drawable {
+        loadFailures.incrementAndGet()
+        return original
+    }
+
     return try {
-        val art = load(drawableId) as? BitmapDrawable ?: return original
-        if (art.intrinsicWidth <= 0 || art.intrinsicWidth != art.intrinsicHeight) return original
+        val art = load(drawableId) as? BitmapDrawable ?: return fallback()
+        if (art.intrinsicWidth <= 0 || art.intrinsicWidth != art.intrinsicHeight) return fallback()
 
         // Both the adaptive drawable and launch animation expand the layers to 150%.
         // Scale Alipay within its solid blue margin, without enlarging the One UI mask.
@@ -24,6 +29,6 @@ internal inline fun PixelIconRule.render(
         CustomAdaptiveIconDrawable(background, foreground)
     } catch (e: RuntimeException) {
         Log.w("PixelIconRenderer", "Cannot load bundled icon $drawableId, keeping original", e)
-        original
+        fallback()
     }
 }

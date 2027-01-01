@@ -97,6 +97,18 @@ public class IconProvider {
         }
     }
 
+    /** Optional per-artwork revision required before displaying an existing full-size DB icon. */
+    @Nullable
+    public String getRequiredIconSuffix(@NonNull String packageName,
+            @NonNull CachingLogic<?> logic) {
+        return null;
+    }
+
+    /** Changes if artwork could not be rendered. A fallback must not replace a valid disk entry. */
+    public long getIconLoadFailures(@NonNull String packageName, @NonNull CachingLogic<?> logic) {
+        return 0;
+    }
+
     /**
      * Returns a hash to uniquely identify a particular version of appInfo
      */

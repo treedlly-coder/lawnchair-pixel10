@@ -80,7 +80,7 @@ def check_apk(apk, tools, label):
         libs = {(s["groupId"], s["artifactId"]) for s in json.loads(z.read("assets/licenses.json"))}
         assert not any(group.startswith(("com.github.topjohnwu.libsu", "dev.rikka.shizuku",
                                          "com.kieronquinn.smartspacer")) for group, _ in libs)
-        assert not any(k == "desugar_jdk_libs" for _, k in libs)
+        assert not any(k in {"desugar_jdk_libs", "accompanist-permissions"} for _, k in libs)
         for path in z.namelist():
             if not re.fullmatch(r"classes\d*\.dex", path):
                 continue

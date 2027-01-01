@@ -218,7 +218,11 @@ constructor(
         val user = cachingLogic.getUser(obj)
         val componentName = cachingLogic.getComponent(obj)
         val key = ComponentKey(componentName, user)
+        val failures = iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)
         val bitmapInfo = cachingLogic.loadIcon(context, this, obj)
+        if (failures != iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)) {
+            return
+        }
 
         // Icon can't be loaded from cachingLogic, which implies alternative icon was loaded
         // (e.g. fallback icon, default icon). So we drop here since there's no point in caching
@@ -453,12 +457,16 @@ constructor(
 
                     // Load the full res icon for the application, but if useLowResIcon is set, then
                     // only keep the low resolution icon instead of the larger full-sized icon
+                    val failures = iconProvider.getIconLoadFailures(packageName, appInfoCachingLogic)
                     val iconInfo = appInfoCachingLogic.loadIcon(context, this, appInfo)
                     entry.bitmap =
                         if (lookupFlags.useLowRes()) BitmapInfo.of(LOW_RES_ICON, iconInfo.color)
                         else iconInfo
 
                     loadFallbackTitle(appInfo, entry, appInfoCachingLogic, user)
+                    if (failures != iconProvider.getIconLoadFailures(packageName, appInfoCachingLogic)) {
+                        return entry
+                    }
 
                     // Add the icon in the DB here, since these do not get written during
                     // package updates.
@@ -525,6 +533,14 @@ constructor(
         lookupFlags: CacheLookupFlag,
         logic: CachingLogic<*>,
     ): Boolean {
+        // The first desktop/drawer bind precedes the asynchronous cache refresh. Both bulk
+        // and single high-res queries already contain freshnessId. Low-res rows carry no image.
+        if (!lookupFlags.useLowRes()) {
+            val suffix = iconProvider.getRequiredIconSuffix(cacheKey.componentName.packageName, logic)
+            if (suffix != null && c.getString(INDEX_FRESHNESS_ID)?.endsWith(suffix) != true) {
+                return false
+            }
+        }
         // Set the alpha to be 255, so that we never have a wrong color
         entry.bitmap =
             BitmapInfo.of(

@@ -164,14 +164,7 @@ object ColorTokens {
     // Material 3 Expressive
     @JvmField val ExpressiveAllApps = DayNightColorToken(Accent1_100, Accent1_800).setAlpha(0.5f)
 
-    @JvmField val BottomSheetBackgroundColorBlurFallback = DayNightColorToken(Accent2_200, Accent2_800)
-
-    @JvmField val shade_panel_fg_color = DayNightColorToken(
-        Accent1_100.setAlpha(0.32f),
-        Accent1_800.setAlpha(0.32f),
-    )
-
-    @JvmField val shade_panel_bg_color = Surface.setAlpha(0.32f)
+    @JvmField val AllAppsSheetBackground = DayNightColorToken(Accent2_200, Accent2_800)
 
     @JvmField val pageIndicatorDotColor = DayNightColorToken(
         Accent1_600,

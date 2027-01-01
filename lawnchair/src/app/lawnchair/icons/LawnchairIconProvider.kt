@@ -15,6 +15,7 @@ import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.UserHandle
 import android.util.Log
+import app.lawnchair.LawnchairActivityCachingLogic
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
@@ -26,6 +27,9 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.ClockDrawableWrapper
 import com.android.launcher3.icons.LauncherIconProvider
+import com.android.launcher3.icons.cache.AppInfoCachingLogic
+import com.android.launcher3.icons.cache.CachingLogic
+import com.android.launcher3.icons.cache.LauncherActivityCachingLogic
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.SafeCloseable
 import javax.inject.Inject
@@ -107,6 +111,19 @@ class LawnchairIconProvider @Inject constructor(
         ) return icon
         return rule.render(context.resources, icon, artwork::load)
     }
+
+    // Shortcut and widget cache keys have their own format, independent of the launch icon.
+    private fun cacheRule(packageName: String, logic: CachingLogic<*>) = when (logic) {
+        is AppInfoCachingLogic, is LawnchairActivityCachingLogic, LauncherActivityCachingLogic ->
+            pixelIconRules[packageName]
+        else -> null
+    }
+
+    override fun getRequiredIconSuffix(packageName: String, logic: CachingLogic<*>): String? =
+        cacheRule(packageName, logic)?.cacheSuffix
+
+    override fun getIconLoadFailures(packageName: String, logic: CachingLogic<*>): Long =
+        cacheRule(packageName, logic)?.loadFailures?.get() ?: 0L
 
     override fun getStateForApp(info: ApplicationInfo?): String {
         val base = super.getStateForApp(info)

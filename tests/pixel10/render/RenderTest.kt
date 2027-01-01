@@ -29,7 +29,18 @@ fun main() {
         check((result.background as ColorDrawable).color == 0xFF1ED760.toInt())
     }
 
+    val rail = pixelIconRules.getValue("com.MobileTicket")
+    val oldId = "source|lc:ip=,ov=" + rail.cacheSuffix.removeSuffix(":p100")
+    check(!oldId.endsWith(rail.cacheSuffix))
+    check((oldId + ":p100").endsWith(rail.cacheSuffix))
     val missing = Resources { throw Resources.NotFoundException() }
+    val before = rail.loadFailures.get()
+    check(rail.render(missing, adaptive) === adaptive)
+    check(rail.loadFailures.get() != before)
+    check(rule.loadFailures.get() == 0L)
+    val retry = rail.loadFailures.get()
+    check(rail.render(Resources { BitmapDrawable() }, legacy) !== legacy)
+    check(rail.loadFailures.get() == retry)
     check(rule.render(missing, adaptive) === adaptive)
     val nonSquare = BitmapDrawable().apply { intrinsicHeight /= 2 }
     val empty = BitmapDrawable().apply {
@@ -39,5 +50,6 @@ fun main() {
     for (invalid in listOf(null, Drawable(), nonSquare, empty)) {
         check(rule.render(Resources { invalid }, legacy) === legacy)
     }
-    println("PASS: isolated full-bleed adaptive layers, opaque background and original icon fallback (JVM)")
+    check(rule.loadFailures.get() == 5L)
+    println("PASS: adaptive layers, opaque background, revision checks and retryable icon fallback (JVM)")
 }
