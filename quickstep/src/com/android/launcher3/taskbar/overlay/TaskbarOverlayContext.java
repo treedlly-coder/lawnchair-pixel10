@@ -69,7 +69,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         mDragController.init(controllers);
         mDragLayer = new TaskbarOverlayDragLayer(this);
         mStashedTaskbarHeight = controllers.taskbarStashController.getStashedHeight();
-        getTheme().applyStyle(R.style.AllAppsBlurFallbackStyle, true);
+        getTheme().applyStyle(R.style.AllAppsPanelStyle, true);
 
         mUiController = controllers.uiController;
         onViewCreated();

@@ -6,8 +6,6 @@ public final class Flags {
     /** @hide */
     public static final String FLAG_ACCESSIBILITY_SCROLL_ON_ALLAPPS = "com.android.launcher3.accessibility_scroll_on_allapps";
     /** @hide */
-    public static final String FLAG_ALL_APPS_BLUR = "com.android.launcher3.all_apps_blur";
-    /** @hide */
     public static final String FLAG_ALL_APPS_SHEET_FOR_HANDHELD = "com.android.launcher3.all_apps_sheet_for_handheld";
     /** @hide */
     public static final String FLAG_ENABLE_ADD_APP_WIDGET_VIA_CONFIG_ACTIVITY_V2 = "com.android.launcher3.enable_add_app_widget_via_config_activity_v2";
@@ -72,10 +70,6 @@ public final class Flags {
     public static final String FLAG_ENABLE_MOUSE_INTERACTION_CHANGES = "com.android.launcher3.enable_mouse_interaction_changes";
     /** @hide */
     public static final String FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR = "com.android.launcher3.enable_multi_instance_menu_taskbar";
-    /** @hide */
-    public static final String FLAG_ENABLE_NARROW_GRID_RESTORE = "com.android.launcher3.enable_narrow_grid_restore";
-    /** @hide */
-    public static final String FLAG_ENABLE_OVERVIEW_BACKGROUND_WALLPAPER_BLUR = "com.android.launcher3.enable_overview_background_wallpaper_blur";
     /** @hide */
     public static final String FLAG_ENABLE_OVERVIEW_DESKTOP_TILE_WALLPAPER_BACKGROUND = "com.android.launcher3.enable_overview_desktop_tile_wallpaper_background";
     /** @hide */
@@ -179,8 +173,6 @@ public final class Flags {
     /** @hide */
     public static final String FLAG_ONE_GRID_SPECS = "com.android.launcher3.one_grid_specs";
     /** @hide */
-    public static final String FLAG_PREDICTIVE_BACK_TO_HOME_BLUR = "com.android.launcher3.predictive_back_to_home_blur";
-    /** @hide */
     public static final String FLAG_PREDICTIVE_BACK_TO_HOME_POLISH = "com.android.launcher3.predictive_back_to_home_polish";
     /** @hide */
     public static final String FLAG_PRIVATE_SPACE_ADD_FLOATING_MASK_VIEW = "com.android.launcher3.private_space_add_floating_mask_view";
@@ -215,12 +207,6 @@ public final class Flags {
     public static boolean accessibilityScrollOnAllapps() {
         
         return FEATURE_FLAGS.accessibilityScrollOnAllapps();
-    }
-
-
-    public static boolean allAppsBlur() {
-        
-        return FEATURE_FLAGS.allAppsBlur();
     }
 
 
@@ -414,18 +400,6 @@ public final class Flags {
     public static boolean enableMultiInstanceMenuTaskbar() {
         
         return FEATURE_FLAGS.enableMultiInstanceMenuTaskbar();
-    }
-
-
-    public static boolean enableNarrowGridRestore() {
-        
-        return FEATURE_FLAGS.enableNarrowGridRestore();
-    }
-
-
-    public static boolean enableOverviewBackgroundWallpaperBlur() {
-        
-        return FEATURE_FLAGS.enableOverviewBackgroundWallpaperBlur();
     }
 
 
@@ -732,12 +706,6 @@ public final class Flags {
     public static boolean oneGridSpecs() {
         
         return FEATURE_FLAGS.oneGridSpecs();
-    }
-
-
-    public static boolean predictiveBackToHomeBlur() {
-        
-        return FEATURE_FLAGS.predictiveBackToHomeBlur();
     }
 
 

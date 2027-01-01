@@ -12,13 +12,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
     @Override
 
 
-    public boolean allAppsBlur() {
-        return false;
-    }
-
-    @Override
-
-
     public boolean allAppsSheetForHandheld() {
         return true;
     }
@@ -237,20 +230,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
 
 
     public boolean enableMultiInstanceMenuTaskbar() {
-        return true;
-    }
-
-    @Override
-
-
-    public boolean enableNarrowGridRestore() {
-        return true;
-    }
-
-    @Override
-
-
-    public boolean enableOverviewBackgroundWallpaperBlur() {
         return true;
     }
 
@@ -608,13 +587,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
 
 
     public boolean oneGridSpecs() {
-        return true;
-    }
-
-    @Override
-
-
-    public boolean predictiveBackToHomeBlur() {
         return true;
     }
 

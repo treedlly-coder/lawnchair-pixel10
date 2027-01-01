@@ -10,10 +10,6 @@ public interface FeatureFlags {
 
 
 
-    boolean allAppsBlur();
-
-
-
     boolean allAppsSheetForHandheld();
 
 
@@ -139,14 +135,6 @@ public interface FeatureFlags {
 
 
     boolean enableMultiInstanceMenuTaskbar();
-
-
-
-    boolean enableNarrowGridRestore();
-
-
-
-    boolean enableOverviewBackgroundWallpaperBlur();
 
 
 
@@ -351,10 +339,6 @@ public interface FeatureFlags {
 
 
     boolean oneGridSpecs();
-
-
-
-    boolean predictiveBackToHomeBlur();
 
 
 

@@ -276,7 +276,7 @@ constructor(
         if (isShowing()) {
             return
         }
-        theme.applyStyle(overviewBlurStyleResId, true)
+        theme.applyStyle(R.style.OverviewPanelStyle, true)
         if (windowView == null) {
             windowView = layoutInflater.inflate(R.layout.fallback_recents_activity, null)
         }
@@ -549,10 +549,6 @@ constructor(
 
     override fun createAtomicAnimationFactory(): AtomicAnimationFactory<RecentsState?>? {
         return RecentsAtomicAnimationFactory<RecentsWindowManager, RecentsState>(this)
-    }
-
-    override fun getOverviewBlurStyleResId(): Int {
-        return R.style.OverviewBlurFallbackStyle
     }
 
     @AssistedFactory

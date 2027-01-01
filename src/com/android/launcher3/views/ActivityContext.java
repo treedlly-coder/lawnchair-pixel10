@@ -63,7 +63,6 @@ import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
 import com.android.launcher3.DropTargetHandler;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
@@ -217,31 +216,6 @@ public interface ActivityContext extends SavedStateRegistryOwner {
 
     default BaseDepthController getDepthController() {
         return null;
-    }
-
-    /** @return {@code true} if all apps background blur is enabled */
-    default boolean isAllAppsBackgroundBlurEnabled() {
-        return false;
-    }
-
-    /** @return {@code true} if overview background blur is enabled */
-    default boolean isOverviewBackgroundBlurEnabled() {
-        return false;
-    }
-
-    /** @return the resource id of the style to apply for the current blur state in All Apps. */
-    default int getAllAppsBlurStyleResId() {
-        if (!Flags.allAppsBlur()) {
-            // Don't alter the colors provided in the default Launcher themes.
-            return View.NO_ID;
-        }
-        return isAllAppsBackgroundBlurEnabled() ? R.style.AllAppsBlurStyle
-                : R.style.AllAppsBlurFallbackStyle;
-    }
-
-    /** @return the resource id of the style to apply for the current blur state in Overview. */
-    default int getOverviewBlurStyleResId() {
-        return View.NO_ID;
     }
 
     DeviceProfile getDeviceProfile();

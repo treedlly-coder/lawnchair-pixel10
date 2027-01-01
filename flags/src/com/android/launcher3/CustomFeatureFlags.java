@@ -24,13 +24,6 @@ public class CustomFeatureFlags implements FeatureFlags {
 
     @Override
 
-    public boolean allAppsBlur() {
-        return getValue(Flags.FLAG_ALL_APPS_BLUR,
-            FeatureFlags::allAppsBlur);
-    }
-
-    @Override
-
     public boolean allAppsSheetForHandheld() {
         return getValue(Flags.FLAG_ALL_APPS_SHEET_FOR_HANDHELD,
             FeatureFlags::allAppsSheetForHandheld);
@@ -251,20 +244,6 @@ public class CustomFeatureFlags implements FeatureFlags {
     public boolean enableMultiInstanceMenuTaskbar() {
         return getValue(Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR,
             FeatureFlags::enableMultiInstanceMenuTaskbar);
-    }
-
-    @Override
-
-    public boolean enableNarrowGridRestore() {
-        return getValue(Flags.FLAG_ENABLE_NARROW_GRID_RESTORE,
-            FeatureFlags::enableNarrowGridRestore);
-    }
-
-    @Override
-
-    public boolean enableOverviewBackgroundWallpaperBlur() {
-        return getValue(Flags.FLAG_ENABLE_OVERVIEW_BACKGROUND_WALLPAPER_BLUR,
-            FeatureFlags::enableOverviewBackgroundWallpaperBlur);
     }
 
     @Override
@@ -626,13 +605,6 @@ public class CustomFeatureFlags implements FeatureFlags {
 
     @Override
 
-    public boolean predictiveBackToHomeBlur() {
-        return getValue(Flags.FLAG_PREDICTIVE_BACK_TO_HOME_BLUR,
-            FeatureFlags::predictiveBackToHomeBlur);
-    }
-
-    @Override
-
     public boolean predictiveBackToHomePolish() {
         return getValue(Flags.FLAG_PREDICTIVE_BACK_TO_HOME_POLISH,
             FeatureFlags::predictiveBackToHomePolish);
@@ -756,7 +728,6 @@ public class CustomFeatureFlags implements FeatureFlags {
     public List<String> getFlagNames() {
         return Arrays.asList(
             Flags.FLAG_ACCESSIBILITY_SCROLL_ON_ALLAPPS,
-            Flags.FLAG_ALL_APPS_BLUR,
             Flags.FLAG_ALL_APPS_SHEET_FOR_HANDHELD,
             Flags.FLAG_ENABLE_ADD_APP_WIDGET_VIA_CONFIG_ACTIVITY_V2,
             Flags.FLAG_ENABLE_ALL_APPS_BUTTON_IN_HOTSEAT,
@@ -789,8 +760,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_LONG_PRESS_REMOVE_SHORTCUT,
             Flags.FLAG_ENABLE_MOUSE_INTERACTION_CHANGES,
             Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR,
-            Flags.FLAG_ENABLE_NARROW_GRID_RESTORE,
-            Flags.FLAG_ENABLE_OVERVIEW_BACKGROUND_WALLPAPER_BLUR,
             Flags.FLAG_ENABLE_OVERVIEW_DESKTOP_TILE_WALLPAPER_BACKGROUND,
             Flags.FLAG_ENABLE_OVERVIEW_ICON_MENU,
             Flags.FLAG_ENABLE_OVERVIEW_ON_CONNECTED_DISPLAYS,
@@ -842,7 +811,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ONE_GRID_MOUNTED_MODE,
             Flags.FLAG_ONE_GRID_ROTATION_HANDLING,
             Flags.FLAG_ONE_GRID_SPECS,
-            Flags.FLAG_PREDICTIVE_BACK_TO_HOME_BLUR,
             Flags.FLAG_PREDICTIVE_BACK_TO_HOME_POLISH,
             Flags.FLAG_PRIVATE_SPACE_ADD_FLOATING_MASK_VIEW,
             Flags.FLAG_PRIVATE_SPACE_ANIMATION,
@@ -864,7 +832,6 @@ public class CustomFeatureFlags implements FeatureFlags {
     private Set<String> mReadOnlyFlagsSet = new HashSet<>(
         Arrays.asList(
             Flags.FLAG_ACCESSIBILITY_SCROLL_ON_ALLAPPS,
-            Flags.FLAG_ALL_APPS_BLUR,
             Flags.FLAG_ALL_APPS_SHEET_FOR_HANDHELD,
             Flags.FLAG_ENABLE_ADD_APP_WIDGET_VIA_CONFIG_ACTIVITY_V2,
             Flags.FLAG_ENABLE_ALL_APPS_BUTTON_IN_HOTSEAT,
@@ -897,8 +864,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_LONG_PRESS_REMOVE_SHORTCUT,
             Flags.FLAG_ENABLE_MOUSE_INTERACTION_CHANGES,
             Flags.FLAG_ENABLE_MULTI_INSTANCE_MENU_TASKBAR,
-            Flags.FLAG_ENABLE_NARROW_GRID_RESTORE,
-            Flags.FLAG_ENABLE_OVERVIEW_BACKGROUND_WALLPAPER_BLUR,
             Flags.FLAG_ENABLE_OVERVIEW_DESKTOP_TILE_WALLPAPER_BACKGROUND,
             Flags.FLAG_ENABLE_OVERVIEW_ICON_MENU,
             Flags.FLAG_ENABLE_OVERVIEW_ON_CONNECTED_DISPLAYS,
@@ -950,7 +915,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ONE_GRID_MOUNTED_MODE,
             Flags.FLAG_ONE_GRID_ROTATION_HANDLING,
             Flags.FLAG_ONE_GRID_SPECS,
-            Flags.FLAG_PREDICTIVE_BACK_TO_HOME_BLUR,
             Flags.FLAG_PREDICTIVE_BACK_TO_HOME_POLISH,
             Flags.FLAG_PRIVATE_SPACE_ADD_FLOATING_MASK_VIEW,
             Flags.FLAG_PRIVATE_SPACE_ANIMATION,

@@ -298,7 +298,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             getAppWidgetHolder().setOnViewCreationCallback(new QuickstepInteractionHandler(this));
         }
         mDepthController = new DepthController(this);
-        getTheme().applyStyle(getOverviewBlurStyleResId(), true);
+        getTheme().applyStyle(R.style.OverviewPanelStyle, true);
         super.setupViews();
 
         mActionsView = findViewById(R.id.overview_actions_view);
@@ -1556,11 +1556,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void returnToHomescreen() {
         getStateManager().goToState(LauncherState.NORMAL);
-    }
-
-    @Override
-    public int getOverviewBlurStyleResId() {
-        return R.style.OverviewBlurFallbackStyle;
     }
 
     @Override
