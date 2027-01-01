@@ -24,6 +24,7 @@ import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.BadParcelableException;
 import android.os.Process;
 import android.text.TextUtils;
@@ -108,7 +109,7 @@ public class ModelUtils {
         try (LauncherIcons li = LauncherIcons.obtain(context)) {
             Bitmap bitmap = (Bitmap) icon;
             if (bitmap != null) {
-                iconInfo = li.createIconBitmap(bitmap);
+                iconInfo = li.createBadgedIconBitmap(new BitmapDrawable(context.getResources(), bitmap));
             } else {
                 Intent.ShortcutIconResource resource =
                         (Intent.ShortcutIconResource) iconResource;

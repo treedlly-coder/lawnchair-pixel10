@@ -16,7 +16,6 @@
 
 package com.android.launcher3.model;
 
-import static com.android.launcher3.BuildConfigs.QSB_ON_FIRST_SCREEN;
 import static com.android.launcher3.GridType.GRID_TYPE_NON_ONE_GRID;
 import static com.android.launcher3.GridType.GRID_TYPE_ONE_GRID;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
@@ -167,6 +166,8 @@ public class GridSizeMigrationDBController {
                 return true;
             }
 
+            DockOverflowMigration.migrate(t.getDb(), TMP_TABLE, destDeviceState.getNumHotseat(),
+                    destDeviceState.getColumns(), destDeviceState.getRows());
             DbReader srcReader = new DbReader(t.getDb(), TMP_TABLE, context);
             DbReader destReader = new DbReader(t.getDb(), TABLE_NAME, context);
 

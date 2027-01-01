@@ -11,7 +11,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import app.lawnchair.util.requireSystemService
@@ -21,40 +20,27 @@ import com.android.launcher3.R
 class BugReportReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val report = intent.getParcelableExtra<BugReport>("report")!!
+        val report = intent.getParcelableExtra("report", BugReport::class.java) ?: return
         when (intent.action) {
             COPY_ACTION -> copyReport(context, report)
-            UPLOAD_ACTION -> startUpload(context, report)
-            UPLOAD_COMPLETE_ACTION -> notify(context, report)
         }
     }
 
     private fun copyReport(context: Context, report: BugReport) {
-        val clipData = ClipData.newPlainText(context.getString(R.string.lawnchair_bug_report), report.link ?: report.contents)
+        val clipData = ClipData.newPlainText(context.getString(R.string.lawnchair_bug_report), report.contents)
         context.requireSystemService<ClipboardManager>().setPrimaryClip(clipData)
         Toast.makeText(context, R.string.copied_toast, Toast.LENGTH_LONG).show()
     }
 
-    private fun startUpload(context: Context, report: BugReport) {
-        notify(context, report, true)
-        context.startService(
-            Intent(context, UploaderService::class.java)
-                .putExtra("report", report),
-        )
-    }
-
     companion object {
         const val NOTIFICATION_CHANNEL_ID = "${BuildConfig.APPLICATION_ID}.BugReport"
-        const val STATUS_CHANNEL_ID = "${BuildConfig.APPLICATION_ID}.status"
 
         private const val GROUP_KEY = "${BuildConfig.APPLICATION_ID}.crashes"
         private const val GROUP_ID = 0
 
         private const val COPY_ACTION = "${BuildConfig.APPLICATION_ID}.bugreport.COPY"
-        private const val UPLOAD_ACTION = "${BuildConfig.APPLICATION_ID}.bugreport.UPLOAD"
-        const val UPLOAD_COMPLETE_ACTION = "${BuildConfig.APPLICATION_ID}.bugreport.UPLOAD_COMPLETE"
 
-        fun notify(context: Context, report: BugReport, uploading: Boolean = false) {
+        fun notify(context: Context, report: BugReport) {
             val manager: NotificationManager = context.requireSystemService()
             val notificationId = report.id
             val builder = Notification.Builder(context, NOTIFICATION_CHANNEL_ID)
@@ -87,16 +73,7 @@ class BugReportReceiver : BroadcastReceiver() {
                 .setGroup(GROUP_KEY)
 
             val fileUri = report.getFileUri(context)
-            if (report.link != null) {
-                val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(report.link))
-                val pendingOpenIntent = PendingIntent.getActivity(
-                    context,
-                    notificationId,
-                    openIntent,
-                    FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE,
-                )
-                builder.setContentIntent(pendingOpenIntent)
-            } else if (fileUri != null) {
+            if (fileUri != null) {
                 val openIntent = Intent(Intent.ACTION_VIEW)
                     .setDataAndType(fileUri, "text/plain")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -123,7 +100,7 @@ class BugReportReceiver : BroadcastReceiver() {
             )
             builder.addAction(shareActionBuilder.build())
 
-            if (report.link != null || fileUri == null) {
+            if (fileUri == null) {
                 val copyIntent = Intent(COPY_ACTION)
                     .setPackage(BuildConfig.APPLICATION_ID)
                     .putExtra("report", report)
@@ -133,7 +110,7 @@ class BugReportReceiver : BroadcastReceiver() {
                     copyIntent,
                     FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE,
                 )
-                val copyText = if (report.link != null) R.string.action_copy_link else R.string.action_copy
+                val copyText = R.string.action_copy
                 val copyIcon = Icon.createWithResource(context, R.drawable.ic_copy)
                 val copyActionBuilder = Notification.Action.Builder(
                     copyIcon,
@@ -141,29 +118,6 @@ class BugReportReceiver : BroadcastReceiver() {
                     pendingCopyIntent,
                 )
                 builder.addAction(copyActionBuilder.build())
-            }
-
-            if (uploading) {
-                builder.setOngoing(true)
-                builder.setProgress(0, 0, true)
-            } else if (report.link == null && UploaderUtils.IS_ALIVE_AVAILABLE) {
-                val uploadIntent = Intent(UPLOAD_ACTION)
-                    .setPackage(BuildConfig.APPLICATION_ID)
-                    .putExtra("report", report)
-                val pendingUploadIntent = PendingIntent.getBroadcast(
-                    context,
-                    notificationId,
-                    uploadIntent,
-                    FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE,
-                )
-                val uploadText = if (report.uploadError) R.string.action_upload_error else R.string.action_upload_crash_report
-                val uploadIcon = Icon.createWithResource(context, R.drawable.ic_upload)
-                val uploadActionBuilder = Notification.Action.Builder(
-                    uploadIcon,
-                    context.getString(uploadText),
-                    pendingUploadIntent,
-                )
-                builder.addAction(uploadActionBuilder.build())
             }
 
             manager.notify(notificationId, builder.build())

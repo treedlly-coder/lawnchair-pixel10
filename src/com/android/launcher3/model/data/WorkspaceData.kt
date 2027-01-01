@@ -22,8 +22,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.util.putAll
 import androidx.core.util.valueIterator
 import app.lawnchair.preferences2.PreferenceManager2
-import com.android.launcher3.BuildConfig
-import com.android.launcher3.BuildConfigs
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.Workspace
@@ -70,14 +68,6 @@ sealed class WorkspaceData : Iterable<ItemInfo> {
     internal abstract val modificationId: Int
     /** Previous modifications to this data in reverse order: 1st entry is the latest update */
     protected abstract val changeHistory: List<WorkspaceChangeEvent>
-
-    /**
-     * Returns the predicted items for the provided [containerId] or an empty list id no such
-     * container exists
-     */
-    fun getPredictedContents(containerId: Int): List<ItemInfo> =
-        get(containerId).let { if (it is PredictedContainerInfo) it.getContents() else null }
-            ?: emptyList()
 
     /** Returns an immutable copy of the dataset */
     abstract fun copy(): WorkspaceData

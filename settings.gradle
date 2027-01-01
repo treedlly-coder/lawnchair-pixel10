@@ -11,23 +11,6 @@ pluginManagement {
     }
 }
 
-// https://docs.gradle.com/enterprise/gradle-plugin/
-plugins {
-    id "com.gradle.develocity" version "4.6.2"
-}
-
-def isCI = providers.environmentVariable('CI').present
-
-develocity {
-    buildScan {
-        termsOfUseUrl = "https://gradle.com/terms-of-service"
-        termsOfUseAgree = "yes"
-        publishing {
-            onlyIf { isCI }
-        }
-    }
-}
-
 rootProject.name = "lawnchair"
 
 dependencyResolutionManagement {
@@ -41,7 +24,7 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+        maven { url = 'https://jitpack.io' }
     }
 }
 
@@ -50,9 +33,6 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include ':iconloaderlib'
 project(':iconloaderlib').projectDir = new File(rootDir, 'platform_frameworks_libs_systemui/iconloaderlib')
-
-include ':searchuilib'
-project(':searchuilib').projectDir = new File(rootDir, 'platform_frameworks_libs_systemui/searchuilib')
 
 include ':animationlib'
 project(':animationlib').projectDir = new File(rootDir, 'platform_frameworks_libs_systemui/animationlib')
@@ -100,13 +80,6 @@ project(':utils').projectDir = new File(rootDir, 'systemUI/utils')
 
 
 include ':compatLib'
-include ':compatLib:compatLibVQ'
-include ':compatLib:compatLibVR'
-include ':compatLib:compatLibVS'
-include ':compatLib:compatLibVT'
-include ':compatLib:compatLibVU'
-include ':compatLib:compatLibVV'
-include ':compatLib:compatLibVBaklava'
 
 include ':baseline-profile'
 

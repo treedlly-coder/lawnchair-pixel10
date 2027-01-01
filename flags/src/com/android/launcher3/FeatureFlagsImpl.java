@@ -208,13 +208,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
     @Override
 
 
-    public boolean enableLauncherIconShapes() {
-        return true;
-    }
-
-    @Override
-
-
     public boolean enableLauncherOverviewInWindow() {
         return false;
     }
@@ -538,13 +531,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
 
 
     public boolean floatingSearchBar() {
-        return false;
-    }
-
-    @Override
-
-
-    public boolean forceMonochromeAppIcons() {
         return false;
     }
 

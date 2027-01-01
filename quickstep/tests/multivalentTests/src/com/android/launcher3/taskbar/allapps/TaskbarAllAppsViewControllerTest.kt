@@ -20,11 +20,9 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.R
 import com.android.launcher3.appprediction.AppsDividerView
 import com.android.launcher3.appprediction.AppsDividerView.DividerType
-import com.android.launcher3.appprediction.PredictionRowView
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.asProperty
 import com.android.launcher3.taskbar.TaskbarStashController
 import com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_APP_AUTO
-import com.android.launcher3.taskbar.allapps.TaskbarAllAppsControllerTest.Companion.TEST_PREDICTED_APPS
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.PINNED
@@ -99,39 +97,29 @@ class TaskbarAllAppsViewControllerTest {
     }
 
     @Test
-    fun testShow_firstAllAppsVisit_hasAllAppsTextDivider() {
+    fun testShow_firstAllAppsVisit_hasNoEmptyDivider() {
         allAppsVisitedCount = 0
         val viewController = createViewController()
         getInstrumentation().runOnMainSync { viewController.show(false) }
 
         val appsView = overlayController.requestWindow().appsView
-        getInstrumentation().runOnMainSync {
-            appsView.floatingHeaderView
-                .findFixedRowByType(PredictionRowView::class.java)
-                .setPredictedApps(TEST_PREDICTED_APPS)
-        }
 
         val dividerView =
             appsView.floatingHeaderView.findFixedRowByType(AppsDividerView::class.java)
-        assertThat(dividerView.dividerType).isEqualTo(DividerType.ALL_APPS_LABEL)
+        assertThat(dividerView.dividerType).isEqualTo(DividerType.NONE)
     }
 
     @Test
-    fun testShow_maxAllAppsVisitedCount_hasLineDivider() {
+    fun testShow_maxAllAppsVisitedCount_hasNoEmptyDivider() {
         allAppsVisitedCount = ALL_APPS_VISITED_COUNT.maxCount
         val viewController = createViewController()
         getInstrumentation().runOnMainSync { viewController.show(false) }
 
         val appsView = overlayController.requestWindow().appsView
-        getInstrumentation().runOnMainSync {
-            appsView.floatingHeaderView
-                .findFixedRowByType(PredictionRowView::class.java)
-                .setPredictedApps(TEST_PREDICTED_APPS)
-        }
 
         val dividerView =
             appsView.floatingHeaderView.findFixedRowByType(AppsDividerView::class.java)
-        assertThat(dividerView.dividerType).isEqualTo(DividerType.LINE)
+        assertThat(dividerView.dividerType).isEqualTo(DividerType.NONE)
     }
 
     private fun createViewController(): TaskbarAllAppsViewController {

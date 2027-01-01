@@ -8,11 +8,12 @@ import app.lawnchair.icons.picker.IconEntry
 import app.lawnchair.icons.picker.IconPickerCategory
 import app.lawnchair.icons.picker.IconPickerItem
 import com.android.launcher3.compat.AlphabeticIndexCompat
-import java.util.concurrent.Semaphore
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.plus
@@ -21,7 +22,7 @@ sealed class IconPack(
     protected val context: Context,
     val packPackageName: String,
 ) {
-    private var waiter: Semaphore? = Semaphore(0)
+    private val ready = CountDownLatch(1)
     private lateinit var deferredLoad: Deferred<Unit>
 
     abstract val label: String
@@ -31,9 +32,9 @@ sealed class IconPack(
     protected fun startLoad() {
         deferredLoad = scope.async(Dispatchers.IO) {
             loadInternal()
-            waiter?.release()
-            waiter = null
         }
+        // Release synchronous callers even when a pack disappears mid-load.
+        deferredLoad.invokeOnCompletion { ready.countDown() }
     }
 
     suspend fun load() {
@@ -41,9 +42,10 @@ sealed class IconPack(
     }
 
     fun loadBlocking() {
-        waiter?.run {
-            acquireUninterruptibly()
-            release()
+        try {
+            ready.await()
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
@@ -85,6 +87,6 @@ sealed class IconPack(
     }
 
     companion object {
-        private val scope = CoroutineScope(Dispatchers.IO) + CoroutineName("IconPack")
+        private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()) + CoroutineName("IconPack")
     }
 }

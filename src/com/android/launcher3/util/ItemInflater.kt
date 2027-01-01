@@ -57,7 +57,6 @@ class ItemInflater<T>(
     fun inflateItem(
         item: ItemInfo,
         nullableParent: ViewGroup? = null,
-        container: Int = item.container,
     ): View? {
         val parent = nullableParent ?: defaultParent
         when (item.itemType) {
@@ -66,17 +65,13 @@ class ItemInflater<T>(
             Favorites.ITEM_TYPE_SHORTCUT,
             Favorites.ITEM_TYPE_DEEP_SHORTCUT,
             Favorites.ITEM_TYPE_SEARCH_ACTION -> {
-                var info =
+                val info =
                     when (item) {
                         is WorkspaceItemFactory -> item.makeWorkspaceItem(context)
                         is WorkspaceItemInfo -> item
                         else -> return null
                     }
-                if (container == Favorites.CONTAINER_ALL_APPS_PREDICTION) {
-                    // Came from all apps prediction row -- make a copy
-                    info = WorkspaceItemInfo(info)
-                }
-                return createShortcut(info, parent, container)
+                return createShortcut(info, parent)
             }
             Favorites.ITEM_TYPE_FOLDER ->
                 return FolderIcon.inflateFolderAndIcon(
@@ -109,17 +104,13 @@ class ItemInflater<T>(
      * @param info The data structure describing the shortcut.
      * @return A View inflated from layoutResId.
      */
-    private fun createShortcut(info: WorkspaceItemInfo, parent: ViewGroup, container: Int): View {
-        val layout =
-            if (container == Favorites.CONTAINER_HOTSEAT_PREDICTION) R.layout.predicted_app_icon
-            else R.layout.app_icon
+    private fun createShortcut(info: WorkspaceItemInfo, parent: ViewGroup): View {
         val favorite =
-            LayoutInflater.from(parent.context).inflate(layout, parent, false) as BubbleTextView
+            LayoutInflater.from(parent.context).inflate(R.layout.app_icon, parent, false) as BubbleTextView
         favorite.applyFromWorkspaceItem(info)
         favorite.setOnClickListener(clickListener)
         favorite.onFocusChangeListener = focusListener
 
-        if (container == Favorites.CONTAINER_HOTSEAT_PREDICTION) favorite.verifyHighRes()
         return favorite
     }
 

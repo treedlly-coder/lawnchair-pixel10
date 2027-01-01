@@ -17,12 +17,10 @@
 package com.android.launcher3.model;
 
 import static android.os.Process.myUserHandle;
-import static com.android.launcher3.BuildConfigs.WIDGET_ON_FIRST_SCREEN;
 import static com.android.launcher3.Flags.enableLauncherBrMetricsFixed;
 import static com.android.launcher3.LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE;
 import static com.android.launcher3.icons.CacheableShortcutInfo.convertShortcutsToCacheableShortcuts;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
-import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer;
 import static com.android.launcher3.model.ModelUtils.WIDGET_FILTER;
 import static com.android.launcher3.model.ModelUtils.currentScreenContentFilter;
 import static com.android.launcher3.model.data.AppsListData.FLAG_HAS_SHORTCUT_PERMISSION;
@@ -62,6 +60,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherPrefs;
+import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger;
 import com.android.launcher3.config.FeatureFlags;
@@ -115,7 +114,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
-import java.util.stream.Collectors;
 
 import javax.inject.Named;
 import javax.inject.Provider;
@@ -447,6 +445,10 @@ public class LoaderTask implements Runnable {
         }
         Log.d(TAG, "loadWorkspace: loading default favorites if necessary");
         dbController.loadDefaultFavoritesIfNecessary();
+        if (mParams.getSanitizeData()) {
+            DockOverflowMigration.migrate(dbController.getDb(), Favorites.TABLE_NAME,
+                    mIDP.numDatabaseHotseatIcons, mIDP.numColumns, mIDP.numRows);
+        }
 
         synchronized (mBgDataModel) {
             mBgDataModel.clear();
@@ -454,9 +456,10 @@ public class LoaderTask implements Runnable {
 
             final HashMap<PackageUserKey, SessionInfo> installingPkgs =
                     mSessionHelper.getActiveSessions();
-            if (Utilities.ATLEAST_V && Flags.enableSupportForArchiving()) {
-                mInstallingPkgsCached = installingPkgs;
-            }
+            // LC-Note: Cache unconditionally: sendFirstScreenActiveInstallsBroadcast() reads this on
+            // every API level, so gating on ATLEAST_V left it null (and crashed the Kotlin
+            // helper) on older versions. See #7824.
+            mInstallingPkgsCached = installingPkgs;
             installingPkgs.forEach(mIconCache::updateSessionCache);
             if (Utilities.ATLEAST_U) { 
                 FileLog.d(TAG, "loadWorkspace: Packages with active install sessions: "
@@ -588,7 +591,6 @@ public class LoaderTask implements Runnable {
         }
     }
 
-
     private void sanitizeWidgetsShortcutsAndPackages() {
         // Remove any ghost widgets
         mModel.getModelDbController().removeGhostWidgets();
@@ -692,7 +694,7 @@ public class LoaderTask implements Runnable {
                     allAppsItemRequestInfos.add(new IconRequestInfo<>(
                             promiseAppInfo,
                             /* launcherActivityInfo= */ null,
-                            promiseAppInfo.getMatchingLookupFlag().withThemeIcon(false)));
+                            promiseAppInfo.getMatchingLookupFlag()));
                 }
             }
         }

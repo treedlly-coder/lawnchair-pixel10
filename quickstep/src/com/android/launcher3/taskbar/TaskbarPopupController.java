@@ -225,7 +225,6 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
     @VisibleForTesting
     SystemShortcut createPinShortcut(BaseTaskbarContext target, ItemInfo itemInfo,
             BubbleTextView originalView) {
-        // Predicted items use {@code HotseatPredictionController.PinPrediction} shortcut to pin.
         if (itemInfo.isPredictedItem()) {
             return null;
         }

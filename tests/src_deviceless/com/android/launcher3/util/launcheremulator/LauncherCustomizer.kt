@@ -43,7 +43,6 @@ import org.robolectric.util.ReflectionHelpers
 object LauncherCustomizer {
 
     private const val RESULT_SUCCESS = 1
-    private const val COL_ICON_THEMED_VALUE = "boolean_value"
 
     /** Apply all non null customizations starting from device, then grid, font scale and theme */
     @Throws(Exception::class)
@@ -97,7 +96,6 @@ object LauncherCustomizer {
         get(context).put(LauncherPrefs.FIXED_LANDSCAPE_MODE, params.isFixedLandscape)
 
         applyGridOption(context, "default_grid", "name", params.grid)
-        applyGridOption(context, "icon_themed", COL_ICON_THEMED_VALUE, params.isUsingThemeIcons)
     }
 
     private fun applyGridOption(context: Context, method: String, arg: String, paramArgValue: Any) {

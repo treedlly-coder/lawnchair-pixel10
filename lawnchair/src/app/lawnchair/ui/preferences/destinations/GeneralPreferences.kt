@@ -47,13 +47,8 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
-import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
-import app.lawnchair.ui.preferences.destinations.icons.ThemedIconsState
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
 import app.lawnchair.ui.preferences.navigation.GeneralIconPack
-import app.lawnchair.ui.preferences.navigation.GeneralIconShape
-import app.lawnchair.ui.preferences.navigation.GeneralThemedIcons
-import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 
@@ -62,24 +57,11 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = preferenceManager()
     val prefs2 = preferenceManager2()
-    val liveInfoManager = liveInformationManager()
     val iconPacks by LocalPreferenceInteractor.current.iconPacks.collectAsStateWithLifecycle()
-    val themedIconsAdapter = prefs.themedIcons.getAdapter()
-    val drawerThemedIconsAdapter = prefs.drawerThemedIcons.getAdapter()
-    val iconShapeAdapter = prefs2.iconShape.getAdapter()
 
     val currentIconPackName = iconPacks
         .find { it.packageName == preferenceManager().iconPackPackage.get() }
         ?.name
-    val themedIconsState = ThemedIconsState.getForSettings(
-        themedIcons = themedIconsAdapter.state.value,
-        drawerThemedIcons = drawerThemedIconsAdapter.state.value,
-    )
-    val themedIconsSubtitle = stringResource(id = themedIconsState.labelResourceId)
-    val iconShapeSubtitle = iconShapeEntries(context)
-        .firstOrNull { it.value == iconShapeAdapter.state.value }
-        ?.label?.invoke()
-        ?: stringResource(id = R.string.custom)
 
     PreferenceLayout(
         backArrowVisible = !LocalIsExpandedScreen.current,
@@ -91,20 +73,6 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
                 adapter = prefs.allowRotation.getAdapter(),
                 label = stringResource(id = R.string.home_screen_rotation_label),
                 description = stringResource(id = R.string.home_screen_rotation_description),
-            )
-        }
-        PreferenceGroup(heading = stringResource(id = R.string.updater)) {
-            if (BuildConfig.APPLICATION_ID.contains("nightly")) {
-                SwitchPreference(
-                    adapter = prefs2.autoUpdaterNightly.getAdapter(),
-                    label = stringResource(id = R.string.auto_updater_label),
-                    description = stringResource(id = R.string.auto_updater_description),
-                )
-            }
-            SwitchPreference(
-                adapter = liveInfoManager.enabled.getAdapter(),
-                label = stringResource(id = R.string.live_information_label),
-                description = stringResource(id = R.string.live_information_description),
             )
         }
         ExpandAndShrink(visible = prefs2.enableFontSelection.asState().value) {
@@ -140,19 +108,6 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
                 label = stringResource(id = R.string.icon_pack),
                 destination = GeneralIconPack,
                 subtitle = currentIconPackName,
-            )
-            NavigationActionPreference(
-                label = stringResource(id = R.string.themed_icon_title),
-                destination = GeneralThemedIcons,
-                subtitle = themedIconsSubtitle,
-            )
-            NavigationActionPreference(
-                label = stringResource(id = R.string.icon_shape_label),
-                destination = GeneralIconShape(ShapeRoute.APP_SHAPE),
-                subtitle = iconShapeSubtitle,
-                endWidget = {
-                    IconShapePreview(iconShape = iconShapeAdapter.state.value)
-                },
             )
             NavigationActionPreference(
                 label = stringResource(id = R.string.advanced_icon_settings_title),

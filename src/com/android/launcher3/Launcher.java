@@ -69,7 +69,6 @@ import static com.android.launcher3.LauncherState.NORMAL;
 import static com.android.launcher3.LauncherState.NO_OFFSET;
 import static com.android.launcher3.LauncherState.NO_SCALE;
 import static com.android.launcher3.LauncherState.SPRING_LOADED;
-import static com.android.launcher3.Utilities.ATLEAST_Q;
 import static com.android.launcher3.Utilities.ATLEAST_R;
 import static com.android.launcher3.Utilities.postAsyncCallback;
 import static com.android.launcher3.Workspace.mapOverCellLayouts;
@@ -77,7 +76,6 @@ import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 import static com.android.launcher3.config.FeatureFlags.MULTI_SELECT_EDIT_MODE;
 import static com.android.launcher3.icons.BitmapRenderer.createHardwareBitmap;
-import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer;
 import static com.android.launcher3.logging.KeyboardStateManager.KeyboardState.HIDE;
 import static com.android.launcher3.logging.KeyboardStateManager.KeyboardState.SHOW;
 import static com.android.launcher3.logging.StatsLogManager.EventEnum;
@@ -124,7 +122,6 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
-import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -138,7 +135,6 @@ import android.util.FloatProperty;
 import android.util.Log;
 import android.util.Pair;
 import android.util.SparseArray;
-import android.view.InflateException;
 import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.Menu;
@@ -162,7 +158,6 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
-import androidx.annotation.StringRes;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.os.BuildCompat;
@@ -185,7 +180,6 @@ import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.debug.TestEventEmitter;
 import com.android.launcher3.debug.TestEventEmitter.TestEvent;
-import com.android.launcher3.dot.DotInfo;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.LauncherDragController;
@@ -278,7 +272,6 @@ import com.android.window.flags2.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -751,8 +744,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             mCellPosMapper = new TwoPanelCellPosMapper(mDeviceProfile.inv.numColumns);
         } else {
             mCellPosMapper = new CellPosMapper(mDeviceProfile.isVerticalBarLayout(),
-                    mDeviceProfile.numShownHotseatIcons, mDeviceProfile.numHotseatRows,
-                    mDeviceProfile.numHotseatPages);
+                    mDeviceProfile.numShownHotseatIcons);
         }
         mModelWriter = mModel.getWriter(true, mCellPosMapper, this);
         updateFixedLandscape();
@@ -1604,7 +1596,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         TraceHelper.INSTANCE.beginSection(ON_NEW_INTENT_EVT);
         super.onNewIntent(intent);
 
-        boolean alreadyOnHome = hasWindowFocus() && ((intent.getFlags() &
+        // LC-Note: When another app handles the navigation gestures, the home gesture takes
+        // window focus away shortly before this intent arrives. The user is still on home then.
+        boolean alreadyOnHome = (hasWindowFocus() || isUserActive()) && ((intent.getFlags() &
                 Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
                 != Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT);
 
@@ -2179,7 +2173,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     boolean isHotseatLayout(View layout) {
         // TODO: Remove this method
-        return mHotseat != null && (layout == mHotseat || mHotseat.isHotseatPage(layout));
+        return mHotseat != null && (layout == mHotseat || layout == mHotseat.getIconLayout());
     }
 
     @Override
@@ -2401,10 +2395,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         List<CellLayout> containers = new ArrayList<>(mWorkspace.getPanelCount() + 1);
         Hotseat hotseat = mWorkspace.getHotseat();
         if (hotseat != null) {
-            CellLayout currentPage = hotseat.getCurrentPageLayout();
-            if (currentPage != null) {
-                containers.add(currentPage);
-            }
+            containers.add(hotseat.getIconLayout());
         }
         mWorkspace.forEachVisiblePage(page -> containers.add((CellLayout) page));
         CellLayout[] containerArray = containers.toArray(new CellLayout[0]);
@@ -2535,18 +2526,11 @@ public class Launcher extends StatefulActivity<LauncherState>
 
             writer.println(prefix + "  Hotseat");
             mHotseat.dump(prefix, writer);
-            CellLayout[] hotseatPages = mHotseat.getPageLayouts();
-            for (int p = 0; p < hotseatPages.length; p++) {
-                ViewGroup layout = hotseatPages[p].getShortcutsAndWidgets();
-                if (layout == null) {
-                    continue;
-                }
-                writer.println(prefix + "    Dock page " + p);
-                for (int j = 0; j < layout.getChildCount(); j++) {
-                    Object tag = layout.getChildAt(j).getTag();
-                    if (tag != null) {
-                        writer.println(prefix + "      " + tag);
-                    }
+            ViewGroup icons = mHotseat.getShortcutsAndWidgets();
+            for (int j = 0; j < icons.getChildCount(); j++) {
+                Object tag = icons.getChildAt(j).getTag();
+                if (tag != null) {
+                    writer.println(prefix + "    " + tag);
                 }
             }
         }
@@ -2732,10 +2716,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected LauncherAccessibilityDelegate createAccessibilityDelegate() {
         return new LauncherAccessibilityDelegate(this);
     }
-
-    /** Enables/disabled the hotseat prediction icon long press edu for testing. */
-    @VisibleForTesting
-    public void enableHotseatEdu(boolean enable) {}
 
     public boolean supportsAdaptiveIconAnimation(View clickedView) {
         return false;
@@ -2974,8 +2954,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             if (mHotseat == null) {
                 return null;
             }
-            CellLayout page = mHotseat.getPageAt(screenId);
-            return page != null ? page : mHotseat.getCurrentPageLayout();
+            return mHotseat.getIconLayout();
         }
         return mWorkspace.getScreenWithId(screenId);
     }

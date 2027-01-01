@@ -23,12 +23,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings.Favorites.DESKTOP_ICON_FLAG
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.PreloadIconDrawable
-import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
 import com.android.launcher3.icons.IconCache
@@ -56,17 +54,10 @@ import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.UserIconInfo
 import com.google.common.truth.Truth.assertThat
 import dagger.Component
-import kotlin.annotation.AnnotationRetention.RUNTIME
-import kotlin.annotation.AnnotationTarget.FUNCTION
-import kotlin.annotation.AnnotationTarget.PROPERTY_GETTER
-import kotlin.annotation.AnnotationTarget.PROPERTY_SETTER
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestRule
-import org.junit.runner.Description
 import org.junit.runner.RunWith
-import org.junit.runners.model.Statement
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -81,7 +72,6 @@ import org.mockito.kotlin.whenever
 class PreviewItemManagerTest {
 
     @get:Rule val context = SandboxApplication().withModelDependency()
-    @get:Rule val theseStateRule = ThemeStateRule()
 
     private lateinit var previewItemManager: PreviewItemManager
     private lateinit var folderItems: ArrayList<WorkspaceItemInfo>
@@ -92,9 +82,6 @@ class PreviewItemManagerTest {
     fun setup() {
         MockitoAnnotations.initMocks(this)
         context.initDaggerComponent(DaggerPreviewItemManagerTestComponent.builder())
-        theseStateRule.themeState?.let {
-            LauncherPrefs.get(context).putSync(ThemeManager.THEMED_ICONS.to(it))
-        }
         folderIcon = FolderIcon(ActivityContextWrapper(context))
 
         iconCache = LauncherAppState.INSTANCE[context].iconCache
@@ -114,96 +101,23 @@ class PreviewItemManagerTest {
         // Use getAppContents() to "cast" contents to WorkspaceItemInfo so we can set bitmaps
         folderItems = folderIcon.mInfo.getAppContents()
 
-        // Set second icon to be non-themed.
-        folderItems[1].bitmap.themedBitmap = null
-
-        // Set third icon to be themed with badge.
-        folderItems[2].bitmap =
-            folderItems[2].bitmap.withFlags(profileFlagOp(UserIconInfo.TYPE_WORK))
-
-        // Set fourth icon to be non-themed with badge.
         folderItems[3].bitmap =
             folderItems[3].bitmap.withFlags(profileFlagOp(UserIconInfo.TYPE_WORK))
-        folderItems[3].bitmap.themedBitmap = null
     }
 
     @Test
-    @MonoThemeEnabled(true)
-    fun checkThemedIconWithThemingOn_iconShouldBeThemed() {
+    fun workProfileBadgeIsPreservedInPreview() {
         val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[0])
-
-        assert((drawingParams.drawable as FastBitmapDrawable).isThemed())
-    }
-
-    @Test
-    @MonoThemeEnabled(false)
-    fun checkThemedIconWithThemingOff_iconShouldNotBeThemed() {
-        val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[0])
-
-        assert(!(drawingParams.drawable as FastBitmapDrawable).isThemed())
-    }
-
-    @Test
-    @MonoThemeEnabled(true)
-    fun checkUnthemedIconWithThemingOn_iconShouldNotBeThemed() {
-        val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[1])
-
-        assert(!(drawingParams.drawable as FastBitmapDrawable).isThemed())
-    }
-
-    @Test
-    @MonoThemeEnabled(false)
-    fun checkUnthemedIconWithThemingOff_iconShouldNotBeThemed() {
-        val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[1])
-
-        assert(!(drawingParams.drawable as FastBitmapDrawable).isThemed())
-    }
-
-    @Test
-    @MonoThemeEnabled(true)
-    fun checkThemedIconWithBadgeWithThemingOn_iconAndBadgeShouldBeThemed() {
-        val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[2])
-
-        assert((drawingParams.drawable as FastBitmapDrawable).isThemed())
-        assert(
-            ((drawingParams.drawable as FastBitmapDrawable).badge as UserBadgeDrawable).mIsThemed
-        )
-    }
-
-    @Test
-    @MonoThemeEnabled(true)
-    fun checkUnthemedIconWithBadgeWithThemingOn_badgeShouldBeThemed() {
-        val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
         previewItemManager.setDrawable(drawingParams, folderItems[3])
-
-        assert(!(drawingParams.drawable as FastBitmapDrawable).isThemed())
-        assert(
-            ((drawingParams.drawable as FastBitmapDrawable).badge as UserBadgeDrawable).mIsThemed
-        )
+        val drawable = drawingParams.drawable as FastBitmapDrawable
+        assertThat(drawable.badge).isInstanceOf(UserBadgeDrawable::class.java)
     }
 
     @Test
-    @MonoThemeEnabled(false)
-    fun checkUnthemedIconWithBadgeWithThemingOff_iconAndBadgeShouldNotBeThemed() {
+    fun personalAppHasNoProfileBadgeInPreview() {
         val drawingParams = PreviewItemDrawingParams(0f, 0f, 0f)
-
-        previewItemManager.setDrawable(drawingParams, folderItems[3])
-
-        assert(!(drawingParams.drawable as FastBitmapDrawable).isThemed())
-        assert(
-            !((drawingParams.drawable as FastBitmapDrawable).badge as UserBadgeDrawable).mIsThemed
-        )
+        previewItemManager.setDrawable(drawingParams, folderItems[0])
+        assertThat((drawingParams.drawable as FastBitmapDrawable).badge).isNull()
     }
 
     @Test
@@ -276,21 +190,6 @@ class PreviewItemManagerTest {
             }
         }
 }
-
-class ThemeStateRule : TestRule {
-
-    var themeState: Boolean? = null
-
-    override fun apply(base: Statement, description: Description): Statement {
-        themeState = description.getAnnotation(MonoThemeEnabled::class.java)?.value
-        return base
-    }
-}
-
-// Annotation for tests that need to be run with quickstep enabled and disabled.
-@Retention(RUNTIME)
-@Target(FUNCTION, PROPERTY_GETTER, PROPERTY_SETTER)
-annotation class MonoThemeEnabled(val value: Boolean = false)
 
 @LauncherAppSingleton
 @Component(modules = [AllModulesForTest::class, FakePrefsModule::class])

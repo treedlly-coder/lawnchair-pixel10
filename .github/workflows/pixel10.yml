@@ -1,0 +1,45 @@
+name: Lawnchair P10 Android 17
+on:
+  push:
+    branches: ['pixel10/0.3.0']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android 17 SDK
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+      - name: Verify build inputs
+        run: |
+          test ! -e keystore.properties
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/coroutines-test.jar" https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-test-jvm/1.11.0/kotlinx-coroutines-test-jvm-1.11.0.jar
+          echo "d4f7ee71da708af4719dceb6d3200c8f9dc5146ea1a812cb628ed53c64196f96  $RUNNER_TEMP/coroutines-test.jar" | sha256sum -c
+          echo "COROUTINES_TEST_JAR=$RUNNER_TEMP/coroutines-test.jar" >> "$GITHUB_ENV"
+      - name: Compile and check debug dependencies
+        run: |
+          ./gradlew --no-configuration-cache --no-parallel --max-workers=2 -Pksp.incremental=false -Pkotlin.compiler.execution.strategy=in-process :licenseeAndroidLawnWithQuickstepPixelDebug :assembleLawnWithQuickstepPixelDebug
+      - name: Verify launcher behavior and packaged resources
+        run: |
+          python3 tests/pixel10/verify.py --apk
+          python3 tests/pixel10/compat.py
+          python3 tests/pixel10/wallpaper/run.py
+          python3 tests/pixel10/privacy/run.py
+          python3 tests/pixel10/overrides/run.py
+          python3 tests/pixel10/search/run.py --delivery
+      - name: Build and verify unsigned release without publishing
+        run: |
+          ./gradlew --no-configuration-cache --no-parallel --max-workers=1 -Pksp.incremental=false -Pkotlin.compiler.execution.strategy=in-process :licenseeAndroidLawnWithQuickstepPixelRelease :assembleLawnWithQuickstepPixelRelease
+          python3 tests/pixel10/release.py

@@ -1,0 +1,43 @@
+package app.lawnchair.icons
+
+import java.io.File
+import java.security.MessageDigest
+import java.util.HexFormat
+import javax.imageio.ImageIO
+
+/** verify.py supplies an independent list of (package, fixture resource ID, PNG) triples. */
+fun main(args: Array<String>) {
+    val expected = args.toList().chunked(3)
+    check(expected.size == 12 && pixelIconRules.keys == expected.map { it.first() }.toSet())
+    val revisions = mutableSetOf<String>()
+    for ((pkg, id, path) in expected) {
+        val rule = pixelIconRules.getValue(pkg)
+        check(rule.drawableId == id.toInt()) { "Wrong icon for $pkg" }
+        check(pixelIconRules["$pkg.beta"] == null && pixelIconCacheSuffix("$pkg.beta").isEmpty())
+        val png = File(path)
+        val digest = MessageDigest.getInstance("SHA-256").digest(png.readBytes())
+        val revision = HexFormat.of().formatHex(digest, 0, 8)
+        revisions.add(revision)
+        check(pixelIconCacheSuffix(pkg) == "|px3:$revision:${rule.edgeRgb}") {
+            "Stale artwork revision for $pkg, expected $revision"
+        }
+        val image = ImageIO.read(png)
+        check(image.width == 384 && image.height == 384) { "Wrong dimensions for $pkg" }
+        val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+        check(pixels.all { it ushr 24 == 255 }) { "Transparent pixels in $pkg" }
+        check(pixels.any { it != pixels[0] }) { "Blank artwork for $pkg" }
+        // Odd-sized viewports can expose the bottom and right edges. Match their midpoint mean.
+        val bottom = image.getRGB(image.width / 2, image.height - 1)
+        val right = image.getRGB(image.width - 1, image.height / 2)
+        for (shift in 0..16 step 8) {
+            val average = ((bottom ushr shift and 255) + (right ushr shift and 255)) / 2
+            check(rule.edgeRgb ushr shift and 255 == average) { "Stale edge color for $pkg" }
+        }
+    }
+    check(revisions.size == 11)
+    check(pixelIconRules["org.telegram.messenger"] === pixelIconRules["org.telegram.messenger.web"])
+    check(pixelIconRules["com.mobileticket"] == null && pixelIconCacheSuffix(null).isEmpty())
+    check(PixelIconRule(1, 0, "same").cacheSuffix == PixelIconRule(2, 0, "same").cacheSuffix)
+    check(PixelIconRule(1, 0, "same").cacheSuffix != PixelIconRule(1, 1, "same").cacheSuffix)
+    println("PASS: 12 exact packages, 11 opaque V3 PNGs, matching edges and per-image cache revisions")
+}

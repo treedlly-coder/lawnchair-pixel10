@@ -37,10 +37,7 @@
     <dimen name="all_apps_search_bar_bottom_padding">0dp</dimen>
     <dimen name="all_apps_search_vertical_offset">30dp</dimen>
     <dimen name="qsb_g_icon_marginStart">16dp</dimen>
-    <dimen name="qsb_icon_padding">10dp</dimen>
     <dimen name="qsb_margin_top_adjusting">20dp</dimen>
-    <dimen name="qsb_min_width_with_mic">124dp</dimen>
-    <dimen name="qsb_shadow_margin">6dp</dimen>
     <dimen name="qsb_widget_height">64dp</dimen>
     <dimen name="qsb_icon_width">56dp</dimen>
     <dimen name="search_widget_top_shift">16dp</dimen>
@@ -50,23 +47,8 @@
     <!-- search -->
     <dimen name="search_box_container_height">60dp</dimen>
     <dimen name="search_box_height">52dp</dimen>
-    <dimen name="search_decoration_padding">1dp</dimen>
-    <dimen name="search_group_radius">20dp</dimen>
-    <dimen name="search_hero_inline_button_text_size">12sp</dimen>
     <dimen name="search_result_recycler_view_padding">8dp</dimen>
-    <dimen name="search_result_hero_title_size">16sp</dimen>
-    <dimen name="search_result_hero_subtitle_size">14sp</dimen>
-    <dimen name="search_result_margin">8dp</dimen>
     <dimen name="search_result_padding">16dp</dimen>
-    <dimen name="search_result_padding_medium">12dp</dimen>
-    <dimen name="search_result_text_padding">12dp</dimen>
-    <dimen name="search_result_radius">4dp</dimen>
-    <dimen name="search_result_row_height">92dp</dimen>
-    <dimen name="search_result_row_medium_height">76dp</dimen>
-    <dimen name="search_result_small_row_height">64dp</dimen>
-    <dimen name="search_result_files_row_height">100dp</dimen>
-    <dimen name="search_result_text_height">52dp</dimen>
-    <dimen name="search_result_subtitle_padding_start">4dp</dimen>
 
     <!-- Header is aligned to the search container top with this margin. 60dp search
          container + a small gap; keep in sync with search_box_container_height. -->
@@ -114,14 +96,6 @@
     <dimen name="status_bar_header_height_keyguard">40dp</dimen>
 
     <dimen name="theme_icon_size">24dp</dimen>
-
-    <dimen name="search_row_medium_icon_size">36dp</dimen>
-    <dimen name="search_row_mini_icon_size">22dp</dimen>
-    <dimen name="space_layout_height">14dp</dimen>
-    <dimen name="space_layout_mini_height">8dp</dimen>
-    <dimen name="search_row_files_preview_width">80dp</dimen>
-    <dimen name="search_row_files_preview_height">64dp</dimen>
-    <dimen name="search_row_preview_radius">4dp</dimen>
 
     <dimen name="wallpaper_carousel_height">120dp</dimen>
 

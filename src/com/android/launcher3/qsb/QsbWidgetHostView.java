@@ -23,9 +23,10 @@ import android.view.ViewDebug;
 import android.view.ViewGroup;
 import android.widget.RemoteViews;
 
-import com.android.launcher3.Launcher;
 import com.android.launcher3.R;
 import com.android.launcher3.widget.NavigableAppWidgetHostView;
+
+import app.lawnchair.qsb.LawnQsbLayout;
 
 /**
  * Appwidget host view with QSB specific logic.
@@ -79,16 +80,15 @@ public class QsbWidgetHostView extends NavigableAppWidgetHostView {
     @Override
     protected View getDefaultView() {
         View v = super.getDefaultView();
-        v.setOnClickListener((v2) ->
-                Launcher.getLauncher(getContext()).startSearch("", false, null, true));
+        v.setOnClickListener(view -> LawnQsbLayout.openAppSearch(view.getContext()));
         return v;
     }
 
     public static View getDefaultView(ViewGroup parent) {
         View v = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.qsb_default_view, parent, false);
-        v.findViewById(R.id.btn_qsb_search).setOnClickListener((v2) ->
-                Launcher.getLauncher(v2.getContext()).startSearch("", false, null, true));
+        v.findViewById(R.id.btn_qsb_search).setOnClickListener(
+                view -> LawnQsbLayout.openAppSearch(view.getContext()));
         v.findViewById(R.id.qsb_background).setClipToOutline(true);
         return v;
     }

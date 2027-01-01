@@ -16,29 +16,21 @@
 
 package com.android.launcher3.settings;
 
-import static android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED;
-
 import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 
-import static com.android.launcher3.BuildConfigs.IS_DEBUG_DEVICE;
-import static com.android.launcher3.BuildConfigs.IS_STUDIO_BUILD;
 import static com.android.launcher3.BuildConfigs.NOTIFICATION_DOTS_ENABLED;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
 import static com.android.launcher3.states.RotationHelper.ALLOW_ROTATION_PREFERENCE_KEY;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
 
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 import androidx.core.view.WindowCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -53,23 +45,18 @@ import androidx.preference.PreferenceGroup.PreferencePositionCallback;
 import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
 import com.android.launcher3.states.RotationHelper;
 import com.android.launcher3.util.DisplayController;
-import com.android.launcher3.util.SettingsCache;
 
 /**
  * Settings activity for Launcher. Currently implements the following setting: Allow rotation
  */
 public class SettingsActivity extends FragmentActivity
         implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback {
-
-    @VisibleForTesting
-    public static final String DEVELOPER_OPTIONS_KEY = "pref_developer_options";
 
     public static final String FIXED_LANDSCAPE_MODE = "pref_fixed_landscape_mode";
 
@@ -166,27 +153,11 @@ public class SettingsActivity extends FragmentActivity
     /**
      * This fragment shows the launcher preferences.
      */
-    public static class LauncherSettingsFragment extends PreferenceFragmentCompat implements
-            SettingsCache.OnChangeListener {
-
-        protected boolean mDeveloperOptionsEnabled = true;
-
-        private boolean mRestartOnResume = false;
+    public static class LauncherSettingsFragment extends PreferenceFragmentCompat {
 
         private String mHighLightKey;
 
         private boolean mPreferenceHighlighted = false;
-
-        @Override
-        public void onCreate(@Nullable Bundle savedInstanceState) {
-            if (false) {
-                Uri devUri = Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED);
-                SettingsCache settingsCache = SettingsCache.INSTANCE.get(getContext());
-                mDeveloperOptionsEnabled = settingsCache.getValue(devUri);
-                settingsCache.register(devUri, this);
-            }
-            super.onCreate(savedInstanceState);
-        }
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -198,7 +169,11 @@ public class SettingsActivity extends FragmentActivity
             }
 
             getPreferenceManager().setSharedPreferencesName(LauncherFiles.SHARED_PREFERENCES_KEY);
-            setPreferencesFromResource(R.xml.launcher_preferences, rootKey);
+            // Old settings intents may still target a screen removed in a later build.
+            setPreferencesFromResource(R.xml.launcher_preferences, null);
+            if (rootKey != null && findPreference(rootKey) instanceof PreferenceScreen nested) {
+                setPreferenceScreen(nested);
+            }
 
             PreferenceScreen screen = getPreferenceScreen();
             for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
@@ -307,11 +282,6 @@ public class SettingsActivity extends FragmentActivity
                     // Initialize the UI once
                     preference.setDefaultValue(RotationHelper.getAllowRotationDefaultValue(info));
                     return true;
-                case DEVELOPER_OPTIONS_KEY:
-                    if (IS_STUDIO_BUILD) {
-                        preference.setOrder(0);
-                    }
-                    return mDeveloperOptionsEnabled;
                 case FIXED_LANDSCAPE_MODE:
                     if (!Flags.oneGridSpecs()
                             // adding this condition until fixing b/378972567
@@ -348,43 +318,6 @@ public class SettingsActivity extends FragmentActivity
                     getView().postDelayed(highlighter, DELAY_HIGHLIGHT_DURATION_MILLIS);
                     mPreferenceHighlighted = true;
                 }
-            }
-
-            if (mRestartOnResume) {
-                recreateActivityNow();
-            }
-        }
-
-        @Override
-        public void onSettingsChanged(boolean isEnabled) {
-            // Developer options changed, try recreate
-            tryRecreateActivity();
-        }
-
-        @Override
-        public void onDestroy() {
-            super.onDestroy();
-            if (IS_DEBUG_DEVICE) {
-                SettingsCache.INSTANCE.get(getContext())
-                        .unregister(Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED), this);
-            }
-        }
-
-        /**
-         * Tries to recreate the preference
-         */
-        protected void tryRecreateActivity() {
-            if (isResumed()) {
-                recreateActivityNow();
-            } else {
-                mRestartOnResume = true;
-            }
-        }
-
-        private void recreateActivityNow() {
-            Activity activity = getActivity();
-            if (activity != null) {
-                activity.recreate();
             }
         }
 

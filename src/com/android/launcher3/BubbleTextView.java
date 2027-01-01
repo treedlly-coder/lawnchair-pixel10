@@ -31,7 +31,6 @@ import static com.android.launcher3.allapps.AlphabeticalAppsList.PRIVATE_SPACE_P
 import static com.android.launcher3.graphics.PreloadIconDrawable.newPendingIcon;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_NO_BADGE;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_SKIP_USER_BADGE;
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.GraphicsUtils.setColorAlphaBound;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
@@ -113,11 +112,8 @@ import java.util.Objects;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.font.FontManager;
-import app.lawnchair.gestures.IconGestureListener;
-import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.util.LawnchairUtilsKt;
-import app.lawnchair.animation.PhysicsAnimator;
 
 /**
  * TextView that draws a bubble behind the text. We cannot use a LineBackgroundSpan
@@ -135,7 +131,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public static final int DISPLAY_TASKBAR = 5;
     public static final int DISPLAY_SEARCH_RESULT = 6;
     public static final int DISPLAY_SEARCH_RESULT_SMALL = 7;
-    public static final int DISPLAY_PREDICTION_ROW = 8;
     public static final int DISPLAY_SEARCH_RESULT_APP_ROW = 9;
 
     private static final int DISPLAY_DRAWER_FOLDER = 10;
@@ -254,8 +249,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private boolean mHighResUpdateInProgress = false;
 
     private final PreferenceManager2 pref2;
-    private IconGestureListener mGestureListener;
-    private boolean mShouldHandleIconSwipeTouch; // Lawnchair: Icon swipe gesture feature
 
     public BubbleTextView(Context context) {
         this(context, null, 0);
@@ -288,7 +281,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             setCompoundDrawablePadding(mDeviceProfile.iconDrawablePaddingPx);
             defaultIconSize = mDeviceProfile.iconSizePx;
             setCenterVertically(mDeviceProfile.iconCenterVertically);
-        } else if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW
+        } else if (mDisplay == DISPLAY_ALL_APPS
                 || mDisplay == DISPLAY_SEARCH_RESULT_APP_ROW || mDisplay == DISPLAY_DRAWER_FOLDER) {
             setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     mDeviceProfile.getAllAppsProfile().getIconTextSizePx());
@@ -382,9 +375,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         setMaxLines(1);
         setVisibility(VISIBLE);
 
-        // Lawnchair: Icon swipe gesture feature
-        mGestureListener = null;
-        mShouldHandleIconSwipeTouch = false;
     }
 
     private void cancelDotScaleAnim() {
@@ -504,10 +494,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         setTag(itemInfo);
-        // Lawnchair: Icon swipe gesture feature
-        mGestureListener = shouldSupportIconSwipeGestures()
-                ? new IconGestureListener(this, pref2, itemInfo.getComponentKey())
-                : null;
     }
 
     @VisibleForTesting
@@ -560,7 +546,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         boolean isPrivateSpaceIcon = Objects.equals(info.getTargetPackage(), PRIVATE_SPACE_PACKAGE);
         // Set nonPendingIcon acts as a restart which should refresh the flag state when applicable.
         int flags = isPrivateSpaceIcon
-                ? info.bitmap.creationFlags : shouldUseTheme() ? FLAG_THEMED : 0;
+                ? info.bitmap.creationFlags : 0;
         // Remove badge on icons smaller than 48dp.
         if (mHideBadge || mDisplay == DISPLAY_SEARCH_RESULT_SMALL) {
             flags |= FLAG_NO_BADGE;
@@ -568,25 +554,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         if (mSkipUserBadge) {
             flags |= FLAG_SKIP_USER_BADGE;
         }
-        // LC-Note: Open drawer-folder children must use the same preference as their preview.
-        FastBitmapDrawable iconDrawable = mDisplay == DISPLAY_DRAWER_FOLDER
-                ? info.newIcon(getContext(), flags, shouldUseTheme())
-                : info.newIcon(getContext(), flags);
+        FastBitmapDrawable iconDrawable = info.newIcon(getContext(), flags);
         mDotParams.appColor = iconDrawable.getIconColor();
         mDotParams.dotColor = Themes.getAttrColor(getContext(), R.attr.notificationDotColor);
         if (isPrivateSpaceIcon) {
             iconDrawable.setAnimationEnabled(false);
         }
         setIcon(iconDrawable);
-    }
-
-    public boolean shouldUseTheme() {
-        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_DRAWER_FOLDER
-                || mDisplay == DISPLAY_PREDICTION_ROW) {
-            return PreferenceManager.getInstance(getContext()).getDrawerThemedIcons().get();
-        }
-        return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
-                || mDisplay == DISPLAY_TASKBAR;
     }
 
     /**
@@ -597,7 +571,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // cell spec can declare support for two line labels, but it's used primarily to decide
         // whether the BubbleTextView height needs to be increased to accommodate an extra line of
         // text.
-        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+        if (mDisplay == DISPLAY_ALL_APPS) {
             return mDeviceProfile.inv.enableTwoLinesInAllApps;
         }
 
@@ -615,7 +589,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
 
         switch (mDisplay) {
-            case DISPLAY_ALL_APPS, DISPLAY_PREDICTION_ROW -> {
+            case DISPLAY_ALL_APPS -> {
                 return mDeviceProfile.getAllAppsProfile().getMaxAllAppsTextLineCount();
             }
             case DISPLAY_WORKSPACE -> {
@@ -701,10 +675,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 && shouldIgnoreTouchDown(event.getX(), event.getY())) {
             return false;
         }
-        // Lawnchair: Icon swipe gesture feature
-        if (handleIconSwipeTouchEvent(event)) {
-            return true;
-        }
         if (isLongClickable()) {
             super.onTouchEvent(event);
             mLongPressHelper.onTouchEvent(event);
@@ -727,80 +697,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 || x < getPaddingLeft()
                 || y > getHeight() - getPaddingBottom()
                 || x > getWidth() - getPaddingRight();
-    }
-
-    /** Lawnchair: Handle icon swipe gesture feature, self-explanatory. 
-     * Only do horizontal gesture at the moment
-     * @param event The type of MotionEvent to handle */
-    private boolean handleIconSwipeTouchEvent(MotionEvent event) {
-        if (!shouldSupportIconSwipeGestures()) {
-            return false;
-        }
-
-        int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) {
-            mShouldHandleIconSwipeTouch = hasConfiguredIconSwipeGesture();
-        }
-
-        if (!mShouldHandleIconSwipeTouch || mGestureListener == null) {
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                mShouldHandleIconSwipeTouch = false;
-            }
-            return false;
-        }
-
-        boolean handled = mGestureListener.onTouchEvent(event);
-        if (handled) {
-            cancelLongPress();
-            MotionEvent cancelEvent = MotionEvent.obtain(event);
-            cancelEvent.setAction(MotionEvent.ACTION_CANCEL);
-            super.onTouchEvent(cancelEvent);
-            mLongPressHelper.onTouchEvent(cancelEvent);
-            cancelEvent.recycle();
-            setPressed(false);
-            refreshDrawableState();
-            mShouldHandleIconSwipeTouch = false;
-            return true;
-        }
-
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            mShouldHandleIconSwipeTouch = false;
-        }
-        return false;
-    }
-
-    /** Lawnchair: Check eligibility for icon swipe gesture to be greenlit */
-    private boolean isIconSwipeGestureEnabledForCurrentState() {
-        return !(mActivity instanceof Launcher launcher 
-            && launcher.isInState(LauncherState.EDIT_MODE));
-    }
-
-    /** Lawnchair: Check if icon swipe feature is enabled, and has a gesture configured for it */
-    public boolean hasConfiguredIconSwipeGesture() {
-        return mGestureListener != null
-                && isIconSwipeGestureEnabledForCurrentState()
-                && mGestureListener.hasAnyGestureConfigured();
-    }
-
-    /** Lawnchair: Check if icon swipe feature is enabled, 
-     * and has a horizontal gesture configured for it */
-    public boolean hasConfiguredHorizontalIconSwipeGesture() {
-        return mGestureListener != null
-                && isIconSwipeGestureEnabledForCurrentState()
-                && mGestureListener.hasHorizontalGestureConfigured();
-    }
-
-    /** Lawnchair: Check if icon swipe feature is enabled, 
-     * and has a vertical gesture configured for it */
-    public boolean hasConfiguredVerticalIconSwipeGesture() {
-        return mGestureListener != null
-            && isIconSwipeGestureEnabledForCurrentState()
-            && mGestureListener.hasVerticalGestureConfigured();
-    }
-
-    /** Lawnchair: Get supported swipe target which are within workspace or within folder */
-    private boolean shouldSupportIconSwipeGestures() {
-        return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER;
     }
 
     void setStayPressed(boolean stayPressed) {
@@ -967,7 +863,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 0, (tmpRect.width() + titleLength) / 2.f + getCompoundPaddingRight(),
                 (int) Math.ceil(fm.bottom - fm.top));
         appTitleBounds.inset((mAppTitleHorizontalPadding) * 2, 0);
-
 
         if (mIcon != null) {
             Rect iconBounds = new Rect();
@@ -1376,14 +1271,14 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return info.isDisabled() || info.isPendingDownload();
     }
 
-
     public void applyDotState(ItemInfo itemInfo, boolean animate) {
         if (mIcon != null) {
             boolean wasDotted = mDotInfo != null;
             mDotInfo = mActivity.getDotInfoForItem(itemInfo);
             boolean isDotted = mDotInfo != null;
             float newDotScale = isDotted ? 1f : 0;
-            if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
+            if (mDisplay == DISPLAY_ALL_APPS
+                    || mDisplay == DISPLAY_DRAWER_FOLDER) {
                 mDotRenderer = mActivity.getDeviceProfile().mDotRendererAllApps;
             } else {
                 mDotRenderer = mActivity.getDeviceProfile().mDotRendererWorkSpace;
@@ -1543,7 +1438,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Verifies that the current icon is high-res otherwise posts a request to load the icon.
      */
     public void verifyHighRes() {
-        CacheLookupFlag expectedFlag = DEFAULT_LOOKUP_FLAG.withThemeIcon(shouldUseTheme());
+        CacheLookupFlag expectedFlag = DEFAULT_LOOKUP_FLAG;
         if (getTag() instanceof ItemInfoWithIcon info && !mHighResUpdateInProgress
                 && info.getMatchingLookupFlag().isVisuallyLessThan(expectedFlag)) {
             if (mIconLoadRequest != null) {
@@ -1611,10 +1506,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         if (mIcon != null) {
             mIcon.resetScale();
         }
-        // LC-Note: Cancel physics animator for icon swipe gesture
-        PhysicsAnimator.getInstance(this).cancel();
-        setTranslationX(0);
-        setTranslationY(0);
     }
 
     private void updateIcon(Drawable newIcon) {

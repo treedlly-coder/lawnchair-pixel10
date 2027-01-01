@@ -56,8 +56,6 @@ object ColorTokens {
     val Accent3_600 = SwatchColorToken(Swatch.Accent3, Shade.S600)
     val Accent3_800 = SwatchColorToken(Swatch.Accent3, Shade.S800)
 
-    @JvmField val SearchResultSmallIcon = DayNightColorToken(Accent1_100, Accent2_800)
-
     @JvmField val SurfaceContainerHighest = DayNightColorToken(Neutral1_500.setLStar(90.0), Neutral1_500.setLStar(22.0))
 
     @JvmField val SurfaceContainerLow = DayNightColorToken(Neutral1_500.setLStar(96.0), Neutral1_500.setLStar(10.0))
@@ -158,14 +156,6 @@ object ColorTokens {
     @JvmField val PopupShadeThird = DayNightColorToken(PopupColorPrimary.setLStar(90.0), PopupColorPrimary.setLStar(10.0))
 
     @JvmField val PopupArrow = PopupShadeFirst
-
-    @JvmField val QsbIconTintPrimary = DayNightColorToken(Accent3_400, Accent3_100)
-
-    @JvmField val QsbIconTintSecondary = DayNightColorToken(Accent1_500, Accent1_400)
-
-    @JvmField val QsbIconTintTertiary = DayNightColorToken(Accent2_300, Accent2_10)
-
-    @JvmField val QsbIconTintQuaternary = DayNightColorToken(Accent1_600, Accent1_200)
 
     @JvmField val WallpaperPopupScrim = Neutral1_900
 

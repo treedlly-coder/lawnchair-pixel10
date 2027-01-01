@@ -24,7 +24,6 @@ import com.android.launcher3.util.launcheremulator.models.EmulationParamsUtils.g
 import com.android.launcher3.util.launcheremulator.models.EmulationParamsUtils.getOrientationShort
 import com.android.launcher3.util.launcheremulator.models.EmulationParamsUtils.getRtlShort
 import com.android.launcher3.util.launcheremulator.models.EmulationParamsUtils.isDarkThemeShort
-import com.android.launcher3.util.launcheremulator.models.EmulationParamsUtils.isUsingThemeIconsShort
 import com.android.launcher3.util.launcheremulator.models.LauncherOrientation.LANDSCAPE
 import com.android.launcher3.util.launcheremulator.models.LauncherOrientation.PORTRAIT
 import com.android.launcher3.util.launcheremulator.models.LauncherOrientation.SEASCAPE
@@ -41,7 +40,6 @@ constructor(
     val fontScale: FontScale = FontScale.DEFAULT,
     val isRtl: Boolean = false,
     val isDarkTheme: Boolean = false,
-    val isUsingThemeIcons: Boolean = false,
 ) {
 
     init {
@@ -66,7 +64,6 @@ constructor(
                 getFontScaleShort(fontScale),
                 getRtlShort(isRtl),
                 isDarkThemeShort(isDarkTheme),
-                isUsingThemeIconsShort(isUsingThemeIcons),
             )
             .filter { it.isNotBlank() }
             .joinToString("_")
@@ -136,8 +133,6 @@ object EmulationParamsUtils {
 
     fun isDarkThemeShort(isDarkTheme: Boolean) = if (isDarkTheme) "dark" else ""
 
-    fun isUsingThemeIconsShort(isUsingThemeIcons: Boolean) =
-        if (isUsingThemeIcons) "thIcons" else ""
 }
 
 enum class LauncherOrientation {

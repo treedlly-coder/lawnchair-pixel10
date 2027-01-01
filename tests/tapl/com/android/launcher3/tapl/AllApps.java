@@ -421,14 +421,6 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
         }
     }
 
-    /** Returns PredictionRow if present in view. */
-    @NonNull
-    public PredictionRow getPredictionRowView() {
-        final UiObject2 allAppsContainer = verifyActiveContainer();
-        final UiObject2 allAppsHeader = getAllAppsHeader(allAppsContainer);
-        return new PredictionRow(mLauncher, allAppsHeader);
-    }
-
     /** Returns PrivateSpaceContainer if present in view. */
     @NonNull
     public PrivateSpaceContainer getPrivateSpaceUnlockedView() {

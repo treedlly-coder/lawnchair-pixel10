@@ -21,9 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.font.FontCache
-import app.lawnchair.util.getApkVersionComparison
-import app.lawnchair.util.isGestureNavContractCompatible
-import app.lawnchair.util.isOnePlusStock
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.INDEX_DEFAULT
 import com.android.launcher3.LauncherAppState
@@ -71,19 +68,10 @@ class PreferenceManager @Inject constructor(
     }
 
     val iconPackPackage = StringPref("pref_iconPackPackage", "", reloadIcons)
-    val themedIconPackPackage = StringPref("pref_themedIconPackPackage", "", reloadIcons)
     val allowRotation = BoolPref("pref_allowRotation", false)
 
     /** Enables motion-driven interactions that use the device's motion sensors. */
-    val motionEnabled = BoolPref("pref_motionEnabled", false)
 
-    /** Enables tilt-to-page gestures while rearranging home-screen items. */
-    val panToMoveEnabled = BoolPref("pref_panToMoveEnabled", false)
-
-    /** Controls how far a motion reading must move toward the gesture threshold. */
-    val panToMoveSensitivity = FloatPref("pref_panToMoveSensitivity", 0.5f)
-    val wrapAdaptiveIcons = BoolPref("prefs_wrapAdaptive", true)
-    val transparentIconBackground = BoolPref("prefs_transparentIconBackground", false)
     val shadowBGIcons = BoolPref("pref_shadowBGIcons", true)
     val addIconToHome = BoolPref("pref_add_icon_to_home", true)
 
@@ -115,24 +103,18 @@ class PreferenceManager @Inject constructor(
 
     val hotseatColumns = IntPref("pref_hotseatColumns", calculatedGridSpec.hotseatColumns, reloadGrid)
     val hotseatColumnsUnfolded = IntPref("pref_hotseatColumnsUnfolded", calculatedGridSpec.hotseatColumnsUnfolded, reloadGrid)
-    val hotseatRows = IntPref("pref_hotseatRows", 1, reloadGrid)
-    val dockPages = IntPref("pref_dockPages", 1, reloadGrid)
     val workspaceColumns = IntPref("pref_workspaceColumns", calculatedGridSpec.workspaceColumns)
     val workspaceRows = IntPref("pref_workspaceRows", calculatedGridSpec.workspaceRows)
-    val workspaceIncreaseMaxGridSize = BoolPref("pref_workspace_increase_max_grid_size", false)
     val folderRows = IdpIntPref("pref_folderRows", { numFolderRows[INDEX_DEFAULT] }, reloadGrid)
 
     val drawerOpacity = FloatPref("pref_drawerOpacity", .5f, recreate)
     val coloredBackgroundLightness = FloatPref("pref_coloredBackgroundLightness", 1F)
-    val feedProvider = StringPref("pref_feedProvider", "")
-    val ignoreFeedWhitelist = BoolPref("pref_ignoreFeedWhitelist", false)
     val launcherTheme = StringPref("pref_launcherTheme", "system")
     val overrideWindowCornerRadius = BoolPref("pref_overrideWindowCornerRadius", false, recreate)
     val windowCornerRadius = IntPref("pref_windowCornerRadius", 80, recreate)
     val autoLaunchRoot = BoolPref("pref_autoLaunchRoot", false)
     val wallpaperScrolling = BoolPref("pref_wallpaperScrolling", true)
     val infiniteScrolling = BoolPref("pref_infiniteScrolling", false)
-    val enableDebugMenu = BoolPref("pref_enableDebugMenu", false)
     val vibrationFeedbackLevel: IntPref = IntPref(
         "pref_vibrationFeedbackLevel",
         FeedbackLevel.DEFAULT.ordinal,
@@ -155,26 +137,6 @@ class PreferenceManager @Inject constructor(
     val fontBody = FontPref("pref_fontBody", fontCache.uiText, recreate)
     val fontBodyMedium = FontPref("pref_fontBodyMedium", fontCache.uiTextMedium, recreate)
 
-    // TODO REMOVE
-    val deviceSearch = BoolPref("device_search", false, recreate)
-    val searchResultShortcuts = BoolPref("pref_searchResultShortcuts", false)
-    val searchResultPeople = BoolPref("pref_searchResultPeople", false, recreate)
-    val searchResultPixelTips = BoolPref("pref_searchResultPixelTips", false)
-    val searchResultSettings = BoolPref("pref_searchResultSettings", false)
-    val searchResultCalculator = BoolPref("pref_searchResultCalculator", false)
-
-    val searchResultApps = BoolPref("pref_searchResultApps", true, recreate)
-    val searchResultFilesToggle = BoolPref("pref_searchResultFiles", false, recreate)
-    val searchResultAllFiles = BoolPref("pref_searchResultAllFiles", false, recreate)
-    val searchResultAudio = BoolPref("pref_searchResultAudio", false, recreate)
-    val searchResultVisualMedia = BoolPref("pref_searchResultVisualMedia", false, recreate)
-    val searchResultStartPageSuggestion = BoolPref("pref_searchResultStartPageSuggestion", true, recreate)
-    val searchResultSettingsEntry = BoolPref("pref_searchResultSettingsEntry", false, recreate)
-    val searchResulRecentSuggestion = BoolPref("pref_searchResultRecentSuggestion", false, recreate)
-
-    val themedIcons = BoolPref("themed_icons", false, reloadIcons)
-    val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)
-
     val hotseatQsbCornerRadius = FloatPref("pref_hotseatQsbCornerRadius", 1F, recreate)
     val hotseatQsbAlpha = IntPref("pref_searchHotseatTranparency", 100, recreate)
     val hotseatQsbStrokeWidth = FloatPref("pref_searchStrokeWidth", 0F, recreate)
@@ -190,12 +152,31 @@ class PreferenceManager @Inject constructor(
     val wallpaperBlur = IntPref("pref_wallpaperBlur", 25, recreate)
     val wallpaperBlurFactorThreshold = FloatPref("pref_wallpaperBlurFactor", 3.0F, recreate)
 
-    val drawerList = BoolPref("pref_drawerList", true, recreate)
+    // Wallpaper and panel blur. Everything is off unless the master switch is on.
+    val glassBlurEnabled = BoolPref("pref_glassBlurEnabled", false, recreate)
+    val glassBlurRadius = IntPref("pref_glassBlurRadius", 24, recreate)
+    val glassMaxOpacity = IntPref("pref_glassMaxOpacity", 80, recreate)
+    val glassSurfaceFolders = BoolPref("pref_glassSurfaceFolders", true, recreate)
+    val glassSurfaceDock = BoolPref("pref_glassSurfaceDock", true, recreate)
+    val glassSurfaceSearch = BoolPref("pref_glassSurfaceSearch", true, recreate)
+    val glassSurfaceDrawer = BoolPref("pref_glassSurfaceDrawer", true, recreate)
+    val glassSurfacePopups = BoolPref("pref_glassSurfacePopups", true, recreate)
+    val glassSurfaceWidgets = BoolPref("pref_glassSurfaceWidgets", true, recreate)
+
+    // Off by default: it blurs the home screen wallpaper all the time, not only behind a surface.
+    val glassSurfaceWallpaper = BoolPref("pref_glassSurfaceWallpaper", false, recreate)
+
+    // Copies a live wallpaper through Shizuku when the compositor can't blur; see LiveWallpaperCapture.
+    val glassLiveWallpaperCapture = BoolPref("pref_glassLiveWallpaperCapture", false, recreate)
+
+    // Frames per second of that capture; 0 follows the display. Read when the launcher resumes.
+    val glassLiveWallpaperFps = IntPref("pref_glassLiveWallpaperFps", 0)
+
     val folderApps = BoolPref("pref_hideFolderApps", true, reloadGrid)
     val hideSingleAppFolders = BoolPref("pref_hideSingleAppFolders", true, reloadGrid)
 
-    val recentsActionScreenshot = BoolPref("pref_recentsActionScreenshot", !isOnePlusStock)
-    val recentsActionShare = BoolPref("pref_recentsActionShare", isOnePlusStock)
+    val recentsActionScreenshot = BoolPref("pref_recentsActionScreenshot", true)
+    val recentsActionShare = BoolPref("pref_recentsActionShare", false)
     val recentsActionLens = BoolPref("pref_recentsActionLens", true)
     val recentsActionClearAll = BoolPref("pref_clearAllAsAction", false)
     val recentsActionLocked = BoolPref("pref_lockedAsAction", false)
@@ -204,16 +185,8 @@ class PreferenceManager @Inject constructor(
 
     val hideVersionInfo = BoolPref("pref_hideVersionInfo", false)
     val pseudonymVersion = StringPref("pref_pseudonymVersion", "Bubble Tea")
-    val enableGnc = BoolPref("pref_enableGnc", isGestureNavContractCompatible, recreate)
+    val enableGnc = BoolPref("pref_enableGnc", true, recreate)
     val hasOpenedSettings = BoolPref("pref_hasOpenedSettings", false)
-
-    val lawnchairMajorVersion = IntPref(
-        "pref_lawnchairMajorVersion",
-        context.getApkVersionComparison().first[0],
-    )
-
-    val forceIconMonochrome = BoolPref("pref_forceIconMonochrome", false)
-    val prioritizeThemedIconSource = BoolPref("pref_prioritizeThemedIconSource", false, reloadIcons)
 
     override fun close() {
         TODO("Not yet implemented")
@@ -240,6 +213,12 @@ class PreferenceManager @Inject constructor(
                     hotseatColumns.set(gridState.hotseatCount)
                 }
             }
+        }
+        if (sp.contains("pref_drawerList") || sp.contains("pref_workspace_increase_max_grid_size")) {
+            sp.edit()
+                .remove("pref_drawerList")
+                .remove("pref_workspace_increase_max_grid_size")
+                .apply()
         }
         normalizeVibrationFeedbackLevel()
     }

@@ -62,7 +62,6 @@ public final class Flags {
     /** @hide */
     public static final String FLAG_ENABLE_LAUNCHER_BR_METRICS_FIXED = "com.android.launcher3.enable_launcher_br_metrics_fixed";
     /** @hide */
-    public static final String FLAG_ENABLE_LAUNCHER_ICON_SHAPES = "com.android.launcher3.enable_launcher_icon_shapes";
     /** @hide */
     public static final String FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW = "com.android.launcher3.enable_launcher_overview_in_window";
     /** @hide */
@@ -157,8 +156,6 @@ public final class Flags {
     public static final String FLAG_EXTERNAL_DATA_ACCESS = "com.android.launcher3.external_data_access";
     /** @hide */
     public static final String FLAG_FLOATING_SEARCH_BAR = "com.android.launcher3.floating_search_bar";
-    /** @hide */
-    public static final String FLAG_FORCE_MONOCHROME_APP_ICONS = "com.android.launcher3.force_monochrome_app_icons";
     /** @hide */
     public static final String FLAG_GRID_MIGRATION_REFACTOR = "com.android.launcher3.grid_migration_refactor";
     /** @hide */
@@ -388,11 +385,6 @@ public final class Flags {
         return FEATURE_FLAGS.enableLauncherBrMetricsFixed();
     }
 
-
-    public static boolean enableLauncherIconShapes() {
-        
-        return FEATURE_FLAGS.enableLauncherIconShapes();
-    }
 
 
     public static boolean enableLauncherOverviewInWindow() {
@@ -674,12 +666,6 @@ public final class Flags {
     public static boolean floatingSearchBar() {
         
         return FEATURE_FLAGS.floatingSearchBar();
-    }
-
-
-    public static boolean forceMonochromeAppIcons() {
-        
-        return FEATURE_FLAGS.forceMonochromeAppIcons();
     }
 
 

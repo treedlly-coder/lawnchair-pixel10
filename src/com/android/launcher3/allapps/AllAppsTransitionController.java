@@ -235,6 +235,7 @@ public class AllAppsTransitionController
      */
     public void setProgress(float progress) {
         mProgress = progress;
+        mAppsView.setDrawerSlideProgress(progress);
         boolean fromBackground =
                 mLauncher.getStateManager().getCurrentStableState() == BACKGROUND_APP;
         // Allow apps panel to shift the full screen if coming from another app.

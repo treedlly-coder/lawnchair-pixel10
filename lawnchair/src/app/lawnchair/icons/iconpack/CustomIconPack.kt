@@ -10,7 +10,6 @@ import android.content.res.XmlResourceParser
 import android.graphics.drawable.Drawable
 import android.util.Xml
 import app.lawnchair.icons.ClockMetadata
-import app.lawnchair.icons.ExtendedBitmapDrawable
 import app.lawnchair.icons.picker.IconEntry
 import app.lawnchair.icons.picker.IconPickerCategory
 import app.lawnchair.icons.picker.IconPickerItem
@@ -54,11 +53,7 @@ class CustomIconPack(context: Context, packPackageName: String) : IconPack(conte
         val id = getDrawableId(iconEntry.name)
         if (id == 0) return null
         return try {
-            ExtendedBitmapDrawable.wrap(
-                packResources,
-                packResources.getDrawableForDensity(id, iconDpi, null),
-                true,
-            )
+            packResources.getDrawableForDensity(id, iconDpi, null)
         } catch (_: Resources.NotFoundException) {
             null
         }

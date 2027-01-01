@@ -11,12 +11,11 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.SafeCloseable
-import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
@@ -32,37 +31,36 @@ class IconOverrideRepository @Inject constructor(
     private var _overridesMap = mapOf<ComponentKey, IconPickerItem>()
     val overridesMap get() = _overridesMap
 
-    private val updatePackageQueue = ConcurrentLinkedQueue<ComponentKey>()
-
     init {
         scope.launch {
-            dao.observeAll()
-                .flowOn(Dispatchers.Main)
-                .collect { overrides ->
-                    _overridesMap = overrides.associateBy(
-                        keySelector = { it.target },
-                        valueTransform = { it.iconPickerItem },
-                    )
-                    while (updatePackageQueue.isNotEmpty()) {
-                        val target = updatePackageQueue.poll() ?: continue
-                        updatePackageIcons(target)
-                    }
+            // Room can emit before the writer resumes. Compare successive database snapshots
+            // independently of the map updated immediately by the picker, including cold start.
+            var previous = emptyMap<ComponentKey, IconPickerItem>()
+            dao.observeAll().collect { overrides ->
+                val current = overrides.associate { it.target to it.iconPickerItem }
+                _overridesMap = current
+                val changed = (previous.keys + current.keys).filter { previous[it] != current[it] }
+                previous = current
+                changed.groupBy { it.user }.forEach { (user, keys) ->
+                    val packages = keys.mapTo(hashSetOf<String?>()) { it.componentName.packageName }
+                    LauncherAppState.INSTANCE.get(context).model.onPackageIconsUpdated(packages, user)
                 }
+            }
         }
     }
 
     suspend fun setOverride(target: ComponentKey, item: IconPickerItem) {
         dao.insert(IconOverride(target, item))
+        if (!scope.isActive) return
         // Keep the in-memory map in sync before any icon reload. The Room Flow update is
         // async and can race with onAppIconChanged / forceReload, leaving stale icons cached.
         _overridesMap = _overridesMap + (target to item)
-        updatePackageQueue.offer(target)
     }
 
     suspend fun deleteOverride(target: ComponentKey) {
         dao.delete(target)
+        if (!scope.isActive) return
         _overridesMap = _overridesMap - target
-        updatePackageQueue.offer(target)
     }
 
     fun observeTarget(target: ComponentKey) = dao.observeTarget(target)
@@ -86,18 +84,14 @@ class IconOverrideRepository @Inject constructor(
 
     suspend fun deleteAll() {
         dao.deleteAll()
+        if (!scope.isActive) return
         _overridesMap = emptyMap()
         LauncherAppState.getInstance(context).model.reloadIfActive()
     }
 
-    private fun updatePackageIcons(target: ComponentKey) {
-        val model = LauncherAppState.INSTANCE.get(context).model
-
-        model.onPackageIconsUpdated(hashSetOf(target.componentName.packageName), target.user)
-    }
-
     override fun close() {
-        TODO("Not yet implemented")
+        scope.cancel()
+        _overridesMap = emptyMap()
     }
 
     companion object {

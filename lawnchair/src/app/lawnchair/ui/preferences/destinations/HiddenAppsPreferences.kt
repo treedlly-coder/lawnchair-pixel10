@@ -86,10 +86,8 @@ fun HiddenAppsPreferences(
                 PreferenceLazyColumn(it, state = state) {
                     val toggleHiddenApp = { app: App ->
                         val key = app.key.toString()
-                        val newSet = apps.asSequence()
-                            .filter { hiddenApps.contains(it.key.toString()) }
-                            .map { it.key.toString() }
-                            .toMutableSet()
+                        // Android may omit an entire profile while it is locked or unavailable.
+                        val newSet = hiddenApps.toMutableSet()
                         val isHidden = !hiddenApps.contains(key)
                         if (isHidden) newSet.add(key) else newSet.remove(key)
                         adapter.onChange(newSet)
@@ -140,35 +138,22 @@ private fun ListSortingOptions(
         DropdownMenuGroup(
             shapes = MenuDefaults.groupShape(0, 2),
         ) {
+            val originalKeys = originalList.mapTo(mutableSetOf()) { it.key.toString() }
+            val unavailable = filteredList - originalKeys
             DropdownMenuItem(
                 onClick = {
                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    val inverseSelection = originalList
-                        .map { it.key.toString() }
-                        .filter { !filteredList.contains(it) }
-                        .toSet()
-                    onUpdateList(inverseSelection)
+                    onUpdateList(unavailable + (originalKeys - filteredList))
                     hideMenu()
                 },
                 text = {
                     Text(stringResource(R.string.inverse_selection))
                 },
             )
-            val originalKeys = originalList
-                .map { it.key.toString() }
-                .toSet()
-            val selectedAll = originalKeys == filteredList
+            val selectedAll = filteredList.containsAll(originalKeys)
             DropdownMenuItem(
                 onClick = {
-                    onUpdateList(
-                        if (selectedAll) {
-                            emptySet()
-                        } else {
-                            originalList
-                                .map { it.key.toString() }
-                                .toSet()
-                        },
-                    )
+                    onUpdateList(if (selectedAll) unavailable else filteredList + originalKeys)
                     mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                     hideMenu()
                 },

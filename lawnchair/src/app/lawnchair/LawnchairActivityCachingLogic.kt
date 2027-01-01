@@ -3,9 +3,6 @@ package app.lawnchair
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Build.VERSION
 import android.os.UserHandle
 import android.util.Log
 import app.lawnchair.icons.getCustomAppNameForComponent
@@ -54,33 +51,13 @@ class LawnchairActivityCachingLogic @Inject constructor(
         cache: BaseIconCache,
         info: LauncherActivityInfo,
     ): BitmapInfo {
-        // LC-Note: LauncherActivityInfo.getActivityInfo or known as info.getActivityInfo in the code requires Android 12
-        val activityInfo = if (VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            info.activityInfo
-        } else {
-            try {
-                context.packageManager.getActivityInfo(info.componentName, 0)
-            } catch (_: PackageManager.NameNotFoundException) {
-                // The component can disappear between the package update callback and
-                // this icon refresh. Return the default icon so addIconToDBAndMemCache
-                // skips the entry instead of crashing.
-                return cache.getDefaultIcon(info.user)
-            }
-        }
+        val activityInfo = info.activityInfo
         cache.iconFactory.use { li ->
             val iconOptions: IconOptions = IconOptions().setUser(info.user)
             iconOptions
-                .setIsArchived(
-                    useNewIconForArchivedApps() &&
-                        VERSION.SDK_INT >= 35 &&
-                        activityInfo.isArchived,
-                )
-                .setSourceHint(getSourceHint(info, cache))
+                .setIsArchived(useNewIconForArchivedApps() && activityInfo.isArchived)
             val iconDrawable = cache.iconProvider.getIcon(activityInfo, li.fullResIconDpi)
-            if (VERSION.SDK_INT >= 30 && context.packageManager.isDefaultApplicationIcon(
-                    iconDrawable,
-                )
-            ) {
+            if (context.packageManager.isDefaultApplicationIcon(iconDrawable)) {
                 Log.w(
                     TAG,
                     "loadIcon: Default app icon returned from PackageManager." +
@@ -99,9 +76,8 @@ class LawnchairActivityCachingLogic @Inject constructor(
         provider: IconProvider,
     ): String? = provider.getStateForApp(getApplicationInfo(item))
 
-    override fun close() {
-        TODO("Not yet implemented")
-    }
+    // The preferences and icon pool are owned by the application component.
+    override fun close() = Unit
 
     companion object {
         @JvmField

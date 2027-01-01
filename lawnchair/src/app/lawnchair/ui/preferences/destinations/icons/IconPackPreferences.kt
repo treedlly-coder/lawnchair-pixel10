@@ -16,13 +16,10 @@
 
 package app.lawnchair.ui.preferences.destinations.icons
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,9 +33,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +49,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
@@ -175,44 +168,6 @@ fun IconPackGrid(
                         mMSDLPlayerWrapper.playToken(MSDLToken.TAP_HIGH_EMPHASIS)
                         adapter.onChange(item.packageName)
                     }
-                }
-                item {
-                    val toastMessage = stringResource(R.string.error_no_market_or_browser_installed)
-                    IconPackItem(
-                        label = stringResource(R.string.get_more_icon_packs),
-                        icon = { iconModifier ->
-                            Box(iconModifier) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Storefront,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp).align(Alignment.Center),
-                                )
-                            }
-                        },
-                        selected = false,
-                        onClick = {
-                            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                "market://search?q=icon+pack&c=apps".toUri(),
-                            )
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                try {
-                                    context.startActivity(
-                                        Intent(
-                                            Intent.ACTION_VIEW,
-                                            "https://play.google.com/store/search?q=icon+pack&c=apps".toUri(),
-                                        ),
-                                    )
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                    )
                 }
             }
         }

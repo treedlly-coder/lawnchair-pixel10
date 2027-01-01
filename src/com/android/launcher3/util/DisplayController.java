@@ -56,7 +56,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 
-import app.lawnchair.util.LawnchairWindowManagerProxy;
 import com.android.launcher3.InvariantDeviceProfile.DeviceType;
 import com.android.launcher3.LauncherPrefChangeListener;
 import com.android.launcher3.LauncherPrefs;
@@ -566,7 +565,6 @@ public class DisplayController implements DesktopVisibilityListener {
 
         private final boolean mIsNightModeActive;
 
-        private boolean mIsFoldable;
         private boolean mDeviceTypeLogged;
 
         public Info(Context displayInfoContext) {
@@ -598,8 +596,6 @@ public class DisplayController implements DesktopVisibilityListener {
             navigationMode = wmProxy.getNavigationMode(displayInfoContext);
             mIsNightModeActive = isNightModeActiveCompat(config);
 
-            // LC-Note: the single "does this device fold" check (LawnchairWindowManagerProxy).
-            mIsFoldable = LawnchairWindowManagerProxy.isFoldable(displayInfoContext);
             
             mPerDisplayBounds.putAll(perDisplayBoundsCache);
             List<WindowBounds> cachedValue = getCurrentBounds();
@@ -757,11 +753,6 @@ public class DisplayController implements DesktopVisibilityListener {
                 return TYPE_MULTI_DISPLAY;
             }
             if (type == flagTablet) {
-                // LC: Hacky stuff but it work!
-                if (mIsFoldable) {
-                    logDeviceType("Device is Foldable (Tablet && Hinge Detected)");
-                    return TYPE_MULTI_DISPLAY;
-                }
                 logDeviceType("Device has tablet profile (Tablet)");
                 return TYPE_TABLET;
             } else {

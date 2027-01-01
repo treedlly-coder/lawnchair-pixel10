@@ -162,9 +162,7 @@ object UnfoldAnimationBuilder {
             }
             setClipChildren(hotseat, false, restoreList)
             setClipToPadding(hotseat, false, restoreList)
-            for (page in hotseat.pageLayouts) {
-                registerViews(page)
-            }
+            registerViews(hotseat.iconLayout)
         }
         anim.addEndListener { restoreList.forEach { it.action(it.target, it.value) } }
     }

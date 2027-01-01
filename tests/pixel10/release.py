@@ -1,0 +1,71 @@
+"""Inspect the actual R8 output. Optional argument selects a locally signed APK."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from zipfile import ZipFile
+
+sys.dont_write_bytecode = True
+from verify import ROOT, V3_APPS, V3_RESOURCES, check_icon_pixels
+
+if not __debug__:
+    sys.exit("Assertions must be enabled.")
+sdk = os.getenv("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"]
+tools = Path(sdk) / "build-tools/37.0.0"
+build = ROOT / "build"
+if len(sys.argv) == 2:
+    apk = Path(sys.argv[1])
+    subprocess.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
+else:
+    candidates = list((build / "outputs/apk").glob("**/release/*.apk"))
+    assert len(candidates) == 1, candidates
+    apk = candidates[0]
+subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+
+
+def dump(kind, *args):
+    return subprocess.check_output([tools / "aapt2", "dump", kind, apk, *args], text=True)
+
+
+info = dump("badging")
+assert "name='app.lawnchair.pixel10' versionCode='300' versionName='0.3.0'" in info
+assert "minSdkVersion:'37'" in info and "targetSdkVersion:'37'" in info
+assert "application-debuggable" not in info
+assert "launchable-activity: name='app.lawnchair.LawnchairLauncher'" in info
+manifest = dump("xmltree", "--file", "AndroidManifest.xml")
+assert "android.intent.category.HOME" in manifest
+assert "android.intent.action.MAIN" in manifest
+for permission in ("INTERNET", "READ_CONTACTS", "READ_MEDIA_AUDIO", "PACKAGE_USAGE_STATS",
+                   "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
+    assert "android.permission." + permission + "'" not in info, permission
+print("PASS Release 0.3.0 (300), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
+
+table = dump("resources")
+icons = set(re.findall(r"resource 0x[0-9a-fA-F]+ drawable/(p10_v3_\w+)", table))
+assert icons == V3_RESOURCES, icons ^ V3_RESOURCES
+check_icon_pixels(apk, table)
+art = ROOT / "lawnchair/res/drawable-nodpi"
+with ZipFile(apk) as z:
+    assert z.testzip() is None
+    abi = {p.split("/")[1] for p in z.namelist() if p.startswith("lib/") and p.endswith(".so")}
+    assert abi == {"arm64-v8a"}, abi
+    dex = b"".join(z.read(p) for p in z.namelist() if re.fullmatch(r"classes\d*\.dex", p))
+    assert b"|px3:" in dex and b"|px2:" not in dex
+    for pkg, key in V3_APPS.items():
+        assert pkg.encode() in dex, pkg
+        rev = hashlib.sha256((art / f"p10_v3_{key}.png").read_bytes()).hexdigest()[:16]
+        assert rev.encode() in dex, key
+    assert not any("assets/flowerpot/" in p or p.endswith("google_fonts.json") for p in z.namelist())
+    assert "assets/licenses.json" in z.namelist()
+    libs = json.loads(z.read("assets/licenses.json"))
+    forbidden = ("com.squareup.retrofit2", "com.squareup.okhttp3", "com.squareup.leakcanary",
+                 "io.coil-kt", "io.github.mrsluffy")
+    assert not any(lib["groupId"].startswith(forbidden) or
+                   "ui-text-google-fonts" in lib["artifactId"] for lib in libs)
+    assert any(lib["groupId"] == "dev.rikka.shizuku" for lib in libs)
+print(f"PASS Release arm64-v8a, {len(icons)} V3 resources, {len(V3_APPS)} package matches and cache revisions")
+print(f"PASS Release {len(libs)} packaged dependency records, Shizuku retained")
+print(apk.name, apk.stat().st_size, hashlib.sha256(apk.read_bytes()).hexdigest())

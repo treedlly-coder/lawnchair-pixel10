@@ -80,7 +80,6 @@ public class TaplTwoPanelWorkspaceTest extends AbstractLauncherUiTest<Launcher, 
 
         // Pre verifying the screens
         executeOnLauncher(launcher -> {
-            launcher.enableHotseatEdu(false);
             assertPagesExist(launcher, 0, 1);
             assertItemsOnPage(launcher, 0, STORE_APP_NAME, MAPS_APP_NAME);
             assertPageEmpty(launcher, 1);
@@ -89,7 +88,6 @@ public class TaplTwoPanelWorkspaceTest extends AbstractLauncherUiTest<Launcher, 
 
     @After
     public void tearDown() throws Exception {
-        executeOnLauncherInTearDown(launcher -> launcher.enableHotseatEdu(true));
         if (mLauncherLayout != null) {
             mLauncherLayout.close();
         }

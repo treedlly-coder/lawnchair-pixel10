@@ -58,7 +58,7 @@ public class WidgetPredictionsRequester implements AppPredictor.Callback {
     private static final int NUM_OF_RECOMMENDED_WIDGETS_PREDICATION = 20;
     private static final String BUNDLE_KEY_ADDED_APP_WIDGETS = "added_app_widgets";
     // container/screenid/[positionx,positiony]/[spanx,spany]
-    // Matches the format passed used by PredictionHelper; But, position and size values aren't
+    // Position and size values are not
     // used, so, we pass default values.
     @VisibleForTesting
     static final String LAUNCH_LOCATION = "workspace/1/[0,0]/[2,2]";
@@ -148,7 +148,6 @@ public class WidgetPredictionsRequester implements AppPredictor.Callback {
     /**
      * Builds the AppTargetEvent for added widgets in a form that can be passed to the widget
      * predictor.
-     * Also see {@link PredictionHelper}
      */
     private static AppTargetEvent buildAppTargetEvent(AppWidgetProviderInfo info,
             ComponentName componentName) {

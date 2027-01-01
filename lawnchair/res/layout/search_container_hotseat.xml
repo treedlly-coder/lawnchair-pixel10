@@ -5,5 +5,5 @@
     android:layout_alignParentTop="true"
     android:layout_centerHorizontal="true"
     android:layout_gravity="center|top"
-    android:contentDescription="@string/label_search"
+    android:contentDescription="@string/search_provider_app_search"
     android:paddingVertical="@dimen/qsb_widget_vertical_padding" />

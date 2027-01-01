@@ -21,11 +21,9 @@ import android.os.Handler.Callback
 import android.os.IBinder.DeathRecipient
 import android.os.Message
 import android.util.Log
-import com.android.launcher3.graphics.GridCustomizationsProxy.ICON_THEMED
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_DEFAULT_GRID
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_HIDE_BOTTOM_ROW
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_UPDATE_METHOD
-import com.android.launcher3.graphics.GridCustomizationsProxy.SET_SHAPE
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.RunnableList
 import com.android.systemui.shared.Flags
@@ -68,11 +66,7 @@ class PreviewLifecycleObserver(
             MESSAGE_ID_UPDATE_COLOR ->
                 if (Flags.newCustomizationPickerUi()) renderer.previewColor(message.data)
 
-            MESSAGE_ID_UPDATE_SHAPE -> executeUpdate(SET_SHAPE, message.data)
-
             MESSAGE_ID_UPDATE_GRID -> executeUpdate(KEY_DEFAULT_GRID, message.data)
-
-            MESSAGE_ID_UPDATE_ICON_THEMED -> executeUpdate(ICON_THEMED, message.data)
 
             MESSAGE_ID_UPDATE_COMMAND ->
                 executeUpdate(message.data.getString(KEY_UPDATE_METHOD) ?: "", message.data)
@@ -102,11 +96,7 @@ class PreviewLifecycleObserver(
         private const val MESSAGE_ID_UPDATE_COLOR = 856
 
         @Deprecated("Use [MESSAGE_ID_UPDATE_COMMAND] instead")
-        private const val MESSAGE_ID_UPDATE_SHAPE = 2586
-        @Deprecated("Use [MESSAGE_ID_UPDATE_COMMAND] instead")
         private const val MESSAGE_ID_UPDATE_GRID = 7414
-        @Deprecated("Use [MESSAGE_ID_UPDATE_COMMAND] instead")
-        private const val MESSAGE_ID_UPDATE_ICON_THEMED = 311
 
         /**
          * A generic message which delegates the actual update to the customization API The method

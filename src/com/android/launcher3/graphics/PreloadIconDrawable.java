@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-
 package com.android.launcher3.graphics;
 
 import static com.android.app.animation.Interpolators.EMPHASIZED;
@@ -35,7 +34,6 @@ import android.util.Property;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.graphics.ColorUtils;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
@@ -80,7 +78,6 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
     // Scale for canvas when drawing plate stroke. This is to avoid gaps between icon and plate.
     // We use icon scale + 2 * plate gap width. This is the same as icon scale + progress scale.
     private static final float PLATE_SCALE = SMALL_ICON_SCALE + PROGRESS_STROKE_SCALE;
-
 
     private static final int PRELOAD_ACCENT_COLOR_INDEX = 0;
     private static final int PRELOAD_BACKGROUND_COLOR_INDEX = 1;
@@ -170,7 +167,7 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
         mPlateColor = ColorUtils.M3HCTToColor(
                 m3HCT[0],
                 isDarkMode ? 36 : 24,
-                isDarkMode ? (isThemed() ? 10 : 20) : 80
+                isDarkMode ? 20 : 80
         );
 
         mSystemAccentColor = preloadColors[PRELOAD_ACCENT_COLOR_INDEX];
@@ -205,7 +202,6 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
         mTmpMatrix.postTranslate(bounds.left + plateGapWidth, bounds.top + plateGapWidth);
         mShapePath.transform(mTmpMatrix, mScaledPlatePath);
 
-
         mPathMeasure.setPath(mScaledTrackPath, true);
         mTrackLength = mPathMeasure.getLength();
 
@@ -218,14 +214,6 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
             super.drawInternal(canvas, bounds);
             return;
         }
-        if (Flags.enableLauncherIconShapes()) {
-            drawShapedProgressIcon(canvas, bounds);
-        } else {
-            drawDefaultProgressIcon(canvas, bounds);
-        }
-    }
-
-    private void drawShapedProgressIcon(Canvas canvas, Rect bounds) {
         if (mInternalStateProgress > 0f) {
             if (mInternalStateProgress < 1f) {
                 // Draw icon at scale UNDER the progress and background paths.
@@ -271,27 +259,6 @@ public class PreloadIconDrawable extends FastBitmapDrawable {
         mProgressPaint.setColor(mProgressColor);
         canvas.drawPath(mScaledProgressPath, mProgressPaint);
         canvas.restore();
-    }
-
-    private void drawDefaultProgressIcon(Canvas canvas, Rect bounds) {
-        if (mInternalStateProgress > 0) {
-            // Draw background.
-            mProgressPaint.setStyle(Paint.Style.FILL);
-            mProgressPaint.setColor(mPlateColor);
-            canvas.drawPath(mScaledTrackPath, mProgressPaint);
-        }
-
-        if (mInternalStateProgress > 0) {
-            // Draw track and progress.
-            mProgressPaint.setStyle(Paint.Style.STROKE);
-            mProgressPaint.setColor(mTrackColor);
-            canvas.drawPath(mScaledTrackPath, mProgressPaint);
-            mProgressPaint.setAlpha(MAX_PAINT_ALPHA);
-            mProgressPaint.setColor(mProgressColor);
-            canvas.drawPath(mScaledProgressPath, mProgressPaint);
-        }
-
-        drawIconAtScale(canvas, bounds);
     }
 
     /**

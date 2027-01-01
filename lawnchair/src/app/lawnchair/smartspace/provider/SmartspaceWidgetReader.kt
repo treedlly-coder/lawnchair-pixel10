@@ -148,8 +148,6 @@ class SmartspaceWidgetReader(context: Context) :
     data class WeatherData(
         val icon: Bitmap,
         private val temperature: Temperature,
-        val forecastUrl: String? = "https://www.google.com/search?q=weather",
-        val forecastIntent: Intent? = null,
         val pendingIntent: PendingIntent? = null,
     ) {
 

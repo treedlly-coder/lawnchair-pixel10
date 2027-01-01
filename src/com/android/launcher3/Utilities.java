@@ -18,7 +18,6 @@ package com.android.launcher3;
 
 import static com.android.launcher3.Flags.enableMouseInteractionChanges;
 import static com.android.launcher3.graphics.ShapeDelegate.DEFAULT_PATH_SIZE;
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
@@ -51,12 +50,10 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
-import android.os.Build.VERSION_CODES_FULL;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.Message;
 import android.os.TransactionTooLargeException;
-import android.provider.Settings;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
@@ -84,7 +81,6 @@ import com.android.launcher3.graphics.TintedDrawableSpan;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.CacheableShortcutCachingLogic;
 import com.android.launcher3.icons.CacheableShortcutInfo;
-import com.android.launcher3.icons.IconThemeController;
 import com.android.launcher3.icons.LauncherIcons;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
@@ -108,7 +104,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import app.lawnchair.icons.ExtendedBitmapDrawable;
 import app.lawnchair.preferences.PreferenceManager;
 
 /**
@@ -763,19 +758,18 @@ public final class Utilities {
      * Returns the full drawable for info as multiple layers of AdaptiveIconDrawable. The second
      * drawable in the Pair is the badge used with the icon.
      *
-     * @param useTheme If true, will theme icons when applicable
      */
     @SuppressLint("UseCompatLoadingForDrawables")
     @Nullable
     @WorkerThread
     public static <T extends Context & ActivityContext> Pair<AdaptiveIconDrawable, Drawable>
-            getFullDrawable(T context, ItemInfo info, int width, int height, boolean useTheme) {
+            getFullDrawable(T context, ItemInfo info, int width, int height) {
         LauncherAppState appState = LauncherAppState.getInstance(context);
         Drawable mainIcon = null;
 
         Drawable badge = null;
         if ((info instanceof ItemInfoWithIcon iiwi) && !iiwi.getMatchingLookupFlag().useLowRes()) {
-            badge = iiwi.bitmap.getBadgeDrawable(context, useTheme, getIconShapeOrNull(context));
+            badge = iiwi.bitmap.getBadgeDrawable(context, getBadgeShape(context));
         }
 
         if (info instanceof PendingAddShortcutInfo) {
@@ -807,9 +801,8 @@ public final class Utilities {
                 if (info.id != ItemInfo.NO_ID && badge == null) {
                     badge = appState.getIconCache().getShortcutInfoBadge(si).newIcon(
                             context,
-                            ThemeManager.INSTANCE.get(context).isIconThemeEnabled()
-                                    ? FLAG_THEMED : 0,
-                            getIconShapeOrNull(context)
+                            0,
+                            getBadgeShape(context)
                     );
                 }
             }
@@ -828,8 +821,6 @@ public final class Utilities {
         }
         AdaptiveIconDrawable result;
 
-        if (ExtendedBitmapDrawable.isFromIconPack(mainIcon) || (!PreferenceManager.INSTANCE.get(context).getWrapAdaptiveIcons().get() && info.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER))
-            return null;
         if (mainIcon instanceof AdaptiveIconDrawable aid) {
             result = aid;
         } else {
@@ -842,28 +833,13 @@ public final class Utilities {
             return null;
         }
 
-        // Inject theme icon drawable
-        if (useTheme) {
-            IconThemeController themeController =
-                    ThemeManager.INSTANCE.get(context).getThemeController();
-            if (themeController != null) {
-                result = themeController.createThemedAdaptiveIcon(
-                        context,
-                        result,
-                        info instanceof ItemInfoWithIcon iiwi ? iiwi.bitmap : null);
-                if (result == null) {
-                    return null;
-                }
-            }
-        }
-
         if (badge == null) {
             badge = BitmapInfo.LOW_RES_INFO.withFlags(
                     UserCache.INSTANCE.get(context)
                             .getUserInfo(info.user)
                             .applyBitmapInfoFlags(FlagOp.NO_OP)
                     )
-                    .getBadgeDrawable(context, useTheme, getIconShapeOrNull(context));
+                    .getBadgeDrawable(context, getBadgeShape(context));
             if (badge == null) {
                 badge = new ColorDrawable(Color.TRANSPARENT);
             }
@@ -1097,18 +1073,9 @@ public final class Utilities {
         return null;
     }
 
-    /**
-     * Returns current icon shape to use for badges if flag is on, otherwise null.
-     */
-    @Nullable
-    public static Path getIconShapeOrNull(Context context) {
-        if (Flags.enableLauncherIconShapes()) {
-            return ThemeManager.INSTANCE.get(context)
-                    .getIconShape()
-                    .getPath(DEFAULT_PATH_SIZE);
-        } else {
-            return null;
-        }
+    /** All badges use the same mask as the parent icon. */
+    public static Path getBadgeShape(Context context) {
+        return ThemeManager.INSTANCE.get(context).getIconShape().getPath(DEFAULT_PATH_SIZE);
     }
 
     /**

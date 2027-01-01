@@ -33,8 +33,6 @@
     <string name="action_customize">ปรับแต่ง</string>
     <string name="always_choice">ตลอด</string>
     <string name="never_choice">ไม่เลย</string>
-    <string name="clipboard">คลิปบอร์ด</string>
-    <string name="action_copy_link">คัดลอกลิ้งค์</string>
     <string name="action_copy">คัดลอก</string>
     <string name="action_paste">วาง</string>
     <string name="action_done">เสร็จสิ้น</string>
@@ -42,37 +40,6 @@
     <string name="deselect_all">ยกเลิกเลือกทั้งหมด</string>
     <string name="inverse_selection"></string>
     <string name="loading">กำลังโหลด…</string>
-    <string name="dismiss">ยกเลิก</string>
-    <string name="download_update">ดาวน์โหลดอัปเดต</string>
-    <string name="install_update">ติดตั้งอัปเดต</string>
-    <string name="view_changes">ดูการเปลี่ยนแปลง</string>
-    <string name="pro_updated">คุณใช้เวอร์ชันล่าสุดแล้ว</string>
-    <!-- Changes dialog strings -->
-    <string name="changes_dialog_title">อัปเดต</string>
-    <string name="changes_dialog_error"></string>
-    <string name="changes_dialog_no_changes">ไม่พบการเปลี่ยนแปลง</string>
-    <string name="changes_dialog_build_format">บิลด์ #%1$d → #%2$d</string>
-    <string name="changes_dialog_commit_info">โดย %1$s • %2$s • %3$s</string>
-    <!-- Time ago strings -->
-    <string name="time_just_now">เมื่อกี้นี้</string>
-    <plurals name="time_minutes_ago">
-        <item quantity="other">%dน.</item>
-    </plurals>
-    <plurals name="time_hours_ago">
-        <item quantity="other">%dชม.</item>
-    </plurals>
-    <plurals name="time_days_ago">
-        <item quantity="other">%d วัน</item>
-    </plurals>
-    <plurals name="time_weeks_ago">
-        <item quantity="other">%d สัปดาห์</item>
-    </plurals>
-    <plurals name="time_months_ago">
-        <item quantity="other">%d เดือน</item>
-    </plurals>
-    <plurals name="time_years_ago">
-        <item quantity="other">%d ปี</item>
-    </plurals>
     <string name="managed_by_lawnchair">จัดการโดย Lawnchair</string>
     <!-- When mentioning settings UI -->
     <string name="smartspace_preferences">ปรับแต่ง</string>
@@ -89,7 +56,6 @@
     <string name="dynamic">ไดนามิก</string>
     <string name="presets">ค่าที่ตั้งไว้แล้ว</string>
     <string name="custom">ปรับแต่ง</string>
-    <string name="feed_default">ค่าเริ่มต้น</string>
     <string name="system">ระบบ</string>
     <!-- Relating to the Launcher ui -->
     <string name="columns">จำนวนคอลัมน์</string>
@@ -105,21 +71,18 @@
     <string name="background_opacity">ความทึบของพื้นหลัง</string>
     <!-- Toast text and tips -->
     <string name="copied_toast">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
-    <string name="calculator_search_result_copied_toast">ผลลัพธ์คัดลอกไปยังคลิปบอร์ดแล้ว</string>
     <string name="item_removed">นำรายการออกแล้ว</string>
     <!-- Miscellaneous -->
     <string name="what_to_show">สิ่งที่อยากให้แสดง</string>
     <string name="wallpapers">พื้นหลัง</string>
-    <string name="caddy_beta">แคดดี้ (เบต้า)</string>
-    <string name="caddy">แคดดี้</string>
     <string name="app_drawer_folder">โฟลเดอร์ในรายการแอป</string>
     <string name="selected_apps">เลือกแอพ</string>
     <string name="add_apps">เพิ่มแอพ</string>
     <string name="app_drawer_folder_settings">โฟลเดอร์ในรายการแอป</string>
     <string name="add_folder">สร้างโฟลเดอร์</string>
     <string name="edit_folder">แก้ไขโฟลเดอร์</string>
-    <string name="enable_cover_mode">Enable cover mode</string>
-    <string name="disable_cover_mode">Disable cover mode</string>
+    <string name="enable_cover_mode">Cover mode</string>
+    <string name="enable_cover_mode_description">Tap to open first app, swipe up to open folder</string>
     <string name="launch_cover_app">Open cover app</string>
     <string name="add_label">เพิ่ม</string>
     <string name="edit_label">แก้ไข</string>
@@ -128,10 +91,10 @@
     <string name="folder_list_note">ปัดไปทางซ้ายเพื่อแก้ไข ปัดไปทางขวาเพื่อลบ หรือแตะเพื่ออัปเดตรายการ</string>
     <string name="apps_in_folder_label">ซ่อนแอปโฟลเดอร์</string>
     <string name="apps_in_folder_description">แอปที่ถูกกำหนดไว้ในโฟลเดอร์จะไม่ปรากฏในรายการแอป</string>
-    <string name="hide_single_app_folders_label">Hide single-app folders</string>
+    <string name="hide_single_app_folders_label">ซ่อนโฟลเดอร์ที่มีแอปเดียว</string>
     <string name="hide_single_app_folders_description">Folders containing only one app are not shown in the app drawer</string>
-    <string name="folders_filter_duplicates">Only show unique apps</string>
-    <string name="folder_manage_apps">Manage apps</string>
+    <string name="folders_filter_duplicates">แสดงเฉพาะแอปที่ไม่ซ้ำกัน</string>
+    <string name="folder_manage_apps">จัดการแอป</string>
     <string name="my_folder_label">โฟลเดอร์ของฉัน</string>
     <string name="sort_active_items_action">Sort active items</string>
     <!-- A11y description -->
@@ -141,8 +104,8 @@
     <string name="x_and_y">%1$s &amp; %2$s</string>
     <string name="advanced">ขึ้นสูง</string>
     <!-- Draggable -->
-    <string name="reorderable_move_up">Move up</string>
-    <string name="reorderable_move_down">Move down</string>
+    <string name="reorderable_move_up">เลื่อนขึ้น</string>
+    <string name="reorderable_move_down">เลื่อนลง</string>
     <string name="reorderable_active_items">รายการที่ใช้งานอยู่</string>
     <string name="reorderable_disabled_items">รายการอื่น ๆ</string>
     <string name="reorderable_disabled_hint">Disabled items will appear here</string>
@@ -158,14 +121,12 @@
     <string name="general_label">ทั่วไป</string>
     <string name="general_description">สี, ชุดไอคอน, จุดแจ้งเตือน</string>
     <string name="home_screen_label">หน้าโฮม</string>
-    <string name="home_screen_description">ฟีด, กริด, ไอคอน</string>
     <string name="home_screen_actions">Home screen actions</string>
     <string name="dock_label">แถบรายการโปรด</string>
     <string name="dock_description">แถบค้นหา, จำนวนไอคอน</string>
     <string name="app_drawer_label">รายการแอป</string>
     <string name="app_drawer_description">แอปที่ซ่อนอยู่, จำนวนคอลัมน์, ไอคอน</string>
     <string name="drawer_search_label">ค้นหารายการแอป</string>
-    <string name="drawer_search_description">คำแนะนำเว็บ, การค้นหาทั้งหมด</string>
     <string name="folders_label">โฟลเดอร์</string>
     <string name="folders_description">แถวและจำนวนคอลัมน์</string>
     <string name="gestures_label">ท่าทาง</string>
@@ -187,26 +148,19 @@
     <string name="font_picker_description">ข้อความบางส่วนยังไม่ถูกเปลี่ยนแปลง</string>
     <string name="smartspace_calendar_label">ปรับแต่งปฎิบัติข้อมูลโดยย่อ</string>
     <string name="smartspace_calendar_description">อนุญาตให้แสดงวันที่ในระบบปฏิทินที่ไม่ใช่แบบเกรกอเรียน</string>
-    <string name="workspace_increase_max_grid_size_label">เพิ่มขนาดกริดหน้าจอสูงสุด</string>
-    <string name="workspace_increase_max_grid_size_description">Increase maximum allowed home screen grid size from 10 &#xd7; 10 to 20 &#xd7; 20</string>
     <string name="always_use_default_home_page_label">Always use default home page</string>
     <string name="always_use_default_home_page_description">Open the default home page on launch, when swiping up on a home screen page, and when returning from other apps</string>
     <string name="always_reload_icons_label">โหลดไอคอนใหม่เสมอ</string>
     <string name="always_reload_icons_description">Avoid caching to reload icons immediately when theme or accent color changes</string>
     <string name="always_reload_icons_warning">This will cause icons to refresh regularly, impacting performance. Turn off if the icon pack doesn\'t update regularly.</string>
-    <string name="show_deck_layout">เค้าโครงแบบ Deck</string>
-    <string name="show_deck_layout_description">แสดงตัวเลือกเค้าโครงเพื่อซ่อนหน้ารวมแอปและเพิ่มแอปใหม่ไปยังหน้าจอหลักโดยอัตโนมัติ</string>
     <string name="material_expressive_label">Material 3 Expressive</string>
     <string name="material_expressive_description">Enable Material 3 Expressive changes in the workspace</string>
-    <string name="folder_shape_label">รูปร่างโฟลเดอร์</string>
-    <string name="folder_label">โฟลเดอร์</string>
-    <string name="app_icon_shape_label">แอป</string>
     <string name="gesturenavcontract_label">ใช้ API ของ GestureNavContract</string>
     <string name="gesturenavcontract_description">Support Android\'s enhanced animations when using gesture navigation</string>
     <string name="gesturenavcontract_warning_incompatibility">Your device isn\'t fully supported. This may cause visual issue for some animations.</string>
     <string name="vibration_feedback_level_label">Vibration feedback level</string>
     <string name="vibration_feedback_no_feedback_choice">ไม่มี</string>
-    <string name="vibration_feedback_minimal_choice">Minimal</string>
+    <string name="vibration_feedback_minimal_choice">น้อยที่สุด</string>
     <string name="vibration_feedback_default_choice">ค่าเริ่มต้น</string>
     <string name="vibration_feedback_expressive_choice">แสดงออก</string>
     <string name="recents_lock_unlock">App locking</string>
@@ -220,20 +174,6 @@
     <!--
     App suggestions
     -->
-    <string name="suggestion_pref_screen_title">คำแนะนำ</string>
-    <string name="global_predictions_label">Show suggestion features</string>
-    <string name="app_predictions_label">การแนะนำแอป</string>
-    <string name="prediction_mode_label">ผู้ให้บริการคำแนะนำ</string>
-    <string name="app_predictions_disable_reason_pre_q_description">This feature requires Android 10 or higher</string>
-    <string name="prediction_mode_system">ระบบ</string>
-    <string name="prediction_mode_none">ปิด</string>
-    <string name="prediction_weighted_usage_stats_label">Use device usage data</string>
-    <string name="prediction_weighted_usage_stats_description">Use your device\'s usage statistics to make suggestions more accurate</string>
-    <string name="dismissed_prediction_apps_label">Blocked apps</string>
-    <string name="dismissed_prediction_apps_label_with_count">Blocked apps (%1$d)</string>
-    <string name="prediction_system_settings">Manage system suggestions</string>
-    <string name="missing_usage_access_label">Usage access needed</string>
-    <string name="missing_usage_access_desc">To improve app suggestions, turn on usage access for <xliff:g id="name" example="Lawnchair">%1$s</xliff:g></string>
     <!--
 
     Notifications
@@ -254,13 +194,11 @@
     <!-- General strings -->
     <string name="icon_style_label">รูปแบบไอคอน</string>
     <string name="apply_icon_pack_title">Apply icon pack</string>
-    <string name="icon_shape_label">รูปร่างไอคอน</string>
     <string name="icon_sizes">ขนาดไอคอน</string>
     <string name="show_labels">แสดงชื่อแอป</string>
     <string name="label_size">ขนาดตัวอักษร</string>
     <string name="twoline_label">ใช้หลายบรรทัด</string>
     <!-- Icon-related settings -->
-    <string name="transparent_background_icons_label">Transparent icon backgrounds</string>
     <string name="auto_adaptive_icons_label">ไอคอนปรับใช้อัตโนมัติ</string>
     <string name="shadow_bg_icons_label">แสดงเงาหลังไอคอน</string>
     <string name="background_lightness_label">ความสว่างของพื้นหลัง</string>
@@ -275,74 +213,10 @@
     <string name="icon_pack_external_picker">เปิดตัวเลือกภายนอก</string>
     <string name="pick_icon_from_label">เลือกไอคอนจาก</string>
     <string name="icon_picker_load_failed">ไม่สามารถโหลดไอคอนเพิ่มเติมได้</string>
-    <!-- Icon shapes  -->
-    <string name="icon_shape_system">ระบบ</string>
-    <string name="icon_shape_circle">วงกลม</string>
-    <string name="icon_shape_cylinder">ทรงกระบอก</string>
-    <string name="icon_shape_diamond">เพชร</string>
-    <string name="icon_shape_egg">ทรงรูปไข่</string>
-    <string name="icon_shape_cupertino">iOS</string>
-    <string name="icon_shape_octagon">ทรงแปดเหลี่ยม</string>
-    <string name="icon_shape_hexagon">ทรงหกเหลี่ยม</string>
-    <string name="icon_shape_sammy">One UI</string>
-    <string name="icon_shape_rounded_square">ทรงสี่เหลี่ยมจัตุรัสมีขอบมน</string>
-    <string name="icon_shape_sharp_square">ทรงจตุรัสมีขอบมนเล็กน้อย</string>
-    <string name="icon_shape_square">ทรงสี่เหลี่ยมจัตุรัส</string>
-    <string name="icon_shape_squircle">ทรงจตุรัสมีขอบมนมาก</string>
-    <string name="icon_shape_teardrop">ทรงหยดน้ำ</string>
-    <!-- Icon shapes (Material 3 Expressive) -->
-    <string name="icon_shape_very_sunny">แดดจ้า</string>
-    <string name="icon_shape_complex_clover">ใบโคลเวอร์ซับซ้อน</string>
-    <string name="icon_shape_four_sided_cookie">คุกกี้ 4 เหลี่ยม</string>
-    <string name="icon_shape_seven_sided_cookie">คุกกี้ 7 เหลี่ยม</string>
-    <string name="icon_shape_arch">ทรงโค้ง</string>
-    <!-- Additional icon shapes -->
-    <string name="icon_shape_cloudy">เมฆมาก</string>
-    <string name="icon_shape_flower">ดอกไม้</string>
-    <string name="icon_shape_heart">หัวใจ</string>
-    <string name="icon_shape_leaf">ใบไม้</string>
-    <string name="icon_shape_meow">แมว</string>
-    <string name="icon_shape_pebble">กรวด</string>
-    <string name="icon_shape_roundedhexagon">Rounded hexagon</string>
-    <string name="icon_shape_stretched">ยืด</string>
-    <string name="icon_shape_vessel">เรือ</string>
-    <!-- Custom icon shapes -->
-    <string name="custom_icon_shape">กำหนดรูปร่างไอคอน</string>
-    <string name="custom_icon_shape_create">สร้างรูปแบบไอคอนที่กำหนดเอง</string>
-    <string name="custom_icon_shape_edit">แก้ไขรูปแบบไอคอนที่กำหนดเอง</string>
-    <string name="custom_folder_shape">Custom folder shape</string>
-    <string name="custom_folder_shape_create">สร้างรูปแบบโฟลเดอร์ที่กำหนดเอง</string>
-    <string name="custom_folder_shape_edit">แก้ไขรูปร่างโฟลเดอร์ที่กำหนดเอง</string>
-    <string name="custom_icon_shape_corner">รูปร่างขอบมุม</string>
-    <string name="custom_icon_shape_corner_round">กลม</string>
-    <string name="custom_icon_shape_corner_squircle">เรียบ</string>
-    <string name="custom_icon_shape_corner_cut">ตัด</string>
-    <string name="custom_icon_shape_top_left">บนซ้าย</string>
-    <string name="custom_icon_shape_top_right">บนขวา</string>
-    <string name="custom_icon_shape_bottom_left">ซ้ายล่าง</string>
-    <string name="custom_icon_shape_bottom_right">ขวาล่าง</string>
-    <string name="export_to_clipboard">ส่งออกไปคลิปบอร์ด</string>
-    <string name="import_from_clipboard">นำเข้าจากคลิปบอร์ด</string>
-    <string name="icon_shape_clipboard_import_error">คลิปบอร์ดไม่มีรูปร่างไอคอนที่ถูกต้อง</string>
     <!-- Icon pack settings -->
     <string name="icon_pack">ชุดไอคอน</string>
-    <string name="get_more_icon_packs">Get more icons</string>
-    <string name="fallback_icon_source_title">Fallback icon source</string>
     <string name="system_icons">ไอคอนระบบ</string>
-    <string name="force_monochrome_label">Force monochrome</string>
-    <string name="force_monochrome_description">Recolor unsupported apps with the current accent color.</string>
-    <string name="enforce_themed_icons_title">Enforce themed icons</string>
-    <string name="enforce_themed_icons_description">Even to unsupported apps (not recommended)</string>
-    <string name="themed_icon_title">ธีมไอคอน</string>
-    <string name="themed_icons_description">Adapt supported app icons to match your device\'s theme and color scheme. These icons are applied on top of your existing icon packs.</string>
-    <string name="themed_icons_off_label">ปิด</string>
-    <string name="themed_icons_home_label">หน้าแรก</string>
-    <string name="themed_icons_home_and_drawer_label">หน้าจอหลักและรายการแอป</string>
-    <string name="themed_icons_no_fallback">No fallback</string>
-    <string name="lawnicons_not_installed_description">ไม่รองรับไอคอนแพ็ค</string>
-    <string name="advanced_icon_settings_title">Advanced icon settings</string>
-    <string name="reshape_unthemed_icons_title">Reshape unthemed icons</string>
-    <string name="reshape_unthemed_icons_description">By adding a background</string>
+    <string name="advanced_icon_settings_title">การตั้งค่าไอคอนขั้นสูง</string>
     <!-- Fonts -->
     <string name="pref_fonts_add_fonts">เพิ่มแบบอักษร</string>
     <string name="pref_fonts_add_fonts_summary">รองรับไฟล์อักษรแบบ OTF และ TTF</string>
@@ -437,10 +311,8 @@
     <string name="torch_status_on">ไฟฉายเปิดอยู่</string>
     <string name="torch_action_off">แตะเพื่อปิด</string>
     <!-- Onboarding strings -->
-    <string name="onboarding_open_settings_title">Set up Lawnchair</string>
+    <string name="onboarding_open_settings_title">ตั้งค่า Lawnchair</string>
     <string name="onboarding_open_settings_subtitle">กดค้างที่หน้าจอหลักเพื่อเปิดการตั้งค่า</string>
-    <string name="onboarding_major_upgrade_title">Meet the new Lawnchair</string>
-    <string name="onboarding_major_upgrade_subtitle">มาดูกันว่ามีอะไรใหม่บ้าง</string>
     <string name="onboarding_welcome">ยินดีต้อนรับเข้าสู่ Lawnchair!</string>
     <string name="onboarding_swipe_up">ปัดขึ้นเพื่อเปิดรายการแอป</string>
     <!-- Smartspacer strings -->
@@ -456,7 +328,6 @@
     <!-- List of available providers -->
     <string name="smartspace_mode_label">ผู้ให้บริการข้อมูลโดยย่อ</string>
     <string name="smartspace_mode_google">Google</string>
-    <string name="smartspace_mode_google_search">แถบค้นหาของ Google</string>
     <!-- Miscellaneous Smartspace strings -->
     <string name="smartspace_media_info_separator">" — "</string>
     <string name="accessibility_smartspace_page">หน้าที่ %1$d จากทั้งหมด %2$d หน้า</string>
@@ -466,28 +337,7 @@
     About the app
 
     -->
-    <string name="support">ความช่วยเหลือ</string>
-    <string name="translate">ช่วยแปลภาษาหน่อยจร้า</string>
-    <string name="donate">บริจาค</string>
-    <string name="product">โปรดัก</string>
-    <string name="design_and_development">ดีไซน์และการพัฒนา</string>
-    <string name="development">การพัฒนา</string>
-    <string name="quickswitch_maintenance">ผู้ดูแล QuickSwitch</string>
-    <string name="devops">DevOps</string>
-    <string name="support_and_pr">ความช่วยเหลือและประชาสัมพันธ์</string>
-    <string name="community">ชุมชน</string>
-    <string name="telegram">Telegram</string>
-    <string name="news">ข่าวสาร</string>
-    <string name="legal">กฎหมาย</string>
     <string name="acknowledgements">ใบอนุญาตโอเพนซอร์ส</string>
-    <string name="privacy_policy">นโยบายความเป็นส่วนตัว</string>
-    <string name="contributor_status_active">กำลังทำงาน</string>
-    <string name="update_check_failed">ไม่สามารถตรวจสอบกอัปเดตได้</string>
-    <string name="major_update_label">Update to major version?</string>
-    <string name="major_update_description">You are updating from version <xliff:g example="15" id="current_major_version">%1$s</xliff:g>. This newer version is a major update and may be less stable.</string>
-    <string name="pro_disabled_by_unknown">Updates are not available</string>
-    <string name="pro_disabled_by_major_is_newer">You are already running a newer version</string>
-    <string name="updater">อัปเดต</string>
     <!--
 
     Backup and restore
@@ -504,19 +354,8 @@
     <string name="backup_restore_success">ข้อมูลสำรองถูกคืนค่าแล้ว</string>
     <string name="backup_restore_error">ไม่สามารถกู้คืนข้อมูลสำรอง</string>
     <string name="invalid_backup_file">ไฟล์สำรองข้อมูลไม่ถูกต้อง</string>
-    <string name="restore_nova_backup">Restore Nova backup</string>
-    <string name="invalid_nova_backup_file">Invalid Nova backup file</string>
-    <string name="nova_grid_label">กริด</string>
-    <string name="nova_grid_value">%1$d x %2$d</string>
-    <string name="nova_dock_label">แถบรายการโปรด</string>
-    <string name="nova_app_label">แอป</string>
-    <string name="nova_widget_label">Widgets</string>
-    <string name="nova_folder_label">โฟลเดอร์</string>
-    <string name="nova_shortcut_label">Shortcuts</string>
-    <string name="nova_icon_pack_label">ชุดไอคอน</string>
     <string name="create_backup_description">Export settings and launcher layout</string>
-    <string name="restore_backup_description">Import a previously created backup</string>
-    <string name="restore_nova_backup_description">Import layout from a Nova Launcher backup</string>
+    <string name="restore_backup_description">นำเข้าสำรองที่สร้างไว้ก่อนหน้านี้</string>
     <!--
 
     Gesture settings
@@ -525,12 +364,10 @@
     <string name="gesture_double_tap">แตะสองครั้ง</string>
     <string name="gesture_swipe_up">ปัดขึ้น</string>
     <string name="gesture_swipe_down">ปัดลง</string>
-    <string name="gesture_two_finger_swipe_down">Two-finger swipe down</string>
-    <string name="gesture_two_finger_swipe_up">Two-finger swipe up</string>
+    <string name="gesture_two_finger_swipe_down">ปัดลงสองนิ้ว</string>
+    <string name="gesture_two_finger_swipe_up">ปัดขึ้นสองนิ้ว</string>
     <string name="gesture_home_tap">ปุ่มโฮม</string>
     <string name="gesture_back_tap">ปุ่มย้อนกลับ</string>
-    <string name="gesture_swipe_left">ปัดไปทางซ้าย</string>
-    <string name="gesture_swipe_right">ปัดไปทางขวา</string>
     <string name="gesture_handler_no_op">ไม่ทำอะไร</string>
     <string name="gesture_handler_sleep">นอน</string>
     <string name="gesture_handler_recents">เปิดแอปล่าสุด</string>
@@ -540,7 +377,6 @@
     <string name="gesture_handler_open_app_config">เปิด %1$s</string>
     <string name="gesture_handler_open_app_drawer">เปิดรายการแอป</string>
     <string name="gesture_handler_open_app_search">เปิดการค้นหาแอพ</string>
-    <string name="gesture_handler_open_search">เปิดการค้นหา</string>
     <string name="gesture_handler_open_assistant">เปิดแอปผู้ช่วยดิจิทัล</string>
     <string name="pick_app_for_gesture">เลือกแอป</string>
     <string name="dt2s_admin_hint_title">จำเป็นต้องมีสิทธิ์ผู้ดูแลอุปกรณ์</string>
@@ -565,11 +401,7 @@
     -->
     <string name="lawnchair_bug_report">รายงานข้อผิดพลาดให้กับ Lawnchair</string>
     <string name="crash_report_notif_title">%1$s ทำงานผิดพลาด</string>
-    <string name="action_upload_crash_report">อัปโหลด Log ข้อผิดพลาด</string>
-    <string name="action_upload_error">อัปโหลดไม่สำเร็จ</string>
-    <string name="dogbin_uploading">กำลังอัปโหลด…</string>
     <string name="bugreport_channel_name">รายงานข้อผิดพลาด</string>
-    <string name="status_channel_name">สถานะการอัปโหลด</string>
     <string name="bugreport_group_summary">%d รายงานใหม่</string>
     <string name="bugreport_group_summary_multiple">รายงานใหม่หลายฉบับ</string>
     <!--
@@ -580,28 +412,13 @@
     <!-- General and home screen settings -->
     <string name="home_screen_rotation_label">อนุญาตให้หมุนหน้าจอหลัก</string>
     <string name="home_screen_rotation_description">Allow home screen rotation when the device is rotated</string>
-    <string name="pan_to_move_icon_label">Tilt to swipe pages</string>
-    <string name="pan_to_move_icon_description">Tilt your phone left or right to move between pages during rearrangement of apps/widgets</string>
-    <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
-    <string name="pan_to_move_sensor_unavailable">Pan to move is unavailable because no motion sensor could be registered.</string>
-    <string name="auto_updater_label">Automatically check for updates</string>
-    <string name="auto_updater_description">Checks for Nightly updates when opening the About screen</string>
-    <string name="live_information_label">Live information</string>
-    <string name="live_information_description">Displays announcement, and set the default feature flags</string>
     <string name="wallpaper_blur">เบลอพื้นหลัง (อยู่ในการทดลอง)</string>
     <string name="wallpaper_background_blur">ความเข้มของการเบลอ</string>
     <string name="wallpaper_background_blur_factor">เกณฑ์ปัจจัย</string>
-    <string name="home_lawn_deck_label">Deck</string>
-    <string name="home_lawn_deck_label_beta">Deck (เบต้า)</string>
-    <string name="home_lawn_deck_description">Effortlessly access your apps with Deck, a drawerless experience designed for simplicity and seamless organization</string>
     <string name="auto_add_shortcuts_label">เพิ่มแอปใหม่ในหน้าแรก</string>
-    <string name="minus_one_enable">แสดงข่าว</string>
-    <string name="minus_one_unavailable">ยังไม่ได้ติดตั้งข่าว</string>
-    <string name="minus_one">ฟีดข่าวสาร</string>
-    <string name="feed_provider">ผู้ให้บริการข่าว</string>
     <string name="wallpaper_scrolling_label">เลื่อนพื้นหลัง</string>
     <string name="wallpaper_depth_effect_label">เอฟเฟกต์ความลึกของพื้นหลัง</string>
-    <string name="wallpaper_depth_effect_description">ขยายเข้าและออกของพื้นหลังเมื่อเกิดการเปลี่ยนแปลงระหว่างพื้นที่ของ Launcher</string>
+    <string name="wallpaper_depth_effect_description">Zoom and blur the wallpaper when moving between areas of the launcher, like the app drawer and recents</string>
     <string name="show_sys_ui_scrim">เงาด้านบน</string>
     <string name="infinite_scrolling_label">เลื่อนแบบไม่มีที่สิ้นสุด</string>
     <string name="infinite_scrolling_description">ปัดเพื่อวนซ้ำระหว่างหน้าแรกและหน้าสุดท้าย</string>
@@ -615,14 +432,14 @@
     <string name="top_padding_label">Top padding</string>
     <string name="widget_padding_label">Widget padding</string>
     <string name="set_default_home_page">ตั้งเป็นหน้าเริ่มต้น</string>
-    <string name="default_home_page_set">Default home page updated</string>
+    <string name="default_home_page_set">อัปเดตหน้าแรกเริ่มต้นแล้ว</string>
     <string name="move_page_left">ย้ายหน้าไปทางซ้าย</string>
     <string name="move_page_right">ย้ายหน้าไปทางขวา</string>
     <string name="page_order_updated">อัปเดตลำดับของหน้าแล้ว</string>
     <string name="edit_mode_page_strip_default">ค่าเริ่มต้น</string>
     <string name="edit_mode_page_strip_page">หน้า %1$d</string>
-    <string name="edit_mode_page_strip_set_home">Set as home page</string>
-    <string name="edit_mode_page_strip_home_selected">Default home page</string>
+    <string name="edit_mode_page_strip_set_home">ตั้งเป็นหน้าแรก</string>
+    <string name="edit_mode_page_strip_home_selected">หน้าแรกเริ่มต้น</string>
     <string name="edit_mode_page_strip_tip">Drag pages to reorder. Tap the home icon to set your default page.</string>
     <string name="popup_menu">เมนูป็อปอัพ</string>
     <string name="popup_menu_items">รายการเมนูป๊อปอัพ</string>
@@ -647,55 +464,42 @@
     <string name="enable_dock_to_access_qsb_settings">Search bar settings are available when the dock is visible. Tap to show the dock</string>
     <string name="search_bar_label">แถบค้นหา</string>
     <string name="search_bar_settings">การตั้งค่าแถบค้นหา</string>
-    <string name="hotseat_mode_label">วิดเจ็ตแถบค้นหา</string>
-    <string name="hotseat_mode_disabled">ปิด</string>
-    <string name="hotseat_mode_google_search">Google search bar</string>
     <string name="qsb_hotseat_background_transparency">ความทึบของพื้นหลัง</string>
     <string name="qsb_hotseat_stroke_width">ความกว้างของโครงร่าง</string>
     <string name="qsb_hotseat_stroke_color">สีของโครงร่าง</string>
     <string name="corner_radius_label">รัศมีมุม</string>
     <string name="apply_accent_color_label">ใช้งานสีที่เน้น</string>
-    <string name="search_provider">ผู้ให้บริการค้นหา</string>
     <string name="hotseat_background">แสดงพื้นหลัง</string>
     <string name="hotseat_bg_horizontal_inset_left">เส้นขอบซ้าย</string>
     <string name="hotseat_bg_horizontal_inset_right">เว้นขอบขวา</string>
     <string name="hotseat_bg_vertical_inset_top">เว้นขอบบน</string>
     <string name="hotseat_bg_vertical_inset_bottom">เว้นขอบล่าง</string>
     <string name="hotseat_bg_color_label">สีพื้นหลัง</string>
-    <string name="hotseat_bg_corner_radius">Background corner radius</string>
+    <string name="hotseat_bg_corner_radius">รัศมีมุมของพื้นหลัง</string>
     <string name="hotseat_bg_alpha">ความทึบของพื้นหลัง</string>
     <!-- Pause apps shortcut -->
     <string name="pause">พัก</string>
     <string name="pause_apps_dialog_title">พัก %1$s?</string>
     <string name="pause_apps_dialog_message">การแจ้งเตือนสำหรับ %1$s จะถูกพักชั่วคราว</string>
     <string name="paused_apps_dialog_title">พักแอปแล้ว</string>
-    <string name="paused_apps_dialog_message">%1$s was directly paused from the launcher</string>
+    <string name="paused_apps_dialog_message">%1$s ถูกหยุดการทำงานโดยตรงจากแอปหน้าแรก</string>
     <string name="paused_apps_drop_target_label">พักแอป</string>
     <string name="open_in_store_drop_target_label">Open in store</string>
     <string name="dock_icons">จำนวนไอคอนในรายการโปรด</string>
-    <string name="dock_rows">Dock rows</string>
-    <string name="dock_pages">Dock pages</string>
-    <string name="state_folded">%1$s (folded)</string>
-    <string name="state_unfolded">%1$s (unfolded)</string>
-    <string name="folded_label">Folded</string>
-    <string name="unfolded_label">Unfolded</string>
-    <string name="when_folded_label">When folded</string>
-    <string name="when_unfolded_label">When unfolded</string>
-    <string name="unfolded_grid_description">Lawnchair pairs two pages together to fill the larger display</string>
+    <string name="state_folded">%1$s (พับเก็บ)</string>
+    <string name="state_unfolded">%1$s (กางออก)</string>
+    <string name="folded_label">พับเก็บ</string>
+    <string name="unfolded_label">กางออก</string>
+    <string name="when_folded_label">เมื่อพับเก็บ</string>
+    <string name="when_unfolded_label">เมื่อกางออก</string>
+    <string name="unfolded_grid_description">Lawnchair จับคู่หน้าจอสองหน้าเข้าด้วยกันเพื่อเติมพื้นที่บนหน้าจอที่มีขนาดใหญ่</string>
     <string name="foldable_columns_error">The folded value must be less than or equal to the unfolded value. It will be automatically adjusted if needed.</string>
     <string name="hotseat_bottom_space_label">เว้นขอบล่าง</string>
     <string name="page_indicator_height">ความสูงของตัวระบุหน้า</string>
     <!-- Search providers -->
     <string name="search_provider_app_search">ค้นหาแอป</string>
-    <string name="search_provider_custom">ปรับแต่ง</string>
-    <string name="search_provider_sponsored_description">%1$s และ Lawnchair มีข้อตกลงแบ่งรายได้ร่วมกัน\n\nการค้นหาด้วย %1$s ช่วยสนับสนุน Lawnchair</string>
-    <string name="app_label">แอป</string>
-    <string name="website_label">เว็บไซต์</string>
-    <string name="qsb_search_provider_app_required">จำเป็นต้องมีแอป</string>
     <!-- Dock search bar a11y -->
     <string name="label_search">ค้นหา</string>
-    <string name="label_lens">Google Lens</string>
-    <string name="label_voice_search">ค้นหาด้วยเสียง</string>
     <!-- App drawer settings -->
     <string name="hidden_apps_label">แอปที่ซ่อน</string>
     <string name="pref_all_apps_bulk_icon_loading_title">โหลดแอปเป็นชุด</string>
@@ -724,9 +528,9 @@
     <string name="max_folder_columns">จำนวนคอลัมน์สูงสุดของโฟลเดอร์</string>
     <string name="max_folder_rows">จำนวนแถวสูงสุดของโฟลเดอร์</string>
     <string name="folder_animation_speed_label">Folder animation speed</string>
-    <string name="folder_animation_speed_slow">Slow</string>
+    <string name="folder_animation_speed_slow">ช้า</string>
     <string name="folder_animation_speed_default">ค่าเริ่มต้น</string>
-    <string name="folder_animation_speed_fast">Fast</string>
+    <string name="folder_animation_speed_fast">เร็ว</string>
     <!-- Quickstep settings -->
     <string name="quickswitch_ignored_warning">These settings will be ignored because Lawnchair isn\'t set as the Recents screen provider</string>
     <string name="quickstep_incompatible">ระบบไม่สามารถเข้ากันได้</string>
@@ -749,20 +553,9 @@
 
     -->
     <!-- Launcher strings used -->
-    <string name="all_apps_device_search_hint">ค้นหาเว็บและอื่น ๆ</string>
     <string name="all_apps_search_bar_hint">ค้นหา</string>
     <string name="all_apps_no_search_results">No apps found matching \"<xliff:g example="Android" id="query">%1$s</xliff:g>\"
     </string>
-    <string name="all_apps_search_result_suggestions">จากเว็บไซต์</string>
-    <string name="all_apps_search_result_contacts_from_device">รายชื่อติดต่อจากเครื่อง</string>
-    <string name="all_apps_search_result_files">ไฟล์จากเครื่อง</string>
-    <string name="all_apps_search_result_settings_entry_from_device">การตั้งค่าจากเครื่อง</string>
-    <string name="all_apps_search_market_message">ค้นหาแอปเพิ่มเติม</string>
-    <string name="all_apps_search_on_web_message">Search on <xliff:g example="Startpage" id="web_search_provider">%1$s</xliff:g>
-    </string>
-    <string name="error_no_market_or_browser_installed">ยังไม่ได้ติดตั้งแอพสโตร์หรือเบราว์เซอร์</string>
-    <string name="all_apps_search_on_web_general">ค้นหาบนเว็บ</string>
-    <string name="clear_history">ล้างประวัติการค้นหา</string>
     <string name="search_input_action_clear_results">ล้างช่องค้นหา</string>
     <!-- Search settings -->
     <string name="pref_category_search">ค้นหา</string>
@@ -770,76 +563,15 @@
     <string name="pref_search_auto_show_keyboard">แสดงคีย์บอร์ดอัตโนมัติ</string>
     <string name="fuzzy_search_title">การค้นหาแบบคาดเดา</string>
     <string name="fuzzy_search_desc">การจับคูแบบประมาณสำหรับค้นหาแอป</string>
-    <string name="show_suggested_apps_at_drawer_top">แสดงแอปที่แนะนำด้านบนสุดของรายการแอป</string>
-    <string name="perform_wide_search_title">ค้นหาในอุปกรณ์</string>
-    <string name="perform_wide_search_description">ค้นหารายชื่อ, ไฟล์, และตั้งค่า</string>
     <string name="show_hidden_apps_in_search_results">แสดงแอปที่ซ่อนอยู่ในผลลัพธ์</string>
     <string name="hidden_apps_show_name_typed">แสดงเมื่อพิมพ์ชื่อเต็ม</string>
-    <string name="allapps_web_suggestion_provider_label">ผู้ให้บริการคำแนะนำจากเว็บ</string>
-    <string name="allapps_use_web_suggestion_icon_label">Show the web suggestion provider icon in the search bar</string>
-    <string name="allapps_match_qsb_style_label">ให้แถบค้นหาในแถบรายการโปรดทำงานเหมือนกัน</string>
-    <string name="allapps_match_qsb_style_description">Tapping the dock search bar opens the app drawer search view</string>
-    <string name="app_search_algorithm">ขั้นตอนวิธีค้นหา</string>
     <string name="search_algorithm_app_search">ค้นหาแอป</string>
-    <string name="search_algorithm_global_search_on_device">การค้นหาทั้งหมด (ในเครื่อง)</string>
-    <string name="search_algorithm_global_search_via_asi">การค้นหาทั้งหมด (ผ่าน ASI)</string>
-    <string name="custom_search_label">ชื่อเครื่องมือค้นหา</string>
-    <string name="custom_search_url">ลิงค์เครื่องมือค้นหา</string>
-    <string name="custom_search_suggestions_url">ลิงค์คำแนะนำการค้นหา</string>
-    <string name="custom_search_input_hint">&#37;s จะถูกแทนที่ด้วยคำค้นหา</string>
-    <string name="custom_search_suggestions_hint">&#37;s จะถูกแทนที่ด้วยคำค้นหา ผลลัพธ์ต้องอยู่ในรูปแบบ JSON OpenSearch</string>
-    <!-- Labels of each search result types -->
-    <string name="show_search_result_types">แสดงในผลการค้นหา</string>
-    <string name="search_pref_result_apps_and_shortcuts_title">แอปและทางลัด</string>
-    <string name="search_pref_result_shortcuts_title">ทางลัดแอป</string>
-    <string name="search_pref_result_people_title">ผู้คน</string>
-    <string name="search_pref_result_tips_title">คำแนะนำจากอุปกรณ์ Pixel</string>
-    <string name="search_pref_result_settings_title">การตั้งค่า Android</string>
-    <string name="search_pref_result_files_title">ไฟล์</string>
-    <string name="search_pref_result_visual_media_title">รูปถ่ายและวิดีโอ</string>
-    <string name="search_pref_result_audio_media_title">ไฟล์เสียง</string>
-    <string name="search_pref_result_all_files_title">ไฟล์ทั้งหมด</string>
-    <string name="search_pref_result_web_title">การแนะนำเว็ป</string>
-    <string name="search_pref_result_history_title">ประวัติการค้นหา</string>
-    <string name="all_apps_search_result_calculator">เครื่องคิดเลข</string>
-    <string name="search_empty_state_title">เริ่มค้นหา</string>
-    <string name="search_empty_state_no_history_subtitle">ค้นหาแอป รายชื่อติดต่อ และอื่นๆ ผลการค้นหาล่าสุดของคุณจะปรากฏที่นี่</string>
-    <string name="search_empty_state_history_disabled_subtitle">Find apps, contacts, and more</string>
-    <!-- Description for each search result type -->
-    <string name="search_pref_files_search_on">ค้นหาบน</string>
-    <string name="search_pref_result_files_description">สื่อ, ไฟล์, และอื่นๆ</string>
-    <string name="search_pref_result_contacts_description">รายชื่อและอื่น ๆ</string>
-    <string name="search_pref_result_web_provider_description">Via <xliff:g id="web_search_provider">%1$s</xliff:g>
-    </string>
     <!-- Maximum xyz for each search result type -->
     <string name="max_apps_result_count_title">จำนวนผลลัพธ์สูงสุดของแอป</string>
-    <string name="max_people_result_count_title">จำนวนผลลัพธ์สูงสุดของรายชื่อผู้คน</string>
-    <string name="max_file_result_count_title">จำนวนผลลัพธ์สูงสุดของไฟล์</string>
-    <string name="max_settings_entry_result_count_title">จำนวนผลลัพธ์สูงสุดของการตั้งค่าระบบ</string>
-    <string name="max_recent_result_count_title">จำนวนผลลัพธ์สูงสุดของประวัติค้นหา</string>
-    <string name="max_suggestion_result_count_title">จำนวนผลลัพธ์สูงสุดของคำแนะนำ</string>
-    <string name="max_web_suggestion_delay">ความล่าช้าสูงสุดของผู้ให้บริการคำแนะนำเว็บ</string>
     <!-- Permission management -->
     <string name="missing_notification_access_label">ต้องการการอนุญาติให้เข้าถึงการแจ้งเตือน</string>
     <string name="missing_notification_access_desc">To show notification dots, turn on app notifications for <xliff:g id="name" example="My App">%1$s</xliff:g>
     </string>
-    <string name="warn_contact_permission_title">Contacts permission needed</string>
-    <string name="warn_contact_permission_content">To search for contacts, grant contacts and phone permissions to <xliff:g id="name" example="My App">%1$s</xliff:g>
-    </string>
-    <string name="permissions_music_audio">Music and audio access needed</string>
-    <string name="permissions_music_audio_description">To search your music and other audio files, <xliff:g id="name" example="My App">%1$s</xliff:g> needs permission to access your media library</string>
-    <!-- Photos and videos -->
-    <string name="permissions_photos_videos">Photos and videos access needed</string>
-    <string name="permissions_photos_videos_description">To search your photos and videos, <xliff:g id="name" example="My App">%1$s</xliff:g> needs permission to access your media library</string>
-    <string name="permissions_photos_videos_full">Access your full media library?</string>
-    <string name="permissions_photos_videos_full_description">To search all your photos and videos, <xliff:g id="name" example="My App">%1$s</xliff:g> needs full access to your media library</string>
-    <string name="permissions_photos_videos_grant_full">อนุญาตการเข้าถึงสื่ออย่างเต็มรูปแบบ</string>
-    <string name="permissions_photos_videos_manage_selected">จัดการรายการที่เลือก</string>
-    <!-- External storage -->
-    <string name="permissions_external_storage">จำเป็นต้องเข้าถึงที่จัดเก็บข้อมูลภายนอก</string>
-    <string name="permissions_external_storage_description">To search your files, <xliff:g id="name" example="My App">%1$s</xliff:g> needs permission to access your device\'s external storage</string>
-    <string name="permissions_manage_storage">Manage storage access needed</string>
-    <string name="permissions_manage_storage_description">To display your files in search results, <xliff:g id="name" example="My App">%1$s</xliff:g> requires permission to manage all files on your device. This permission is used solely to list files and will not be used to read or change the content of your personal files.</string>
     <string name="permission_desc_wallpaper_base">To display wallpaper previews and include them in backups, <xliff:g id="name" example="My App">%1$s</xliff:g> requires permission %2$s. This is due to system limitations for accessing wallpaper data.</string>
     <string name="permission_desc_ending_read_all_files">เพื่ออ่านไฟล์ทั้งหมดในอุปกรณ์ของคุณ</string>
     <string name="permission_desc_ending_manage_all_files">เพื่อจัดการไฟล์ทั้งหมดในอุปกรณ์ของคุณ</string>
@@ -847,15 +579,39 @@
     <string name="permission_desc_wallpaper_multiple_desc">To display wallpaper previews and include them in backups, <xliff:g id="name" example="My App">%1$s</xliff:g> requires the following permissions. This is due to system limitations for accessing wallpaper data.</string>
     <string name="permission_label_manage_all_files">จัดการไฟล์ทั้งหมดในอุปกรณ์</string>
     <string name="permission_label_read_photos_videos">อ่านรูปภาพและวิดีโอ</string>
-    <string name="manage_storage_access_denied_title">Cannot turn on manage storage access</string>
-    <string name="manage_storage_access_denied_description">Due to Play Store policy, <xliff:g id="name" example="My App">%1$s</xliff:g> cannot request full storage access here. To access all files, please download <xliff:g id="name" example="My App">%1$s</xliff:g> from GitHub. Alternatively, you can grant access to photos, videos, and audio files individually in settings.</string>
     <string name="open_permission_settings">เปิดการตั้งค่า</string>
     <string name="grant_requested_permissions">ให้สิทธิ์</string>
-    <string name="permissions_needed">Permissions needed</string>
     <string name="grant_requested_permissions_tap">แตะเพื่ออนุญาตสิทธิ์</string>
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">หน้าจอหลักถูกล้างแล้ว</string>
-    <string name="lawnchair_actions">Actions</string>
-    <string name="lawnchair_action_failed">Failed to trigger action</string>
-    <string name="please_wait">โปรดรอ…</string>
+    <string name="more_options">More options</string>
+    <string name="back">Back</string>
+    <string name="glass_blur_label">Glass &amp; blur</string>
+    <string name="glass_blur_enable">Use glass &amp; blur</string>
+    <string name="glass_blur_radius">Blur radius</string>
+    <string name="glass_blur_max_opacity">Maximum opacity</string>
+    <string name="glass_blur_max_opacity_description">Each surface keeps its own color and opacity. Opaque ones are capped here so the blur shows through.</string>
+    <string name="glass_panels_label">Menus and panels</string>
+    <string name="glass_surface_folders">Folders and folder icons</string>
+    <string name="glass_surface_dock">Dock background</string>
+    <string name="glass_surface_dock_description">Applies when Dock → Show background is on</string>
+    <string name="glass_surface_search">Search bars</string>
+    <string name="glass_surface_drawer">App drawer, recents and folders backdrop</string>
+    <string name="glass_surface_drawer_description">Off removes the blur behind them. The wallpaper zoom stays.</string>
+    <string name="glass_surface_popups">Popup menus and snackbars</string>
+    <string name="glass_surface_widgets">Widget picker</string>
+    <string name="glass_surface_wallpaper">Home screen wallpaper</string>
+    <string name="glass_surface_wallpaper_description">Keeps the wallpaper blurred behind icons and widgets</string>
+    <string name="glass_smoother_home_label">Smoother home screen blur</string>
+    <string name="glass_wallpaper_access_label">Allow wallpaper access</string>
+    <string name="glass_live_wallpaper_unsupported">This device can\'t blur behind the launcher, and a live wallpaper can\'t be copied to blur it without Shizuku. Turn on live wallpaper capture or choose a static wallpaper to use glass.</string>
+    <string name="glass_live_wallpaper_capture_label">Capture live wallpaper</string>
+    <string name="glass_live_wallpaper_capture_description">Uses Shizuku to copy the live wallpaper while the home screen is open, so glass can blur it. Uses more battery; a lower frame rate uses less.</string>
+    <string name="glass_live_wallpaper_fps_label">Live wallpaper frame rate</string>
+    <string name="glass_live_wallpaper_fps_display">Match display</string>
+    <string name="glass_live_wallpaper_fps_value">%1$d fps</string>
+    <string name="glass_live_wallpaper_capture_no_shizuku">Needs Shizuku. Install and start Shizuku, then come back.</string>
+    <string name="glass_wallpaper_access_required_description">This device can\'t blur behind the launcher, so Lawnchair blurs a copy of your wallpaper itself. Glass needs this access to blur. Live wallpapers can\'t be blurred</string>
+    <string name="glass_smoother_home_description">Allow wallpaper access so Lawnchair blurs your wallpaper once itself, instead of the system blurring it on every frame. Live wallpapers keep the system blur</string>
+    <string name="glass_blur_system_note">The home screen surfaces blur the wallpaper through the system compositor. Where it can\'t blur, Lawnchair blurs a copy of your wallpaper itself. Battery saver turns blur off; the surfaces then use a solid tint.</string>
 </resources>

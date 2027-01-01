@@ -122,10 +122,6 @@ public interface FeatureFlags {
 
 
 
-    boolean enableLauncherIconShapes();
-
-
-
     boolean enableLauncherOverviewInWindow();
 
 
@@ -311,10 +307,6 @@ public interface FeatureFlags {
 
 
     boolean floatingSearchBar();
-
-
-
-    boolean forceMonochromeAppIcons();
 
 
 

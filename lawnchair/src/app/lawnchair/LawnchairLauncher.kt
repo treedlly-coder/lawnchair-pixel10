@@ -30,41 +30,42 @@ import android.view.ViewTreeObserver
 import android.window.SplashScreen
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
+import app.lawnchair.blur.LiveWallpaperCapture
+import app.lawnchair.blur.canBlurLauncherSurfaces
+import app.lawnchair.blur.isLiveWallpaper
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.gestures.GestureController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
-import app.lawnchair.gestures.ui.LawnchairShortcutActivity
-import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.root.RootHelperManager
 import app.lawnchair.root.RootNotAvailableException
 import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.theme.blur.HomeBackdrop
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.LawnchairShortcut
-import app.lawnchair.util.getThemedIconPacksInstalled
+import app.lawnchair.util.FileAccessManager
+import app.lawnchair.util.restartLauncher
 import app.lawnchair.util.unsafeLazy
+import app.lawnchair.views.HomeBackdropView
 import app.lawnchair.views.LawnchairFloatingSurfaceView
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.GestureNavContract
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION
-import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
-import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_WIDGETS_PREDICTION
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.PredictedContainerInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.statemanager.StateManager
@@ -83,8 +84,6 @@ import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 import com.android.launcher3.widget.LauncherWidgetHolder
-import com.android.launcher3.widget.RoundedCornerEnforcement
-import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.android.systemui.shared.system.QuickStepContract
 import com.kieronquinn.app.smartspacer.sdk.client.SmartspacerClient
 import com.patrykmichalik.opto.core.onEach
@@ -96,7 +95,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class LawnchairLauncher : QuickstepLauncher() {
-    private val defaultOverlay by unsafeLazy { OverlayCallbackImpl(this) }
     private val prefs by unsafeLazy { PreferenceManager.getInstance(this) }
     private val preferenceManager2 by unsafeLazy { PreferenceManager2.getInstance(this) }
     private val insetsController: WindowInsetsControllerCompat by lazy {
@@ -132,7 +130,7 @@ class LawnchairLauncher : QuickstepLauncher() {
                 is OverviewState,
                 is AllAppsState,
                 -> {
-                    LawnchairApp.instance.restoreClockInStatusBar()
+                    lawnchairApp?.restoreClockInStatusBar()
                 }
 
                 else -> {
@@ -142,6 +140,28 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
         override fun onStateTransitionComplete(finalState: LauncherState) {}
     }
+    private var homeBackdrop: HomeBackdrop? = null
+
+    /** Whether launcher glass could blur when this launcher was created; see onResume. */
+    private var glassBlurAtCreate = false
+
+    /** Recents can show an app behind the launcher, which the opaque backdrop would hide. */
+    private val homeBackdropStateListener = object : StateManager.StateListener<LauncherState> {
+        override fun onStateTransitionStart(toState: LauncherState) {
+            if (toState.isRecentsViewVisible) {
+                findViewById<HomeBackdropView>(R.id.home_backdrop)?.setShown(false, animate = false)
+                // Recents needs the compositor blur again.
+                depthController.reapplyBlur()
+            }
+        }
+
+        override fun onStateTransitionComplete(finalState: LauncherState) {
+            findViewById<HomeBackdropView>(R.id.home_backdrop)
+                ?.setShown(!finalState.isRecentsViewVisible, animate = true)
+            depthController.reapplyBlur()
+        }
+    }
+
     private val clearSearchStateListener = object : StateManager.StateListener<LauncherState> {
         override fun onStateTransitionComplete(finalState: LauncherState) {
             if (finalState == LauncherState.NORMAL && mAppsView != null && mAppsView.isSearching) {
@@ -158,15 +178,27 @@ class LawnchairLauncher : QuickstepLauncher() {
     val gestureController by unsafeLazy { GestureController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        glassBlurAtCreate = prefs.glassBlurEnabled.get() && canBlurLauncherSurfaces()
         layoutInflater.factory2 = LawnchairLayoutFactory(this)
         super.onCreate(savedInstanceState)
 
         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
-        prefs.feedProvider.subscribeChanges(this, defaultOverlay::reconnect)
-        preferenceManager2.enableFeed.get().distinctUntilChanged().onEach { enable ->
-            defaultOverlay.setEnableFeed(enable)
-        }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
+
+        LiveWallpaperCapture.addListener(liveCaptureListener)
+        // Glass & blur: the launcher blurs the static wallpaper itself, see HomeBackdrop.
+        homeBackdrop = HomeBackdrop.start(this, depthController.depthBlurRadiusPx)?.also { backdrop ->
+            val backdropView = findViewById<HomeBackdropView>(R.id.home_backdrop)
+            backdrop.onDepth = { backdropView?.setDepth(it) }
+            backdrop.onChanged = Runnable {
+                findViewById<HomeBackdropView>(R.id.home_backdrop)?.refresh()
+                // The compositor no longer needs to blur the home wallpaper, or needs to again.
+                depthController.reapplyBlur()
+            }
+            launcher.stateManager.addStateListener(homeBackdropStateListener)
+            // A state restored in super.onCreate() (such as recents) wasn't seen by the listener.
+            backdropView?.setShown(!launcher.stateManager.state.isRecentsViewVisible, animate = false)
+        }
 
         if (prefs.autoLaunchRoot.get()) {
             lifecycleScope.launch {
@@ -201,7 +233,7 @@ class LawnchairLauncher : QuickstepLauncher() {
                 } else {
                     removeStateListener(statusBarClockListener)
                     // Make sure status bar clock is restored when the preference is toggled off
-                    LawnchairApp.instance.restoreClockInStatusBar()
+                    lawnchairApp?.restoreClockInStatusBar()
                 }
             }
         }.launchIn(scope = lifecycleScope)
@@ -221,9 +253,6 @@ class LawnchairLauncher : QuickstepLauncher() {
         prefs.windowCornerRadius.subscribeValues(this) {
             QuickStepContract.sCustomCornerRadius = it.toFloat()
         }
-        preferenceManager2.roundedWidgets.onEach(launchIn = lifecycleScope) {
-            RoundedCornerEnforcement.sRoundedCornerEnabled = it
-        }
         val isWorkspaceDarkText = Themes.getAttrBoolean(this, R.attr.isWorkspaceDarkText)
         preferenceManager2.darkStatusBar.onEach(launchIn = lifecycleScope) { darkStatusBar ->
             systemUiController?.updateUiState(UI_STATE_BASE_WINDOW, isWorkspaceDarkText || darkStatusBar)
@@ -237,14 +266,6 @@ class LawnchairLauncher : QuickstepLauncher() {
             LauncherOptionsPopup.migrateLegacyPreferences(launcher)
         }
 
-        // Handle update from version 12 Alpha 4 to version 12 Alpha 5.
-        if (
-            prefs.themedIcons.get() &&
-            packageManager.getThemedIconPacksInstalled(this).isEmpty()
-        ) {
-            prefs.themedIcons.set(newValue = false)
-        }
-
         colorScheme = themeProvider.colorScheme
 
         showQuickstepWarningIfNecessary()
@@ -252,18 +273,6 @@ class LawnchairLauncher : QuickstepLauncher() {
         reloadIconsIfNeeded()
 
         AppDatabase.INSTANCE.get(this).checkpointSync()
-    }
-
-    override fun onNewIntent(intent: Intent?) {
-        if (intent != null && intent.action == LawnchairShortcutActivity.START_ACTION) {
-            val handlerString = intent.getStringExtra(LawnchairShortcutActivity.EXTRA_HANDLER)
-            val config = handlerString?.let { GestureHandlerConfig.fromString(it) }
-            if (config != null && config.isExternallyInvokable()) {
-                gestureController.handle(config)
-            }
-        }
-
-        super.onNewIntent(intent)
     }
 
     override fun collectStateHandlers(out: MutableList<StateHandler<LauncherState>>) {
@@ -345,12 +354,6 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
-    override fun onUiChangedWhileSleeping() {
-        if (Utilities.ATLEAST_S) {
-            super.onUiChangedWhileSleeping()
-        }
-    }
-
     override fun showDefaultOptions(x: Float, y: Float) {
         val showWallpaperCarousel = "+carousel" in preferenceManager2.launcherPopupOrder.firstCached()
 
@@ -407,23 +410,16 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun makeDefaultActivityOptions(splashScreenStyle: Int): ActivityOptionsWrapper {
         val callbacks = RunnableList()
-        val options = if (Utilities.ATLEAST_Q) {
-            LawnchairQuickstepCompat.activityOptionsCompat.makeCustomAnimation(
-                this,
-                0,
-                0,
-                Executors.MAIN_EXECUTOR.handler,
-                null,
-            ) {
-                callbacks.executeAllAndDestroy()
-            }
-        } else {
-            ActivityOptions.makeBasic()
+        val options = LawnchairQuickstepCompat.activityOptionsCompat.makeCustomAnimation(
+            this,
+            0,
+            0,
+            Executors.MAIN_EXECUTOR.handler,
+            null,
+        ) {
+            callbacks.executeAllAndDestroy()
         }
-        if (Utilities.ATLEAST_T) {
-            options.splashScreenStyle = splashScreenStyle
-        }
-
+        options.splashScreenStyle = splashScreenStyle
         Utilities.allowBGLaunch(options)
         return ActivityOptionsWrapper(options, callbacks)
     }
@@ -461,18 +457,20 @@ class LawnchairLauncher : QuickstepLauncher() {
                 height,
             ),
         )
-        if (Utilities.ATLEAST_T) {
-            options.splashScreenStyle = SplashScreen.SPLASH_SCREEN_STYLE_ICON
-        }
+        options.splashScreenStyle = SplashScreen.SPLASH_SCREEN_STYLE_ICON
         options.launchDisplayId = if (v.display != null) v.display.displayId else Display.DEFAULT_DISPLAY
         val callback = RunnableList()
+        // Nothing reports the end of this animation, so the callbacks run when the launcher is back.
+        addEventCallback(EVENT_RESUMED, callback::executeAllAndDestroy)
         return ActivityOptionsWrapper(options, callback)
     }
 
     override fun onResume() {
         super.onResume()
         restartIfPending()
-        refreshPredictionContainersFromModel()
+        // Wallpaper access may have been granted in settings since.
+        homeBackdrop?.onResume()
+        recheckGlassBlur()
 
         dragLayer.viewTreeObserver.addOnDrawListener(
             object : ViewTreeObserver.OnDrawListener {
@@ -496,16 +494,38 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStateSetEnd(state: LauncherState) {
         super.onStateSetEnd(state)
-        refreshPredictionContainersFromModel()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        homeBackdrop?.onPause()
+    }
+
+    /**
+     * Access, the wallpaper (live or static) or the Shizuku capture may have changed since this
+     * launcher was created, which decides whether glass can blur here: resolve the surfaces
+     * again when it flipped.
+     */
+    private fun recheckGlassBlur() {
+        if (!prefs.glassBlurEnabled.get()) return
+        FileAccessManager.getInstance(this).refresh()
+        isLiveWallpaper(refresh = true)
+        if (canBlurLauncherSurfaces() != glassBlurAtCreate) recreateIfNotScheduled()
+    }
+
+    // Shizuku can come up after the launcher, or stop.
+    private val liveCaptureListener = Runnable {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) recheckGlassBlur()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        LiveWallpaperCapture.removeListener(liveCaptureListener)
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
+        HomeBackdrop.stop(homeBackdrop)
+        homeBackdrop = null
     }
-
-    override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
 
     fun recreateIfNotScheduled() {
         if (sRestartFlags == 0) {
@@ -515,30 +535,11 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     private fun restartIfPending() {
         when {
-            sRestartFlags and FLAG_RESTART != 0 -> lawnchairApp.restart(false)
+            sRestartFlags and FLAG_RESTART != 0 -> restartLauncher(this)
 
             sRestartFlags and FLAG_RECREATE != 0 -> {
                 sRestartFlags = 0
                 recreate()
-            }
-        }
-    }
-
-    private fun refreshPredictionContainersFromModel() {
-        LauncherAppState.getInstance(this).model.loadAsync { dataModel ->
-            if (dataModel == null || isDestroyed) return@loadAsync
-
-            val predictedContainers = synchronized(dataModel) {
-                listOf(
-                    dataModel.itemsIdMap[CONTAINER_ALL_APPS_PREDICTION] as? PredictedContainerInfo,
-                    dataModel.itemsIdMap[CONTAINER_HOTSEAT_PREDICTION] as? PredictedContainerInfo,
-                    dataModel.itemsIdMap[CONTAINER_WIDGETS_PREDICTION] as? PredictedContainerInfo,
-                ).filterNotNull()
-            }
-
-            Executors.MAIN_EXECUTOR.execute {
-                if (isDestroyed) return@execute
-                predictedContainers.forEach(::bindPredictedContainerInfo)
             }
         }
     }

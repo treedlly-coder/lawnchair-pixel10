@@ -33,17 +33,12 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.util.Preconditions;
-import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
-
-import app.lawnchair.preferences2.PreferenceManager2;
 
 public class DeleteDropTarget extends ButtonDropTarget {
 
     private final StatsLogManager mStatsLogManager;
 
     private StatsLogManager.LauncherEvent mLauncherEvent;
-
-    private final PreferenceManager2 pref2;
 
     public DeleteDropTarget(Context context) {
         this(context, null, 0);
@@ -56,7 +51,6 @@ public class DeleteDropTarget extends ButtonDropTarget {
     public DeleteDropTarget(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
         this.mStatsLogManager = StatsLogManager.newInstance(context);
-        pref2 = PreferenceManager2.getInstance(context);
     }
 
     @Override
@@ -119,14 +113,8 @@ public class DeleteDropTarget extends ButtonDropTarget {
         }
     }
 
-    private boolean isCanDrop(ItemInfo item){
-        return !(item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION ||
-                item.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER);
-    }
-
     private boolean canRemove(ItemInfo item) {
-        boolean isDeckLayoutFirst = PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout());
-        return isDeckLayoutFirst ? isCanDrop(item) : item.id != ItemInfo.NO_ID;
+        return item.id != ItemInfo.NO_ID;
     }
 
     /**
@@ -169,8 +157,6 @@ public class DeleteDropTarget extends ButtonDropTarget {
         // because we already remove the drag view from the folder (if the drag originated from
         // a folder) in Folder.beginDrag()
         CharSequence announcement = getContext().getString(R.string.item_removed);
-        if (!PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
-            mDropTargetHandler.onAccessibilityDelete(view, item, announcement);
-        }
+        mDropTargetHandler.onAccessibilityDelete(view, item, announcement);
     }
 }

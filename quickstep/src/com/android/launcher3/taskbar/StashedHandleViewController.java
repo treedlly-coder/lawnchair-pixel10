@@ -34,7 +34,6 @@ import android.view.ViewOutlineProvider;
 
 import com.android.launcher3.ConstantItem;
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
@@ -153,9 +152,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                         stashedCenterX + mStashedHandleWidth / 2,
                         stashedCenterY + mStashedHandleHeight / 2);
                 mStashedHandleView.updateSampledRegion(mStashedHandleBounds);
-                mStashedHandleRadius = Flags.enableLauncherIconShapes()
-                        ? getShapedTaskbarRadius(mActivity)
-                        : view.getHeight() / 2f;
+                mStashedHandleRadius = getShapedTaskbarRadius(mActivity);
                 outline.setRoundRect(mStashedHandleBounds, mStashedHandleRadius);
             }
         });
@@ -229,9 +226,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
             int heightDiff = (mTaskbarSize - visualBounds.height()) / 2;
             visualBounds.top -= heightDiff;
             visualBounds.bottom += heightDiff;
-            startRadius = Flags.enableLauncherIconShapes()
-                    ? getShapedTaskbarRadius(mActivity)
-                    : visualBounds.height() / 2f;
+            startRadius = getShapedTaskbarRadius(mActivity);
         }
 
         final RevealOutlineAnimation handleRevealProvider = new RoundedRectRevealOutlineProvider(

@@ -26,7 +26,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
-import app.lawnchair.util.isOnePlusStock
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 
@@ -46,7 +45,7 @@ fun QuickstepPreferences(
             id = 0,
             adapter = prefs.recentsActionScreenshot.getAdapter(),
             label = stringResource(id = R.string.action_screenshot),
-        ).takeIf { !isOnePlusStock },
+        ),
         RecentsQuickAction(
             id = 1,
             adapter = prefs.recentsActionShare.getAdapter(),

@@ -19,6 +19,7 @@
 package app.lawnchair.preferences2
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.migrations.SharedPreferencesView
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -27,6 +28,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.lawnchair.gestures.config.GestureHandlerConfig
 import com.android.launcher3.LauncherFiles
 
 class SharedPreferencesMigration(private val context: Context) {
@@ -34,7 +36,7 @@ class SharedPreferencesMigration(private val context: Context) {
     private val sharedPreferencesName = LauncherFiles.SHARED_PREFERENCES_KEY
     private val keys = mapOf(
         "pref_darkStatusBar" to "dark_status_bar", "pref_dockSearchBar" to "dock_search_bar",
-        "pref_iconShape" to "icon_shape", "pref_themedHotseatQsb" to "themed_hotseat_qsb",
+        "pref_themedHotseatQsb" to "themed_hotseat_qsb",
         "pref_accentColor2" to "accent_color", "hidden-app-set" to "hidden_apps",
         "pref_showStatusBar" to "show_status_bar", "pref_showSysUiScrim" to "show_top_shadow",
         "pref_hideAppSearchBar" to "hide_app_drawer_search_bar", "pref_enableFontSelection" to "enable_font_selection",
@@ -44,7 +46,7 @@ class SharedPreferencesMigration(private val context: Context) {
         "pref_allAppsIconLabels" to "show_icon_labels_in_drawer", "pref_textSizeFactor" to "home_icon_label_size_factor",
         "pref_allAppsTextSizeFactor" to "drawer_icon_label_size_factor", "pref_allAppsCellHeightMultiplier" to "drawer_cell_height_factor",
         "pref_useFuzzySearch" to "enable_fuzzy_search", "pref_smartSpaceEnable" to "enable_smartspace",
-        "pref_enableMinusOne" to "enable_feed", "pref_enableIconSelection" to "enable_icon_selection",
+        "pref_enableIconSelection" to "enable_icon_selection",
         "pref_showComponentName" to "show_component_names", "pref_allAppsColumns" to "drawer_columns",
         "pref_folderColumns" to "folder_columns",
         "pref_maxSearchResultCount" to "max_search_result_count",
@@ -90,4 +92,28 @@ class SharedPreferencesMigration(private val context: Context) {
 
         mutablePreferences.toPreferences()
     }
+}
+
+/** Keep the current workspace, including any folders the old layout created. */
+internal object DrawerLayoutMigration : DataMigration<Preferences> {
+    private val drawerless = booleanPreferencesKey("enable_lawn_deck")
+    private val showLayout = booleanPreferencesKey("show_deck_layout")
+    private val swipeUp = stringPreferencesKey("swipe_up_gesture_handler")
+
+    override suspend fun shouldMigrate(currentData: Preferences) =
+        drawerless in currentData || showLayout in currentData
+
+    override suspend fun migrate(currentData: Preferences): Preferences =
+        currentData.toMutablePreferences().apply {
+            // The old layout forced NoOp. Restore the drawer default only in that case.
+            if (currentData[drawerless] == true &&
+                currentData[swipeUp] == GestureHandlerConfig.toString(GestureHandlerConfig.NoOp)
+            ) {
+                remove(swipeUp)
+            }
+            remove(drawerless)
+            remove(showLayout)
+        }
+
+    override suspend fun cleanUp() = Unit
 }

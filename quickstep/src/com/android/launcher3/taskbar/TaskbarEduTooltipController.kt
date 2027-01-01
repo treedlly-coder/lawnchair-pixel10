@@ -196,26 +196,19 @@ open class TaskbarEduTooltipController(context: Context) :
             val splitscreenAnim = requireViewById<LottieAnimationView>(R.id.splitscreen_animation)
             splitscreenAnim.contentDescription =
                 context.getString(R.string.taskbar_edu_split_screen_animation_description)
-            val suggestionsAnim = requireViewById<LottieAnimationView>(R.id.suggestions_animation)
-            suggestionsAnim.contentDescription =
-                context.getString(R.string.taskbar_edu_suggested_app_animation_description)
             val pinningAnim = requireViewById<LottieAnimationView>(R.id.pinning_animation)
             pinningAnim.contentDescription =
                 context.getString(R.string.taskbar_edu_pinning_animation_description)
             val pinningEdu = requireViewById<View>(R.id.pinning_edu)
+            val showPinning = activityContext.isTransientTaskbar && enableTaskbarPinning()
+            pinningEdu.visibility = if (showPinning) VISIBLE else GONE
             splitscreenAnim.supportLightTheme()
-            suggestionsAnim.supportLightTheme()
             pinningAnim.supportLightTheme()
-            handleEduAnimations(listOf(splitscreenAnim, suggestionsAnim, pinningAnim))
-            if (activityContext.isTransientTaskbar) {
-                splitscreenAnim.setAnimation(R.raw.taskbar_edu_splitscreen_transient)
-                suggestionsAnim.setAnimation(R.raw.taskbar_edu_suggestions_transient)
-                pinningEdu.visibility = if (enableTaskbarPinning()) VISIBLE else GONE
-            } else {
-                splitscreenAnim.setAnimation(R.raw.taskbar_edu_splitscreen_persistent)
-                suggestionsAnim.setAnimation(R.raw.taskbar_edu_suggestions_persistent)
-                pinningEdu.visibility = GONE
-            }
+            splitscreenAnim.setAnimation(
+                if (activityContext.isTransientTaskbar) R.raw.taskbar_edu_splitscreen_transient
+                else R.raw.taskbar_edu_splitscreen_persistent
+            )
+            handleEduAnimations(listOf(splitscreenAnim, pinningAnim))
 
             TypefaceUtils.setTypeface(
                 requireViewById(R.id.taskbar_edu_title),
@@ -226,10 +219,6 @@ open class TaskbarEduTooltipController(context: Context) :
                 FontFamily.GSF_BODY_MEDIUM,
             )
             TypefaceUtils.setTypeface(
-                requireViewById(R.id.suggestions_text),
-                FontFamily.GSF_BODY_MEDIUM,
-            )
-            TypefaceUtils.setTypeface(
                 requireViewById(R.id.pinning_text),
                 FontFamily.GSF_BODY_MEDIUM,
             )
@@ -237,20 +226,13 @@ open class TaskbarEduTooltipController(context: Context) :
             // Set up layout parameters.
             content.updateLayoutParams { width = MATCH_PARENT }
             updateLayoutParams<MarginLayoutParams> {
+                width =
+                    resources.getDimensionPixelSize(
+                        if (showPinning) R.dimen.taskbar_edu_features_tooltip_width_with_two_features
+                        else R.dimen.taskbar_edu_features_tooltip_width_with_one_feature
+                    )
                 if (activityContext.isTransientTaskbar) {
-                    width =
-                        resources.getDimensionPixelSize(
-                            if (enableTaskbarPinning())
-                                R.dimen.taskbar_edu_features_tooltip_width_with_three_features
-                            else R.dimen.taskbar_edu_features_tooltip_width_with_two_features
-                        )
-
                     bottomMargin += activityContext.deviceProfile.taskbarProfile.height
-                } else {
-                    width =
-                        resources.getDimensionPixelSize(
-                            R.dimen.taskbar_edu_features_tooltip_width_with_two_features
-                        )
                 }
             }
 

@@ -21,6 +21,7 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.os.Handler
+import android.os.UserManager
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,12 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.android.launcher3.AppFilter
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.Utilities
 import com.android.launcher3.icons.cache.CacheLookupFlag.Companion.DEFAULT_LOOKUP_FLAG
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
+import com.android.launcher3.util.SafeCloseable
 import java.util.Comparator.comparing
 import java.util.Locale
 
@@ -46,29 +47,46 @@ fun appsState(
 ): State<List<App>> {
     val context = LocalContext.current
     val appsState = remember { mutableStateOf(emptyList<App>()) }
-    DisposableEffect(Unit) {
-        Utilities.postAsyncCallback(Handler(MODEL_EXECUTOR.looper)) {
-            val launcherApps = context.getSystemService(LauncherApps::class.java)
-
-            if (launcherApps != null) {
-                appsState.value = UserCache.INSTANCE.get(context).userProfiles.asSequence()
-                    .flatMap {
-                        try {
-                            launcherApps.getActivityList(null, it)
-                        } catch (e: SecurityException) {
-                            // Lawnchair-Note: Android 17 QPR2 Beta 3 crash when accessing activity list with null pkgName for non-Main user
-                            // Ref: https://issuetracker.google.com/issues/547643926
-                            Log.e("LC-AppsList", "Failed to get activity list for user $it", e)
+    DisposableEffect(context) {
+        val handler = Handler(MODEL_EXECUTOR.looper)
+        var listener: SafeCloseable? = null
+        val reload = Runnable {
+            val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return@Runnable
+            val users = context.getSystemService(UserManager::class.java) ?: return@Runnable
+            appsState.value = UserCache.INSTANCE.get(context).userProfiles.asSequence()
+                .flatMap { user ->
+                    try {
+                        if (users.isQuietModeEnabled(user) || !users.isUserUnlocked(user)) {
                             emptyList()
+                        } else {
+                            launcherApps.getActivityList(null, user)
                         }
+                    } catch (e: SecurityException) {
+                        // Android 17 can deny a secondary profile's activity list (issue 547643926).
+                        Log.w("LC-AppsList", "Profile unavailable", e)
+                        emptyList()
                     }
-                    .filter { filter.shouldShowApp(it.componentName) }
-                    .map { App(context, it) }
-                    .sortedWith(comparator)
-                    .toList()
+                }
+                .filter { filter.shouldShowApp(it.componentName) }
+                .map { App(context, it) }
+                .sortedWith(comparator)
+                .toList()
+        }
+        // UserCache dispatches and updates its listeners on the model executor.
+        handler.post {
+            listener = UserCache.INSTANCE.get(context).addUserEventListener { _, _ ->
+                appsState.value = emptyList()
+                handler.removeCallbacks(reload)
+                handler.post(reload)
+            }
+            reload.run()
+        }
+        onDispose {
+            handler.post {
+                listener?.close()
+                handler.removeCallbacks(reload)
             }
         }
-        onDispose { }
     }
     return appsState
 }

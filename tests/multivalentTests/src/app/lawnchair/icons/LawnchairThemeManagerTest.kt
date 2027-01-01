@@ -16,23 +16,13 @@
 
 package app.lawnchair.icons
 
-import android.graphics.Color
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.ColorDrawable
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
-import android.util.DisplayMetrics
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import app.lawnchair.preferences.PreferenceManager
 import com.android.launcher3.FakeLauncherPrefs
-import com.android.launcher3.Flags
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager
-import com.android.launcher3.icons.BaseIconFactory
-import com.android.launcher3.icons.BitmapInfo
-import com.android.launcher3.icons.mono.MonoIconThemeControllerTest.Companion.ensureBitmapSerializationSupported
 import com.android.launcher3.util.AllModulesForTest
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.FakePrefsModule
@@ -50,7 +40,6 @@ import org.junit.runner.RunWith
 class LawnchairThemeManagerTest {
 
     @get:Rule val context = SandboxApplication()
-    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private lateinit var themeManager: ThemeManager
     private lateinit var prefs: PreferenceManager
@@ -60,78 +49,21 @@ class LawnchairThemeManagerTest {
         context.initDaggerComponent(DaggerLawnchairThemeManagerTestComponent.builder())
         themeManager = ThemeManager.INSTANCE[context]
         prefs = PreferenceManager.INSTANCE[context]
-        themeManager.isMonoThemeEnabled = false
-        prefs.forceIconMonochrome.set(false)
         waitForPreferenceChanges()
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FORCE_MONOCHROME_APP_ICONS)
-    fun `force monochrome themes unsupported adaptive icons`() {
-        ensureBitmapSerializationSupported()
-        prefs.forceIconMonochrome.set(true)
-        themeManager.isMonoThemeEnabled = true
-        waitForPreferenceChanges()
-
-        val themedBitmap = themeManager.themeController!!.createThemedBitmap(
-            adaptiveIcon(monochrome = null),
-            BitmapInfo.LOW_RES_INFO,
-            BaseIconFactory(context, DisplayMetrics.DENSITY_MEDIUM, 30),
-        )
-
-        assertThat(themedBitmap).isNotNull()
-    }
-
-    @Test
-    fun `disabled force monochrome only themes supported adaptive icons`() {
-        themeManager.isMonoThemeEnabled = true
-        waitForPreferenceChanges()
-        val iconFactory = BaseIconFactory(context, DisplayMetrics.DENSITY_MEDIUM, 30)
-
-        assertThat(
-            themeManager.themeController!!.createThemedBitmap(
-                adaptiveIcon(monochrome = ColorDrawable(Color.RED)),
-                BitmapInfo.LOW_RES_INFO,
-                iconFactory,
-            )
-        ).isNotNull()
-        assertThat(
-            themeManager.themeController!!.createThemedBitmap(
-                adaptiveIcon(monochrome = null),
-                BitmapInfo.LOW_RES_INFO,
-                iconFactory,
-            )
-        ).isNull()
-    }
-
-    @Test
-    fun `force monochrome does not enable themed icons`() {
-        prefs.forceIconMonochrome.set(true)
-        waitForPreferenceChanges()
-        assertThat(themeManager.themeController).isNull()
-
-        prefs.forceIconMonochrome.set(false)
-        waitForPreferenceChanges()
-        assertThat(themeManager.themeController).isNull()
-    }
-
-    @Test
-    fun `force monochrome change updates icon state and notifies listeners`() {
-        themeManager.isMonoThemeEnabled = true
-        waitForPreferenceChanges()
+    fun `changing shadow background updates the icon state and notifies listeners`() {
         val previousState = themeManager.iconState
         var callbackCalled = false
         themeManager.addChangeListener { callbackCalled = true }
 
-        prefs.forceIconMonochrome.set(true)
+        prefs.shadowBGIcons.set(!prefs.shadowBGIcons.get())
         waitForPreferenceChanges()
 
         assertThat(themeManager.iconState).isNotEqualTo(previousState)
         assertThat(callbackCalled).isTrue()
     }
-
-    private fun adaptiveIcon(monochrome: ColorDrawable?) =
-        AdaptiveIconDrawable(ColorDrawable(Color.BLACK), null, monochrome)
 
     private fun waitForPreferenceChanges() {
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}

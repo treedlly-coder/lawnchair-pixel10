@@ -30,20 +30,13 @@ import java.util.Objects;
  */
 public class CellPosMapper {
 
-    public static final CellPosMapper DEFAULT = new CellPosMapper(false, -1, 1, 1);
+    public static final CellPosMapper DEFAULT = new CellPosMapper(false, -1);
     private final boolean mHasVerticalHotseat;
     private final int mNumOfHotseat;
-    private final int mNumHotseatRows;
 
     public CellPosMapper(boolean hasVerticalHotseat, int numOfHotseat) {
-        this(hasVerticalHotseat, numOfHotseat, 1, 1);
-    }
-
-    public CellPosMapper(boolean hasVerticalHotseat, int numOfHotseat, int numHotseatRows,
-            int numHotseatPages) {
         mHasVerticalHotseat = hasVerticalHotseat;
         mNumOfHotseat = numOfHotseat;
-        mNumHotseatRows = Math.max(1, numHotseatRows);
     }
 
     private static boolean isHotseatContainer(int container) {
@@ -52,19 +45,14 @@ public class CellPosMapper {
 
     /**
      * Maps the position in model to the position in view.
-     * Hotseat model screenId is a flat rank; presenter screenId is the dock page index.
+     * Hotseat model screenId is a flat rank; the single dock uses presenter screen 0.
      */
     public CellPos mapModelToPresenter(ItemInfo info) {
         if (isHotseatContainer(info.container) && mNumOfHotseat > 0) {
             if (mHasVerticalHotseat) {
                 return new CellPos(0, mNumOfHotseat - info.screenId - 1, 0);
             }
-            int slotsPerPage = Math.max(1, mNumOfHotseat * mNumHotseatRows);
-            int page = info.screenId / slotsPerPage;
-            int local = info.screenId % slotsPerPage;
-            int cellX = local % mNumOfHotseat;
-            int cellY = local / mNumOfHotseat;
-            return new CellPos(cellX, cellY, page);
+            return new CellPos(info.screenId, 0, 0);
         }
         return new CellPos(info.cellX, info.cellY, info.screenId);
     }
@@ -77,12 +65,6 @@ public class CellPosMapper {
         if (isHotseatContainer(container)) {
             if (mHasVerticalHotseat && mNumOfHotseat > 0) {
                 presenterScreen = mNumOfHotseat - presenterY - 1;
-            } else if (!mHasVerticalHotseat && mNumOfHotseat > 0) {
-                // presenterScreen is the dock page index (0-based)
-                int page = Math.max(0, presenterScreen);
-                int slotsPerPage = Math.max(1, mNumOfHotseat * mNumHotseatRows);
-                int localRank = presenterY * mNumOfHotseat + presenterX;
-                presenterScreen = page * slotsPerPage + localRank;
             } else if (!mHasVerticalHotseat) {
                 presenterScreen = presenterX;
             }
@@ -98,7 +80,7 @@ public class CellPosMapper {
         private final int mColumnCount;
 
         public TwoPanelCellPosMapper(int columnCount) {
-            super(false, -1, 1, 1);
+            super(false, -1);
             mColumnCount = columnCount;
         }
 

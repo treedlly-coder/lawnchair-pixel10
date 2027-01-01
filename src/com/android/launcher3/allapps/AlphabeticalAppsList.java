@@ -153,6 +153,11 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         onAppsUpdated();
     }
 
+    /** Drawer visibility is independent of the personal, work and private profile matchers. */
+    protected boolean isAppVisible(AppInfo app) {
+        return true;
+    }
+
     /**
      * Sets the adapter to notify when this dataset changes.
      */
@@ -247,15 +252,18 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         mApps.clear();
         mPrivateApps.clear();
 
+        // setSearchResults(null) reuses these lists. Keep their filters even if the store
+        // changes while a separate list of search results is on screen.
         Stream<AppInfo> appSteam = Stream.of(mAllAppsStore.getApps());
-        Stream<AppInfo> privateAppStream = Stream.of(mAllAppsStore.getApps());
-
-        if (!hasSearchResults() && mItemFilter != null) {
+        if (mItemFilter != null) {
             appSteam = appSteam.filter(mItemFilter);
-            if (mPrivateProviderManager != null) {
-                privateAppStream = privateAppStream
-                        .filter(mPrivateProviderManager.getItemInfoMatcher());
-            }
+        }
+        appSteam = appSteam.filter(this::isAppVisible);
+        Stream<AppInfo> privateAppStream = Stream.empty();
+        if (mPrivateProviderManager != null) {
+            privateAppStream = Stream.of(mAllAppsStore.getApps())
+                    .filter(mPrivateProviderManager.getItemInfoMatcher())
+                    .filter(this::isAppVisible);
         }
         appSteam = appSteam.sorted(mAppNameComparator);
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
@@ -570,11 +578,6 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
 
     public PrivateProfileManager getPrivateProfileManager() {
         return mPrivateProviderManager;
-    }
-
-    /** Returns true when this list is the Work tab (work-only apps). */
-    public boolean isWorkAppsList() {
-        return mWorkProviderManager != null;
     }
 
     public void dump(String prefix, PrintWriter writer) {

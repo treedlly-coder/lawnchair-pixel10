@@ -35,9 +35,6 @@ open class TaskbarSearchSessionController : ResourceBasedOverride, AllAppsTransi
     /** Destroy the search session. */
     open fun onDestroy() = Unit
 
-    /** Updates the predicted items shown in the zero-state. */
-    open fun setZeroStatePredictedItems(items: List<ItemInfo>) = Unit
-
     /** Updates the search suggestions shown in the zero-state. */
     open fun setZeroStateSearchSuggestions(items: List<ItemInfo>) = Unit
 

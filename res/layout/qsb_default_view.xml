@@ -39,7 +39,7 @@
             android:clickable="true"
             android:gravity="center_vertical"
             android:paddingStart="16dp"
-            android:text="@string/abandoned_search"
+            android:text="@string/search_provider_app_search"
             android:textAppearance="?android:textAppearanceMedium"
             android:textColor="?android:attr/textColorSecondary" />
 

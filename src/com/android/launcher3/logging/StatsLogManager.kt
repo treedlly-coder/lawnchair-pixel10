@@ -312,13 +312,6 @@ open class StatsLogManager protected constructor(@JvmField protected val mContex
         @UiEvent(doc = "Current grid size is changed to 5x5") LAUNCHER_GRID_SIZE_5_BY_5(2186),
         @UiEvent(doc = "Current grid size is changed to 5x6") LAUNCHER_GRID_SIZE_5_BY_6(2187),
         @UiEvent(doc = "Current grid size is changed to 6x5") LAUNCHER_GRID_SIZE_6_BY_5(2188),
-        @UiEvent(doc = "App icon shape changed to Circle") LAUNCHER_ICON_SHAPE_CIRCLE(2229),
-        @UiEvent(doc = "App icon shape changed to Square") LAUNCHER_ICON_SHAPE_SQUARE(2230),
-        @UiEvent(doc = "App icon shape changed to 4-sided Cookie")
-        LAUNCHER_ICON_SHAPE_FOUR_SIDED_COOKIE(2231),
-        @UiEvent(doc = "App icon shape changed to 7-sided Cookie")
-        LAUNCHER_ICON_SHAPE_SEVEN_SIDED_COOKIE(2232),
-        @UiEvent(doc = "App icon shape changed to Arch") LAUNCHER_ICON_SHAPE_ARCH(2233),
         @UiEvent(doc = "Launcher entered into AllApps state.") LAUNCHER_ALLAPPS_ENTRY(692),
         @UiEvent(doc = "Launcher exited from AllApps state.") LAUNCHER_ALLAPPS_EXIT(693),
         @UiEvent(doc = "User closed the AllApps keyboard.") LAUNCHER_ALLAPPS_KEYBOARD_CLOSED(694),
@@ -401,10 +394,6 @@ open class StatsLogManager protected constructor(@JvmField protected val mContex
         LAUNCHER_WIDGET_RESIZE_COMPLETED(824),
         @UiEvent(doc = "User reconfigured a widget on their home screen.")
         LAUNCHER_WIDGET_RECONFIGURED(821),
-        @UiEvent(doc = "User enabled themed icons option in wallpaper & style settings.")
-        LAUNCHER_THEMED_ICON_ENABLED(836),
-        @UiEvent(doc = "User disabled themed icons option in wallpaper & style settings.")
-        LAUNCHER_THEMED_ICON_DISABLED(837),
         @UiEvent(doc = "User tapped on 'Turn on work apps' button in all apps window.")
         LAUNCHER_TURN_ON_WORK_APPS_TAP(838),
         @UiEvent(doc = "User tapped on 'Turn off work apps' button in all apps window.")

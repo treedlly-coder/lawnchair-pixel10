@@ -29,7 +29,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
-import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -40,7 +39,6 @@ import androidx.annotation.NonNull;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherModel.ModelUpdateTask;
 import com.android.launcher3.LauncherSettings.Favorites;
-import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.icons.IconCache;
@@ -52,7 +50,6 @@ import com.android.launcher3.pm.PackageInstallInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.shortcuts.ShortcutRequest;
 import com.android.launcher3.util.ApiWrapper;
-import com.android.launcher3.util.ApplicationInfoWrapper;
 import com.android.launcher3.util.FlagOp;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ItemInfoMatcher;
@@ -69,10 +66,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import app.lawnchair.deck.LawndeckManager;
 import app.lawnchair.preferences.PreferenceManager;
-import app.lawnchair.preferences2.PreferenceManager2;
-import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 
 /**
  * Handles updates due to changes in package manager (app installed/updated/removed)
@@ -171,22 +165,6 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                     PreferenceManager pm = PreferenceManager.getInstance(context);
                     if (packages[i].equals(pm.getIconPackPackage().get())) {
                         pm.getIconPackPackage().set("");
-                    }
-                    if (packages[i].equals(pm.getThemedIconPackPackage().get())) {
-                        pm.getThemedIconPackPackage().set("");
-                    }
-                    final boolean isThemedIconsAvailable = context.getPackageManager()
-                            .queryIntentActivityOptions(
-                                    new ComponentName(context.getApplicationInfo().packageName,
-                                            context.getApplicationInfo().className),
-                                    null,
-                                    new Intent(context.getResources().getString(R.string.icon_packs_intent_name)),
-                                    PackageManager.GET_RESOLVED_FILTER)
-                            .stream().map(it -> it.activityInfo.packageName)
-                            .noneMatch(it -> new ApplicationInfoWrapper(context, it, mUser)
-                                .isInstalled());
-                    if (isThemedIconsAvailable) {
-                        pm.getThemedIcons().set(false);
                     }
                 }
                 // Fall through
@@ -462,16 +440,6 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                 dataModel.widgetsModel.update(new PackageUserKey(packages[i], mUser));
             }
             taskController.bindUpdatedWidgets(dataModel);
-            
-            // If deck layout is enabled, add newly installed apps to workspace with categorization
-            PreferenceManager2 pref2 = PreferenceManager2.INSTANCE.get(context);
-            if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
-                LawndeckManager deckManager = new LawndeckManager(context);
-                ModelWriter modelWriter = taskController.getModelWriter();
-                for (int i = 0; i < packageCount; i++) {
-                    deckManager.addNewlyInstalledApp(packages[i], mUser, modelWriter, dataModel);
-                }
-            }
         }
     }
 

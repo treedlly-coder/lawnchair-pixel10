@@ -92,7 +92,7 @@ class PinToTaskbarShortcut<T>(
         val dp: DeviceProfile = mTarget.deviceProfile
         var targetIdx = -1
 
-        val totalSlots = dp.numShownHotseatIcons * dp.numHotseatRows
+        val totalSlots = dp.numShownHotseatIcons
         for (i in 0 until totalSlots) {
             if (mPinnedInfoList[i] == null) {
                 targetIdx = i
@@ -100,8 +100,9 @@ class PinToTaskbarShortcut<T>(
             }
         }
 
-        val cellX = if (dp.isVerticalBarLayout()) 0 else targetIdx % dp.numShownHotseatIcons
-        val cellY = if (dp.isVerticalBarLayout()) (dp.numShownHotseatIcons - (targetIdx + 1)) else targetIdx / dp.numShownHotseatIcons
+        if (targetIdx < 0) return
+        val cellX = if (dp.isVerticalBarLayout()) 0 else targetIdx
+        val cellY = if (dp.isVerticalBarLayout()) totalSlots - targetIdx - 1 else 0
 
         writer.addItemToDatabase(newInfo, CONTAINER_HOTSEAT, mItemInfo.screenId, cellX, cellY)
     }

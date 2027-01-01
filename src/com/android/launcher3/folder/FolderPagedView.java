@@ -29,7 +29,6 @@ import android.util.ArrayMap;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewDebug;
 
@@ -106,7 +105,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     private boolean mViewsBound = false;
 
     private boolean mCanAnnouncePageDescription;
-    private boolean mDisallowPagedViewInterceptForIconSwipe; // Lawnchair: Icon swipe gesture feature
 
     public FolderPagedView(Context context, AttributeSet attrs) {
         this(
@@ -165,91 +163,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             mFocusIndicatorHelper.draw(canvas);
             super.dispatchDraw(canvas);
         }
-    }
-
-    // Lawnchair: Icon swipe gesture feature
-    @Override
-    public boolean onInterceptTouchEvent(MotionEvent ev) {
-        if (shouldSkipPagedViewInterceptionForIconSwipe(ev)) {
-            return false;
-        }
-        return super.onInterceptTouchEvent(ev);
-    }
-
-    // Lawnchair: Icon swipe gesture feature
-    private boolean shouldSkipPagedViewInterceptionForIconSwipe(MotionEvent ev) {
-        switch (ev.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                mDisallowPagedViewInterceptForIconSwipe = isTouchOnIconWithHorizontalSwipeGesture(
-                        ev.getX(), ev.getY());
-                if (mDisallowPagedViewInterceptForIconSwipe) {
-                    resetTouchState();
-                    return true;
-                }
-                return false;
-
-            case MotionEvent.ACTION_MOVE:
-                return mDisallowPagedViewInterceptForIconSwipe;
-
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                boolean shouldSkip = mDisallowPagedViewInterceptForIconSwipe;
-                mDisallowPagedViewInterceptForIconSwipe = false;
-                if (shouldSkip) {
-                    resetTouchState();
-                }
-                return shouldSkip;
-
-            default:
-                return false;
-        }
-    }
-
-    // Lawnchair: Icon swipe gesture feature
-    private boolean isTouchOnIconWithHorizontalSwipeGesture(float x, float y) {
-        BubbleTextView touchedIcon = findIconAtPosition(x, y);
-        return touchedIcon != null && touchedIcon.hasConfiguredHorizontalIconSwipeGesture();
-    }
-
-    /** Lawnchair: Find icon at specific position */
-    private BubbleTextView findIconAtPosition(float x, float y) {
-        for (int i = getChildCount() - 1; i >= 0; i--) {
-            View page = getChildAt(i);
-            if (!(page instanceof CellLayout cellLayout)) {
-                continue;
-            }
-            float localX = x - page.getLeft();
-            float localY = y - page.getTop();
-            if (!Utilities.pointInView(cellLayout, localX, localY, 0)) {
-                continue;
-            }
-            BubbleTextView foundView = findIconInCellLayout(cellLayout, localX, localY);
-            if (foundView != null) {
-                return foundView;
-            }
-        }
-        return null;
-    }
-
-    /** Lawnchair: Find icon in cell layout */
-    private BubbleTextView findIconInCellLayout(CellLayout cellLayout, float x, float y) {
-        ShortcutAndWidgetContainer container = cellLayout.getShortcutsAndWidgets();
-        float containerX = x - container.getLeft();
-        float containerY = y - container.getTop();
-        for (int i = container.getChildCount() - 1; i >= 0; i--) {
-            View child = container.getChildAt(i);
-            if (!(child instanceof BubbleTextView bubbleTextView)
-                    || child.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-            if (Utilities.pointInView(child,
-                    containerX - child.getLeft(),
-                    containerY - child.getTop(),
-                    0)) {
-                return bubbleTextView;
-            }
-        }
-        return null;
     }
 
     /**
@@ -349,7 +262,11 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         } else {
             if (mFolder.isInAppDrawer()) {
                 icon = mViewCache.getView(R.layout.all_apps_folder_application, getContext(), null);
-                ((BubbleTextView) icon).applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
+                if (item instanceof AppInfo appInfo) {
+                    ((BubbleTextView) icon).applyFromApplicationInfo(appInfo);
+                } else {
+                    ((BubbleTextView) icon).applyFromItemInfoWithIcon((ItemInfoWithIcon) item);
+                }
             } else {
                 icon = mViewCache.getView(R.layout.folder_application, getContext(), null);
                 // LC-Note: Allow creation of item from workspace and from other places

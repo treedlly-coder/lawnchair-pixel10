@@ -60,7 +60,6 @@ import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -316,12 +315,8 @@ public class FloatingIconView extends FrameLayout implements
             int width = (int) pos.width();
             int height = (int) pos.height();
             Pair<AdaptiveIconDrawable, Drawable> fullIcon = null;
-            if (supportsAdaptiveIcons) {
-                boolean shouldThemeIcon = (btvIcon instanceof FastBitmapDrawable fbd)
-                        && fbd.isCreatedForTheme();
-                fullIcon = getFullDrawable(l, info, width, height, shouldThemeIcon);
-            } else if (!(originalView instanceof BubbleTextView)) {
-                fullIcon = getFullDrawable(l, info, width, height, true /* shouldThemeIcon */);
+            if (supportsAdaptiveIcons || !(originalView instanceof BubbleTextView)) {
+                fullIcon = getFullDrawable(l, info, width, height);
             }
 
             if (fullIcon != null) {
@@ -332,12 +327,15 @@ public class FloatingIconView extends FrameLayout implements
             }
         }
 
-        drawable = drawable == null ? null : Objects.requireNonNull(drawable.getConstantState()).newDrawable();
+        drawable = cloneDrawable(drawable);
+        if (drawable == null) {
+            drawable = cloneDrawable(btvIcon);
+            badge = null;
+        }
         int iconOffset = getOffsetForIconBounds(l, drawable, pos);
         // Clone right away as we are on the background thread instead of blocking the
         // main thread later
-        Drawable btvClone = btvIcon == null ? null : Objects.requireNonNull(
-            btvIcon.getConstantState()).newDrawable();
+        Drawable btvClone = cloneDrawable(btvIcon);
         synchronized (outIconLoadResult) {
             outIconLoadResult.btvDrawable = () -> btvClone;
             outIconLoadResult.drawable = drawable;
@@ -349,6 +347,14 @@ public class FloatingIconView extends FrameLayout implements
             }
             outIconLoadResult.isIconLoaded = true;
         }
+    }
+
+    @Nullable
+    // LC-Note: This is a helper that help clone drawable :) 
+    // This is made to prevent Drawable.getConstantState() from returning null crashing with NPE
+    private static Drawable cloneDrawable(@Nullable Drawable drawable) {
+        Drawable.ConstantState state = drawable == null ? null : drawable.getConstantState();
+        return state == null ? null : state.newDrawable();
     }
 
     /**
@@ -407,13 +413,6 @@ public class FloatingIconView extends FrameLayout implements
         if (!mIsOpening) {
             mBtvDrawable.setBackground(btvIcon == null ? null : btvIcon.get());
         }
-    }
-
-    /**
-     * Returns true if the icon is different from main app icon
-     */
-    public boolean isDifferentFromAppIcon() {
-        return mIconLoadResult == null ? false : mIconLoadResult.isThemed;
     }
 
     /**
@@ -571,14 +570,14 @@ public class FloatingIconView extends FrameLayout implements
             } else {
                 btvIcon = btv.getIcon();
                 // Clone when needed
-                btvDrawableSupplier = () -> btvIcon.getConstantState().newDrawable();
+                btvDrawableSupplier = () -> cloneDrawable(btvIcon);
             }
         } else {
             btvIcon = null;
             btvDrawableSupplier = null;
         }
 
-        IconLoadResult result = new IconLoadResult(info, btvIcon != null && btvIcon.isThemed());
+        IconLoadResult result = new IconLoadResult(info);
         result.btvDrawable = btvDrawableSupplier;
 
         final long fetchIconId = sFetchIconId++;
@@ -725,7 +724,6 @@ public class FloatingIconView extends FrameLayout implements
 
     private static class IconLoadResult {
         final ItemInfo itemInfo;
-        final boolean isThemed;
         Supplier<Drawable> btvDrawable;
         Drawable drawable;
         Drawable badge;
@@ -733,9 +731,8 @@ public class FloatingIconView extends FrameLayout implements
         Runnable onIconLoaded;
         boolean isIconLoaded;
 
-        IconLoadResult(ItemInfo itemInfo, boolean isThemed) {
+        IconLoadResult(ItemInfo itemInfo) {
             this.itemInfo = itemInfo;
-            this.isThemed = isThemed;
         }
     }
 }

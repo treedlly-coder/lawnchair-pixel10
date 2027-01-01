@@ -1,11 +1,8 @@
 package com.android.launcher3.folder;
 
-import com.android.launcher3.Flags;
-
 public class ClippedFolderIconLayoutRule {
 
     public static final int MAX_NUM_ITEMS_IN_PREVIEW = 4;
-    private static final int MIN_NUM_ITEMS_IN_PREVIEW = 2;
 
     public static final float MIN_SCALE = 0.44f;
     public static final float MAX_SCALE = 0.51f;
@@ -13,8 +10,7 @@ public class ClippedFolderIconLayoutRule {
     private static final float MAX_RADIUS_DILATION = 0.25f;
     // The max amount of overlap the preview items can go outside of the background bounds.
     public static final float ICON_OVERLAP_FACTOR = 1 + (MAX_RADIUS_DILATION / 2f);
-    private static final float ITEM_RADIUS_SCALE_FACTOR = 1.15f;
-    private static final float ITEM_RADIUS_SCALE_FACTOR_SHAPES = 1.2f;
+    private static final float ITEM_RADIUS_SCALE_FACTOR = 1.2f;
 
     public static final int EXIT_INDEX = -2;
     public static final int ENTER_INDEX = -3;
@@ -44,10 +40,7 @@ public class ClippedFolderIconLayoutRule {
     public void init(int availableSpace, float intrinsicIconSize, boolean rtl,
             int numFolderColumns) {
         mAvailableSpace = availableSpace;
-        mRadius = (
-                Flags.enableLauncherIconShapes()
-                        ? ITEM_RADIUS_SCALE_FACTOR_SHAPES
-                        : ITEM_RADIUS_SCALE_FACTOR) * availableSpace / 2f;
+        mRadius = ITEM_RADIUS_SCALE_FACTOR * availableSpace / 2f;
         mIconSize = intrinsicIconSize;
         mIsRtl = rtl;
         mBaselineIconScale = availableSpace / intrinsicIconSize;
@@ -190,16 +183,7 @@ public class ClippedFolderIconLayoutRule {
     }
 
     private float getRadius(int numItems) {
-        float radiusDilation = Flags.enableLauncherIconShapes() ? radiusDilationForItems(numItems)
-                : MAX_RADIUS_DILATION;
-        if (Flags.enableLauncherIconShapes()) {
-            // Just give custom radius weights for each # of icons.
-            return mRadius * (1 + radiusDilation);
-        } else {
-            // Increase radius from 0 up to MAX_RADIUS_DILATION as the number of items increases.
-            return mRadius * (1 + radiusDilation * (numItems - MIN_NUM_ITEMS_IN_PREVIEW)
-                    / (MAX_NUM_ITEMS_IN_PREVIEW - MIN_NUM_ITEMS_IN_PREVIEW));
-        }
+        return mRadius * (1 + radiusDilationForItems(numItems));
     }
 
     /**

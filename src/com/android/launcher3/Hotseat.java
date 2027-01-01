@@ -46,7 +46,6 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.accessibility.DragAndDropAccessibilityDelegate;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
-import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.util.HorizontalInsettableView;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
@@ -61,16 +60,15 @@ import java.lang.annotation.RetentionPolicy;
 import com.android.launcher3.folder.FolderIcon;
 
 import app.lawnchair.hotseat.DisabledHotseat;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.hotseat.HotseatMode;
-import app.lawnchair.hotseat.HotseatPagedView;
-import app.lawnchair.hotseat.LawnchairHotseat;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 
 /**
  * View class that represents the bottom dock of the home screen.
- * Hosts a {@link app.lawnchair.hotseat.HotseatPagedView} of icon grids plus an optional QSB.
+ * Hosts a single icon grid and an optional search bar.
  */
 public class Hotseat extends FrameLayout implements Insettable {
 
@@ -97,13 +95,11 @@ public class Hotseat extends FrameLayout implements Insettable {
     // Ratio of empty space, qsb should take up to appear visually centered.
     public static final float QSB_CENTER_FACTOR = .325f;
     private static final int BUBBLE_BAR_ADJUSTMENT_ANIMATION_DURATION_MS = 250;
-    private static final int DOCK_PAGE_INDICATOR_HEIGHT_DP = 8;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mHasVerticalHotseat;
     private Workspace<?> mWorkspace;
     private boolean mSendTouchToWorkspace;
-    private boolean mSendTouchToPager;
     private final MultiValueAlpha mIconsAlphaChannels;
     private final MultiValueAlpha mQsbAlphaChannels;
 
@@ -112,10 +108,7 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final MultiPropertyFactory mIconsTranslationXFactory;
 
     private final View mQsb;
-    private final FrameLayout mIconsContainer;
-    private final HotseatPagedView mPagedView;
-    private final PageIndicatorDots mPageIndicator;
-    private final int mPageIndicatorHeight;
+    private final CellLayout mIconsContainer;
 
     private final ActivityContext mActivity;
 
@@ -143,36 +136,15 @@ public class Hotseat extends FrameLayout implements Insettable {
             hotseatMode = DisabledHotseat.INSTANCE;
         }
 
-        if (!hotseatMode.isAvailable(context)) {
-            // The current hotseat mode is not available,
-            // setting the hotseat mode to one that is always available
-            hotseatMode = LawnchairHotseat.INSTANCE;
-            com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(preferenceManager2.getHotseatMode(), hotseatMode);
-        }
         int layoutId = hotseatMode.getLayoutResourceId();
 
-        mIconsContainer = new FrameLayout(context);
-        mIconsContainer.setLayoutParams(new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mIconsContainer = (CellLayout) LayoutInflater.from(context)
+                .inflate(R.layout.hotseat_page, this, false);
+        mIconsContainer.setLongClickable(false);
         mIconsContainer.setClipChildren(false);
         mIconsContainer.setClipToPadding(false);
         addView(mIconsContainer);
-
-        mPagedView = new HotseatPagedView(context);
-        mPagedView.setLayoutParams(new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mIconsContainer.addView(mPagedView);
-
-        mPageIndicatorHeight = Math.round(
-                DOCK_PAGE_INDICATOR_HEIGHT_DP * getResources().getDisplayMetrics().density);
-        mPageIndicator = new PageIndicatorDots(context);
-        LayoutParams indicatorLp = new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, mPageIndicatorHeight);
-        indicatorLp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        mPageIndicator.setLayoutParams(indicatorLp);
-        mPageIndicator.setVisibility(GONE);
-        mIconsContainer.addView(mPageIndicator);
-        mPagedView.setPageIndicator(mPageIndicator);
+        configureGrid(mActivity.getDeviceProfile().isVerticalBarLayout());
 
         if (Flags.enableQsbOnHotseat()) {
             mQsb = LayoutInflater.from(context).inflate(R.layout.qsb_container_hotseat, this,
@@ -183,9 +155,6 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
 
         addView(mQsb);
-
-        // Create an initial page so alpha/translation channels have a target during construction.
-        mPagedView.resetPages(false, null, mActivity.getDeviceProfile());
 
         mIconsAlphaChannels = new MultiValueAlpha(mIconsContainer, ALPHA_CHANNEL_CHANNELS_COUNT);
         mIconsAlphaChannels.setUpdateVisibility(true);
@@ -205,6 +174,8 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     private void setUpBackground() {
         if(!preferenceManager.getHotseatBG().get()) return;
+        // LC: Glass when Glass & blur is on for the dock, otherwise the flat custom background.
+        GradientDrawable background = BlurTokens.DockBackground.resolve(getContext());
 
         var bgColor = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatBackgroundColor());
         var transparency = preferenceManager.getHotseatBGAlpha().get();
@@ -221,7 +192,6 @@ public class Hotseat extends FrameLayout implements Insettable {
                 TypedValue.COMPLEX_UNIT_DIP,
                 cornerRadiusDp,
                 getResources().getDisplayMetrics());
-        GradientDrawable background = new GradientDrawable();
         background.setColor(finalColor);
         background.setCornerRadius(cornerRadius);
         InsetDrawable bg = new InsetDrawable(background,
@@ -240,112 +210,34 @@ public class Hotseat extends FrameLayout implements Insettable {
         return mQsbTranslationX;
     }
 
-    public HotseatPagedView getPagedView() {
-        return mPagedView;
+    public CellLayout getIconLayout() {
+        return mIconsContainer;
     }
 
-    /** Returns the CellLayout for the given dock page. */
-    @Nullable
-    public CellLayout getPageAt(int page) {
-        return mPagedView.getPageAt(page);
-    }
-
-    /** Returns the currently visible dock page layout. */
-    @Nullable
-    public CellLayout getCurrentPageLayout() {
-        return mPagedView.getCurrentCellLayout();
-    }
-
-    /** Returns all dock page layouts. */
-    public CellLayout[] getPageLayouts() {
-        int count = mPagedView.getPageCount();
-        CellLayout[] pages = new CellLayout[count];
-        for (int i = 0; i < count; i++) {
-            pages[i] = mPagedView.getPageAt(i);
-        }
-        return pages;
-    }
-
-    /** Whether {@code layout} is one of this hotseat's page CellLayouts. */
-    public boolean isHotseatPage(View layout) {
-        if (!(layout instanceof CellLayout)) {
-            return false;
-        }
-        return layout.getParent() == mPagedView;
-    }
-
-    /**
-     * Lawnchair: Icon swipe gesture feature -- mirrors
-     * {@link Workspace#isTouchOnIconWithSwipeGesture}, so touch controllers back off a dock
-     * icon's own swipe gesture (e.g. a cover-mode folder) the same way they already do for one
-     * on the workspace. {@code dragLayerX}/{@code dragLayerY} are in the activity's drag layer
-     * coordinate space.
-     */
+    /** Let cover-mode folders handle their own vertical swipe. */
     public boolean isTouchOnIconWithSwipeGesture(float dragLayerX, float dragLayerY, boolean vertical) {
-        for (CellLayout page : getPageLayouts()) {
-            if (page == null) {
-                continue;
-            }
-            float[] coord = new float[]{dragLayerX, dragLayerY};
-            mActivity.getDragLayer().mapCoordInSelfToDescendant(page, coord);
-            if (!Utilities.pointInView(page, coord[0], coord[1], 0)) {
-                continue;
-            }
-            View touchedIcon = Workspace.findIconInCellLayout(page, coord[0], coord[1]);
-            if (touchedIcon instanceof BubbleTextView bubbleTextView) {
-                return vertical
-                        ? bubbleTextView.hasConfiguredVerticalIconSwipeGesture()
-                        : bubbleTextView.hasConfiguredHorizontalIconSwipeGesture();
-            }
-            if (touchedIcon instanceof FolderIcon folderIcon && vertical) {
-                return folderIcon.hasConfiguredVerticalIconSwipeGesture();
-            }
-            return false;
-        }
-        return false;
+        if (!vertical) return false;
+        float[] coord = new float[]{dragLayerX, dragLayerY};
+        mActivity.getDragLayer().mapCoordInSelfToDescendant(mIconsContainer, coord);
+        if (!Utilities.pointInView(mIconsContainer, coord[0], coord[1], 0)) return false;
+        View icon = Workspace.findIconInCellLayout(mIconsContainer, coord[0], coord[1]);
+        return icon instanceof FolderIcon folder && folder.hasConfiguredVerticalIconSwipeGesture();
     }
 
-    /**
-     * Returns orientation specific cell X given invariant order in the hotseat
-     */
     public int getCellXFromOrder(int rank) {
-        if (mHasVerticalHotseat) {
-            return 0;
-        }
-        DeviceProfile dp = mActivity.getDeviceProfile();
-        int numColumns = dp.numShownHotseatIcons;
-        int localRank = getLocalRank(rank, dp);
-        return localRank % numColumns;
+        return mHasVerticalHotseat ? 0 : rank;
     }
 
-    /**
-     * Returns orientation specific cell Y given invariant order in the hotseat
-     */
     public int getCellYFromOrder(int rank) {
-        if (mHasVerticalHotseat) {
-            CellLayout page = getCurrentPageLayout();
-            int countY = page != null ? page.getCountY() : mActivity.getDeviceProfile().numShownHotseatIcons;
-            return countY - (rank + 1);
-        }
-        DeviceProfile dp = mActivity.getDeviceProfile();
-        int numColumns = dp.numShownHotseatIcons;
-        int localRank = getLocalRank(rank, dp);
-        return localRank / numColumns;
+        return mHasVerticalHotseat ? mIconsContainer.getCountY() - rank - 1 : 0;
     }
 
-    /** Returns the dock page index for a global hotseat rank. */
-    public int getPageFromOrder(int rank) {
-        if (mHasVerticalHotseat) {
-            return 0;
-        }
+    private void configureGrid(boolean vertical) {
+        mHasVerticalHotseat = vertical;
         DeviceProfile dp = mActivity.getDeviceProfile();
-        int slotsPerPage = Math.max(1, dp.numShownHotseatIcons * dp.numHotseatRows);
-        return rank / slotsPerPage;
-    }
-
-    private static int getLocalRank(int rank, DeviceProfile dp) {
-        int slotsPerPage = Math.max(1, dp.numShownHotseatIcons * dp.numHotseatRows);
-        return rank % slotsPerPage;
+        int slots = dp.numShownHotseatIcons;
+        mIconsContainer.resetCellSize(dp);
+        mIconsContainer.setGridSize(vertical ? 1 : slots, vertical ? slots : 1);
     }
 
     boolean isHasVerticalHotseat() {
@@ -356,19 +248,16 @@ public class Hotseat extends FrameLayout implements Insettable {
         ActivityContext activityContext = ActivityContext.lookupContext(getContext());
         boolean bubbleBarEnabled = activityContext.isBubbleBarEnabled();
         boolean hasBubbles = activityContext.hasBubbles();
-        mHasVerticalHotseat = hasVerticalHotseat;
         DeviceProfile dp = mActivity.getDeviceProfile();
-
-        mPagedView.resetPages(hasVerticalHotseat, mWorkspace, dp);
+        mIconsContainer.removeAllViews();
+        configureGrid(hasVerticalHotseat);
 
         if (bubbleBarEnabled) {
-            for (CellLayout page : getPageLayouts()) {
-                if (dp.shouldAdjustHotseatForBubbleBar(getContext(), hasBubbles)) {
-                    page.getShortcutsAndWidgets().setTranslationProvider(
-                            cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
-                } else {
-                    page.getShortcutsAndWidgets().setTranslationProvider(null);
-                }
+            if (dp.shouldAdjustHotseatForBubbleBar(getContext(), hasBubbles)) {
+                mIconsContainer.getShortcutsAndWidgets().setTranslationProvider(
+                        cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
+            } else {
+                mIconsContainer.getShortcutsAndWidgets().setTranslationProvider(null);
             }
             if (mQsb instanceof HorizontalInsettableView) {
                 HorizontalInsettableView insettableQsb = (HorizontalInsettableView) mQsb;
@@ -392,26 +281,24 @@ public class Hotseat extends FrameLayout implements Insettable {
         boolean shouldAdjustHotseat = shouldAdjust
                 && dp.shouldAlignBubbleBarWithHotseat();
         AnimatorSet animatorSet = new AnimatorSet();
-        for (CellLayout page : getPageLayouts()) {
-            ShortcutAndWidgetContainer icons = page.getShortcutsAndWidgets();
-            if (shouldAdjustHotseat) {
-                icons.setTranslationProvider(
-                        cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
-            } else {
-                icons.setTranslationProvider(null);
-            }
-            for (int i = 0; i < icons.getChildCount(); i++) {
-                View child = icons.getChildAt(i);
-                if (child.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
-                    float tx = shouldAdjustHotseat
-                            ? dp.getHotseatAdjustedTranslation(getContext(), lp.getCellX()) : 0;
-                    if (child instanceof Reorderable) {
-                        MultiTranslateDelegate mtd = ((Reorderable) child).getTranslateDelegate();
-                        animatorSet.play(
-                                mtd.getTranslationX(INDEX_BUBBLE_ADJUSTMENT_ANIM).animateToValue(tx));
-                    } else {
-                        animatorSet.play(ObjectAnimator.ofFloat(child, VIEW_TRANSLATE_X, tx));
-                    }
+        ShortcutAndWidgetContainer icons = mIconsContainer.getShortcutsAndWidgets();
+        if (shouldAdjustHotseat) {
+            icons.setTranslationProvider(
+                    cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
+        } else {
+            icons.setTranslationProvider(null);
+        }
+        for (int i = 0; i < icons.getChildCount(); i++) {
+            View child = icons.getChildAt(i);
+            if (child.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+                float tx = shouldAdjustHotseat
+                        ? dp.getHotseatAdjustedTranslation(getContext(), lp.getCellX()) : 0;
+                if (child instanceof Reorderable) {
+                    MultiTranslateDelegate mtd = ((Reorderable) child).getTranslateDelegate();
+                    animatorSet.play(
+                            mtd.getTranslationX(INDEX_BUBBLE_ADJUSTMENT_ANIM).animateToValue(tx));
+                } else {
+                    animatorSet.play(ObjectAnimator.ofFloat(child, VIEW_TRANSLATE_X, tx));
                 }
             }
         }
@@ -439,7 +326,6 @@ public class Hotseat extends FrameLayout implements Insettable {
 
         if (grid.isVerticalBarLayout()) {
             mQsb.setVisibility(View.GONE);
-            mPageIndicator.setVisibility(GONE);
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             if (grid.isSeascape()) {
                 lp.gravity = Gravity.LEFT;
@@ -463,9 +349,7 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     public void setWorkspace(Workspace<?> w) {
         mWorkspace = w;
-        for (CellLayout page : getPageLayouts()) {
-            page.setCellLayoutContainer(w);
-        }
+        mIconsContainer.setCellLayoutContainer(w);
     }
 
     private boolean isTouchOnQsb(MotionEvent ev) {
@@ -478,13 +362,6 @@ public class Hotseat extends FrameLayout implements Insettable {
                 && y >= mQsb.getTop() && y < mQsb.getBottom();
     }
 
-    private MotionEvent obtainPagerEvent(MotionEvent ev) {
-        MotionEvent pagerEv = MotionEvent.obtain(ev);
-        pagerEv.offsetLocation(-mIconsContainer.getLeft() - mPagedView.getLeft(),
-                -mIconsContainer.getTop() - mPagedView.getTop());
-        return pagerEv;
-    }
-
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
         int yThreshold = getMeasuredHeight() - getPaddingBottom();
@@ -492,18 +369,6 @@ public class Hotseat extends FrameLayout implements Insettable {
             return false;
         }
 
-        // Multi-page dock: own the icon-band stream and dispatch it to the pager so empty
-        // pages can still scroll (same pattern as single-page workspace forwarding).
-        if (mPagedView.isPagingEnabled()) {
-            final int action = ev.getAction() & MotionEvent.ACTION_MASK;
-            if (action == MotionEvent.ACTION_DOWN) {
-                mSendTouchToPager = true;
-                mSendTouchToWorkspace = false;
-            }
-            return mSendTouchToPager;
-        }
-
-        // Single-page dock: forward horizontal swipes to workspace.
         if (mWorkspace != null) {
             mSendTouchToWorkspace = mWorkspace.onInterceptTouchEvent(ev);
             return mSendTouchToWorkspace;
@@ -513,16 +378,6 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (mSendTouchToPager) {
-            MotionEvent pagerEv = obtainPagerEvent(event);
-            boolean handled = mPagedView.dispatchTouchEvent(pagerEv);
-            pagerEv.recycle();
-            final int action = event.getAction() & MotionEvent.ACTION_MASK;
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                mSendTouchToPager = false;
-            }
-            return handled;
-        }
         if (mSendTouchToWorkspace) {
             final int action = event.getAction();
             switch (action & MotionEvent.ACTION_MASK) {
@@ -547,31 +402,15 @@ public class Hotseat extends FrameLayout implements Insettable {
         int paddingBottom = getPaddingBottom();
 
         DeviceProfile dp = mActivity.getDeviceProfile();
-        boolean showIndicator = mPagedView.isPagingEnabled() && !dp.isVerticalBarLayout();
-        int indicatorSpace = showIndicator ? mPageIndicatorHeight : 0;
-
-        int pagerWidth = widthSize - paddingLeft - paddingRight;
-        int pagerHeight = heightSize - paddingTop - paddingBottom;
         mIconsContainer.measure(
-                makeMeasureSpec(Math.max(0, pagerWidth), MeasureSpec.EXACTLY),
-                makeMeasureSpec(Math.max(0, pagerHeight), MeasureSpec.EXACTLY));
-
-        int pageHeight = Math.max(0, pagerHeight - indicatorSpace);
-        mPagedView.measure(
-                makeMeasureSpec(Math.max(0, pagerWidth), MeasureSpec.EXACTLY),
-                makeMeasureSpec(pageHeight, MeasureSpec.EXACTLY));
-
-        if (showIndicator) {
-            mPageIndicator.measure(
-                    makeMeasureSpec(Math.max(0, pagerWidth), MeasureSpec.EXACTLY),
-                    makeMeasureSpec(mPageIndicatorHeight, MeasureSpec.EXACTLY));
-        }
+                makeMeasureSpec(Math.max(0, widthSize - paddingLeft - paddingRight), MeasureSpec.EXACTLY),
+                makeMeasureSpec(Math.max(0, heightSize - paddingTop - paddingBottom), MeasureSpec.EXACTLY));
 
         int width;
         if (dp.isQsbInline) {
             width = dp.hotseatQsbWidth;
         } else {
-            width = mPagedView.getMeasuredWidth();
+            width = mIconsContainer.getMeasuredWidth();
         }
 
         mQsb.measure(makeMeasureSpec(Math.max(0, width), MeasureSpec.EXACTLY),
@@ -590,22 +429,6 @@ public class Hotseat extends FrameLayout implements Insettable {
         DeviceProfile dp = mActivity.getDeviceProfile();
         mIconsContainer.layout(paddingLeft, paddingTop, width - paddingRight,
                 height - paddingBottom);
-
-        int containerWidth = mIconsContainer.getWidth();
-        int containerHeight = mIconsContainer.getHeight();
-        boolean showIndicator = mPagedView.isPagingEnabled() && !dp.isVerticalBarLayout();
-        int indicatorSpace = showIndicator ? mPageIndicatorHeight : 0;
-
-        mPagedView.layout(0, 0, containerWidth, Math.max(0, containerHeight - indicatorSpace));
-
-        if (showIndicator) {
-            int indicatorTop = containerHeight - mPageIndicatorHeight;
-            mPageIndicator.layout(0, indicatorTop, containerWidth,
-                    indicatorTop + mPageIndicatorHeight);
-            mPageIndicator.setVisibility(VISIBLE);
-        } else {
-            mPageIndicator.setVisibility(GONE);
-        }
 
         int qsbMeasuredWidth = mQsb.getMeasuredWidth();
         int left;
@@ -654,25 +477,18 @@ public class Hotseat extends FrameLayout implements Insettable {
         return mQsb;
     }
 
-    /** Delegates to the current page's shortcuts container. */
-    @Nullable
     public ShortcutAndWidgetContainer getShortcutsAndWidgets() {
-        CellLayout page = getCurrentPageLayout();
-        return page != null ? page.getShortcutsAndWidgets() : null;
+        return mIconsContainer.getShortcutsAndWidgets();
     }
 
-    /** Delegates accessibility drag helper to the current page. */
     @Nullable
     public DragAndDropAccessibilityDelegate getDragAndDropAccessibilityDelegate() {
-        CellLayout page = getCurrentPageLayout();
-        return page != null ? page.getDragAndDropAccessibilityDelegate() : null;
+        return mIconsContainer.getDragAndDropAccessibilityDelegate();
     }
 
     /** Dumps the Hotseat internal state */
     public void dump(String prefix, PrintWriter writer) {
         writer.println(prefix + "Hotseat:");
-        writer.println(prefix + "\tpages: " + mPagedView.getPageCount()
-                + " pagingEnabled=" + mPagedView.isPagingEnabled());
         mIconsAlphaChannels.dump(
                 prefix + "\t",
                 writer,

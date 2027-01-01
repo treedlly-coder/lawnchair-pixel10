@@ -22,9 +22,7 @@ import android.content.Intent
 import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.BubbleTextView
-import com.android.launcher3.appprediction.PredictionRowView
 import com.android.launcher3.model.data.AppInfo
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.notification.NotificationKeyData
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnMainSync
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayController
@@ -98,42 +96,6 @@ class TaskbarAllAppsControllerTest {
     }
 
     @Test
-    fun testSetPredictedApps_beforeOpened_cachesInfo() {
-        val predictedApps =
-            TestUtil.getOnUiThread {
-                allAppsController.setPredictedApps(TEST_PREDICTED_APPS)
-                allAppsController.toggle()
-
-                overlayController
-                    .requestWindow()
-                    .appsView
-                    .floatingHeaderView
-                    .findFixedRowByType(PredictionRowView::class.java)
-                    .predictedApps
-            }
-
-        assertThat(predictedApps).isEqualTo(TEST_PREDICTED_APPS)
-    }
-
-    @Test
-    fun testSetPredictedApps_afterOpened_cachesInfo() {
-        val predictedApps =
-            TestUtil.getOnUiThread {
-                allAppsController.toggle()
-                allAppsController.setPredictedApps(TEST_PREDICTED_APPS)
-
-                overlayController
-                    .requestWindow()
-                    .appsView
-                    .floatingHeaderView
-                    .findFixedRowByType(PredictionRowView::class.java)
-                    .predictedApps
-            }
-
-        assertThat(predictedApps).isEqualTo(TEST_PREDICTED_APPS)
-    }
-
-    @Test
     fun testUpdateNotificationDots_appInfo_hasDot() {
         runOnMainSync {
             allAppsController.setApps(TEST_APPS, 0, emptyMap())
@@ -155,29 +117,6 @@ class TaskbarAllAppsControllerTest {
                     ?.itemView as? BubbleTextView
             }
         assertThat(btv?.hasDot()).isTrue()
-    }
-
-    @Test
-    fun testUpdateNotificationDots_predictedApp_hasDot() {
-        runOnMainSync {
-            allAppsController.setPredictedApps(TEST_PREDICTED_APPS)
-            allAppsController.toggle()
-            taskbarUnitTestRule.activityContext.popupDataProvider.onNotificationPosted(
-                PackageUserKey.fromItemInfo(TEST_PREDICTED_APPS[0]),
-                NotificationKeyData("key"),
-            )
-        }
-
-        val btv =
-            TestUtil.getOnUiThread {
-                overlayController
-                    .requestWindow()
-                    .appsView
-                    .floatingHeaderView
-                    .findFixedRowByType(PredictionRowView::class.java)
-                    .getChildAt(0) as BubbleTextView
-            }
-        assertThat(btv.hasDot()).isTrue()
     }
 
     @Test
@@ -208,7 +147,5 @@ class TaskbarAllAppsControllerTest {
                     Intent(),
                 )
             }
-
-        val TEST_PREDICTED_APPS = TEST_APPS.take(4).map { WorkspaceItemInfo(it) }
     }
 }

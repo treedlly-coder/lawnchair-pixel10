@@ -21,18 +21,11 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.FakeLauncherPrefs
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
-import com.android.launcher3.icons.mono.MonoIconThemeController
 import com.android.launcher3.util.AllModulesForTest
-import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.FakePrefsModule
 import com.android.launcher3.util.SandboxApplication
-import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
 import dagger.Component
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,44 +46,13 @@ class ThemeManagerTest {
     }
 
     @Test
-    fun `isMonoThemeEnabled get and set`() {
-        themeManager.isMonoThemeEnabled = true
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-        assertTrue(themeManager.isMonoThemeEnabled)
-        assertThat(themeManager.iconState.themeController)
-            .isInstanceOf(MonoIconThemeController::class.java)
-
-        themeManager.isMonoThemeEnabled = false
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-        assertFalse(themeManager.isMonoThemeEnabled)
-        assertThat(themeManager.iconState.themeController).isNull()
+    fun `workspace and folder share the fixed mask`() {
+        assertThat(themeManager.iconShape).isSameInstanceAs(themeManager.folderShape)
     }
 
     @Test
-    fun `callback called on theme change`() {
-        themeManager.isMonoThemeEnabled = false
-
-        var callbackCalled = false
-        themeManager.addChangeListener { callbackCalled = true }
-        themeManager.isMonoThemeEnabled = true
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-
-        assertTrue(callbackCalled)
-    }
-
-    @Test
-    fun `iconState changes with theme`() {
-        themeManager.isMonoThemeEnabled = false
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-        val disabledIconState = themeManager.iconState
-
-        themeManager.isMonoThemeEnabled = true
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-        assertNotEquals(disabledIconState, themeManager.iconState)
-
-        themeManager.isMonoThemeEnabled = false
-        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
-        assertEquals(disabledIconState, themeManager.iconState)
+    fun `color icon cache is separate from legacy rows`() {
+        assertThat(themeManager.iconState.toUniqueId()).startsWith("oneui-v1:color:")
     }
 }
 

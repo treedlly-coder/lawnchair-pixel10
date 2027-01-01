@@ -75,7 +75,6 @@ import com.android.launcher3.util.GridOccupancy;
 import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.ParcelableSparseArray;
-import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
@@ -191,8 +190,6 @@ public class CellLayout extends ViewGroup {
     public static final int FOLDER = 2;
 
     @ContainerType private final int mContainerType;
-    /** Page index within a multi-page hotseat; unused for non-hotseat layouts. */
-    private int mHotseatPageIndex = 0;
 
     public static final float DEFAULT_SCALE = 1f;
 
@@ -336,16 +333,6 @@ public class CellLayout extends ViewGroup {
 
     public void setCellLayoutContainer(CellLayoutContainer cellLayoutContainer) {
         mCellLayoutContainer = cellLayoutContainer;
-    }
-
-    /** Sets which dock page this layout represents when used as a hotseat page. */
-    public void setHotseatPageIndex(int pageIndex) {
-        mHotseatPageIndex = pageIndex;
-    }
-
-    /** Returns the dock page index for multi-page hotseat layouts. */
-    public int getHotseatPageIndex() {
-        return mHotseatPageIndex;
     }
 
     public boolean isHotseat() {
@@ -904,7 +891,8 @@ public class CellLayout extends ViewGroup {
      *
      * @param result Array of 2 ints to hold the x and y coordinate of the point
      */
-    void cellToPoint(int cellX, int cellY, int[] result) {
+    // LC: Public so delegated cell drawings (folder previews) can find their canvas origin.
+    public void cellToPoint(int cellX, int cellY, int[] result) {
         cellToRect(cellX, cellY, 1, 1, mTempRect);
         result[0] = mTempRect.left;
         result[1] = mTempRect.top;
@@ -1489,7 +1477,7 @@ public class CellLayout extends ViewGroup {
         int container = Favorites.CONTAINER_DESKTOP;
 
         if (mContainerType == HOTSEAT) {
-            screenId = mHotseatPageIndex;
+            screenId = 0;
             container = Favorites.CONTAINER_HOTSEAT;
         }
 

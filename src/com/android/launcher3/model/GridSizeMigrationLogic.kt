@@ -21,8 +21,6 @@ import android.graphics.Point
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import app.lawnchair.preferences2.PreferenceManager2
-import com.android.launcher3.BuildConfig
-import com.android.launcher3.BuildConfigs
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.get
@@ -108,6 +106,11 @@ class GridSizeMigrationLogic {
                     return
                 }
 
+                // Convert overflow on the copy before the hotseat solver caps the number of items.
+                DockOverflowMigration.migrate(
+                    t.db, TMP_TABLE, destDeviceState.numHotseat,
+                    destDeviceState.columns, destDeviceState.rows,
+                )
                 val srcReader = DbReader(t.db, TMP_TABLE, context)
                 val destReader = DbReader(t.db, TABLE_NAME, context)
 

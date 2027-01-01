@@ -18,7 +18,6 @@ package com.android.launcher3.secondarydisplay;
 import android.content.Context;
 
 import com.android.launcher3.R;
-import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.util.ResourceBasedOverride;
 
 /**
@@ -38,12 +37,6 @@ public class SecondaryDisplayQuickstepDelegate implements ResourceBasedOverride 
      * Setup/update app divider separating app predictions from All Apps.
      */
     void updateAppDivider() {
-    }
-
-    /**
-     * Set predicted apps in top of app drawer.
-     */
-    public void setPredictedApps(PredictedContainerInfo item) {
     }
 
     boolean enableTaskbarConnectedDisplays() {

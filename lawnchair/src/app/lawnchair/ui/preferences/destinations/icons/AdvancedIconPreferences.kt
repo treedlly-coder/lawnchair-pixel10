@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.preferences.getAdapter
-import app.lawnchair.preferences.not
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
@@ -38,7 +37,6 @@ fun AdvancedIconPreferences(
     val prefs = preferenceManager()
     val prefs2 = preferenceManager2()
 
-    val wrapAdaptiveIcons = prefs.wrapAdaptiveIcons.getAdapter()
     val alwaysReloadIcons = prefs2.alwaysReloadIcons.getAdapter()
 
     PreferenceLayout(
@@ -62,23 +60,15 @@ fun AdvancedIconPreferences(
 
         PreferenceGroup(
             heading = stringResource(R.string.auto_adaptive_icons_label),
-            description = stringResource(id = (R.string.adaptive_icon_background_description)),
-            showDescription = wrapAdaptiveIcons.state.value,
+            description = stringResource(id = R.string.adaptive_icon_background_description),
         ) {
-            SwitchPreference(
-                adapter = wrapAdaptiveIcons,
-                label = stringResource(id = R.string.reshape_unthemed_icons_title),
-                description = stringResource(id = R.string.reshape_unthemed_icons_description),
+            SliderPreference(
+                label = stringResource(id = R.string.background_lightness_label),
+                adapter = prefs.coloredBackgroundLightness.getAdapter(),
+                valueRange = 0F..1F,
+                step = 0.1f,
+                showAsPercentage = true,
             )
-            ExpandAndShrink(visible = wrapAdaptiveIcons.state.value) {
-                SliderPreference(
-                    label = stringResource(id = R.string.background_lightness_label),
-                    adapter = prefs.coloredBackgroundLightness.getAdapter(),
-                    valueRange = 0F..1F,
-                    step = 0.1f,
-                    showAsPercentage = true,
-                )
-            }
         }
     }
 }

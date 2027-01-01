@@ -220,13 +220,6 @@ public class CustomFeatureFlags implements FeatureFlags {
 
     @Override
 
-    public boolean enableLauncherIconShapes() {
-        return getValue(Flags.FLAG_ENABLE_LAUNCHER_ICON_SHAPES,
-            FeatureFlags::enableLauncherIconShapes);
-    }
-
-    @Override
-
     public boolean enableLauncherOverviewInWindow() {
         return getValue(Flags.FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW,
             FeatureFlags::enableLauncherOverviewInWindow);
@@ -556,13 +549,6 @@ public class CustomFeatureFlags implements FeatureFlags {
 
     @Override
 
-    public boolean forceMonochromeAppIcons() {
-        return getValue(Flags.FLAG_FORCE_MONOCHROME_APP_ICONS,
-            FeatureFlags::forceMonochromeAppIcons);
-    }
-
-    @Override
-
     public boolean gridMigrationRefactor() {
         return getValue(Flags.FLAG_GRID_MIGRATION_REFACTOR,
             FeatureFlags::gridMigrationRefactor);
@@ -798,7 +784,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_HOME_TRANSITION_LISTENER,
             Flags.FLAG_ENABLE_LARGE_DESKTOP_WINDOWING_TILE,
             Flags.FLAG_ENABLE_LAUNCHER_BR_METRICS_FIXED,
-            Flags.FLAG_ENABLE_LAUNCHER_ICON_SHAPES,
             Flags.FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW,
             Flags.FLAG_ENABLE_LAUNCHER_VISUAL_REFRESH,
             Flags.FLAG_ENABLE_LONG_PRESS_REMOVE_SHORTCUT,
@@ -846,7 +831,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_EXPRESSIVE_THEME_IN_TASKBAR_AND_NAVIGATION,
             Flags.FLAG_EXTERNAL_DATA_ACCESS,
             Flags.FLAG_FLOATING_SEARCH_BAR,
-            Flags.FLAG_FORCE_MONOCHROME_APP_ICONS,
             Flags.FLAG_GRID_MIGRATION_REFACTOR,
             Flags.FLAG_GSF_RES,
             Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS,
@@ -908,7 +892,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_HOME_TRANSITION_LISTENER,
             Flags.FLAG_ENABLE_LARGE_DESKTOP_WINDOWING_TILE,
             Flags.FLAG_ENABLE_LAUNCHER_BR_METRICS_FIXED,
-            Flags.FLAG_ENABLE_LAUNCHER_ICON_SHAPES,
             Flags.FLAG_ENABLE_LAUNCHER_OVERVIEW_IN_WINDOW,
             Flags.FLAG_ENABLE_LAUNCHER_VISUAL_REFRESH,
             Flags.FLAG_ENABLE_LONG_PRESS_REMOVE_SHORTCUT,
@@ -956,7 +939,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_EXPRESSIVE_THEME_IN_TASKBAR_AND_NAVIGATION,
             Flags.FLAG_EXTERNAL_DATA_ACCESS,
             Flags.FLAG_FLOATING_SEARCH_BAR,
-            Flags.FLAG_FORCE_MONOCHROME_APP_ICONS,
             Flags.FLAG_GRID_MIGRATION_REFACTOR,
             Flags.FLAG_GSF_RES,
             Flags.FLAG_HOME_SCREEN_EDIT_IMPROVEMENTS,

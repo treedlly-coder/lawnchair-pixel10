@@ -39,7 +39,6 @@ import android.view.SurfaceControlViewHost;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import com.android.launcher3.BaseActivity;
 import com.android.launcher3.BuildConfig;
@@ -240,13 +239,6 @@ public class ApiWrapper {
             Supplier<Boolean> isEnabledCheck
     ) {
         return null;
-    }
-
-    /**
-     * Checks if the shortcut is using an icon with file or URI source
-     */
-    public boolean isFileDrawable(@NonNull ShortcutInfo shortcutInfo) {
-        return false;
     }
 
     /** Captures a snapshot of the host content as a bitmap */

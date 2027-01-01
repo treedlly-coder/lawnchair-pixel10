@@ -6,7 +6,6 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
-import app.lawnchair.icons.ClockMetadata
 import app.lawnchair.icons.picker.IconEntry
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
@@ -28,6 +27,7 @@ class IconPackProvider @Inject constructor(
         return getIconPack(packageName)
     }
 
+    @Synchronized
     fun getIconPack(packageName: String): IconPack? {
         if (packageName.isEmpty()) {
             return null
@@ -39,11 +39,6 @@ class IconPackProvider @Inject constructor(
                 null
             }
         }
-    }
-
-    fun getClockMetadata(iconEntry: IconEntry): ClockMetadata? {
-        val iconPack = getIconPackOrSystem(iconEntry.packPackageName) ?: return null
-        return iconPack.getClock(iconEntry)
     }
 
     fun getDrawable(iconEntry: IconEntry, iconDpi: Int, user: UserHandle): Drawable? {
@@ -65,8 +60,9 @@ class IconPackProvider @Inject constructor(
         return drawable
     }
 
+    @Synchronized
     override fun close() {
-        TODO("Not yet implemented")
+        iconPacks.clear()
     }
 
     companion object {

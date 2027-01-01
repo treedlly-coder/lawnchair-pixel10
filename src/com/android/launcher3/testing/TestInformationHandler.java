@@ -297,7 +297,7 @@ public class TestInformationHandler implements ResourceBasedOverride {
                 int cellIndex = extra.getInt(TestProtocol.TEST_INFO_PARAM_INDEX);
                 return getLauncherUIProperty(Bundle::putParcelable, launcher -> {
                     final Hotseat hotseat = launcher.getHotseat();
-                    final CellLayout page = hotseat.getCurrentPageLayout();
+                    final CellLayout page = hotseat.getIconLayout();
                     if (page == null) {
                         return new Point(0, 0);
                     }

@@ -70,7 +70,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import app.lawnchair.folder.FolderCoverMode;
+import app.lawnchair.gestures.folder.FolderCoverMode;
 
 public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Launcher> {
 
@@ -78,8 +78,6 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
 
     public static final int REMOVE = R.id.action_remove;
     public static final int UNINSTALL = R.id.action_uninstall;
-    public static final int DISMISS_PREDICTION = R.id.action_dismiss_prediction;
-    public static final int PIN_PREDICTION = R.id.action_pin_prediction;
     public static final int RECONFIGURE = R.id.action_reconfigure;
     public static final int INVALID = -1;
     protected static final int ADD_TO_WORKSPACE = R.id.action_add_to_workspace;
@@ -97,8 +95,6 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 REMOVE, R.string.remove_drop_target_label, KeyEvent.KEYCODE_X));
         mActions.put(UNINSTALL, new LauncherAction(
                 UNINSTALL, R.string.uninstall_drop_target_label, KeyEvent.KEYCODE_U));
-        mActions.put(DISMISS_PREDICTION, new LauncherAction(DISMISS_PREDICTION,
-                R.string.dismiss_prediction_label, KeyEvent.KEYCODE_X));
         mActions.put(RECONFIGURE, new LauncherAction(
                 RECONFIGURE, R.string.gadget_setup_text, KeyEvent.KEYCODE_E));
         mActions.put(ADD_TO_WORKSPACE, new LauncherAction(

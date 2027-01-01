@@ -116,7 +116,7 @@ fun ProvideBottomSheetHandler(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .addIf(supportsBlur) {
+                    .addIf(supportsBlur && animatedFraction > 0f) {
                         blur(blur)
                     },
             ) {

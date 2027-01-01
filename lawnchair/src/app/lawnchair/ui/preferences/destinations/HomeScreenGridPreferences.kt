@@ -45,6 +45,8 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 
+private val gridSizeRange = 3..10
+
 @Composable
 fun HomeScreenGridPreferences(
     modifier: Modifier = Modifier,
@@ -63,7 +65,6 @@ fun HomeScreenGridPreferences(
         val rowsAdapter = prefs.workspaceRows.getAdapter()
         val hotseatColumnsAdapter = prefs.hotseatColumns.getAdapter()
         val hotseatColumnsUnfoldedAdapter = prefs.hotseatColumnsUnfolded.getAdapter()
-        val increaseMaxGridSize = prefs.workspaceIncreaseMaxGridSize.getAdapter()
         val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
 
         val originalColumns = remember { columnsAdapter.state.value }
@@ -71,11 +72,13 @@ fun HomeScreenGridPreferences(
         val originalHotseatColumns = remember { hotseatColumnsAdapter.state.value }
         val originalHotseatColumnsUnfolded = remember { hotseatColumnsUnfoldedAdapter.state.value }
 
-        val columns = rememberSaveable { mutableIntStateOf(originalColumns) }
-        val rows = rememberSaveable { mutableIntStateOf(originalRows) }
-        val hotseatColumns = rememberSaveable { mutableIntStateOf(originalHotseatColumns) }
+        // Grid dimensions identify the workspace database. Never switch databases on
+        // upgrade or restore. Limit the preview and only migrate when the user taps Apply.
+        val columns = rememberSaveable { mutableIntStateOf(originalColumns.coerceIn(gridSizeRange)) }
+        val rows = rememberSaveable { mutableIntStateOf(originalRows.coerceIn(gridSizeRange)) }
+        val hotseatColumns = rememberSaveable { mutableIntStateOf(originalHotseatColumns.coerceIn(gridSizeRange)) }
         val hotseatColumnsUnfolded = rememberSaveable {
-            mutableIntStateOf(originalHotseatColumnsUnfolded.coerceAtLeast(originalHotseatColumns))
+            mutableIntStateOf(originalHotseatColumnsUnfolded.coerceIn(hotseatColumns.intValue, gridSizeRange.last))
         }
 
         LaunchedEffect(hotseatColumns.intValue) {
@@ -83,8 +86,6 @@ fun HomeScreenGridPreferences(
                 hotseatColumnsUnfolded.intValue = hotseatColumns.intValue
             }
         }
-
-        val maxGridSize = if (increaseMaxGridSize.state.value) 20 else 10
 
         BoxWithConstraints(
             modifier = Modifier
@@ -154,19 +155,19 @@ fun HomeScreenGridPreferences(
                                         label = stringResource(id = R.string.columns),
                                         adapter = columns.asPreferenceAdapter(),
                                         step = 1,
-                                        valueRange = 3..maxGridSize,
+                                        valueRange = gridSizeRange,
                                     )
                                     SliderPreference(
                                         label = stringResource(id = R.string.rows),
                                         adapter = rows.asPreferenceAdapter(),
                                         step = 1,
-                                        valueRange = 3..maxGridSize,
+                                        valueRange = gridSizeRange,
                                     )
                                     SliderPreference(
                                         label = stringResource(id = R.string.dock_icons),
                                         adapter = hotseatColumns.asPreferenceAdapter(),
                                         step = 1,
-                                        valueRange = 3..maxGridSize,
+                                        valueRange = gridSizeRange,
                                     )
                                 }
 
@@ -177,7 +178,8 @@ fun HomeScreenGridPreferences(
                                         label = stringResource(id = R.string.dock_icons),
                                         adapter = hotseatColumnsUnfolded.asPreferenceAdapter(),
                                         step = 1,
-                                        valueRange = hotseatColumns.intValue..maxGridSize,
+                                        valueRange = hotseatColumns.intValue.coerceAtMost(gridSizeRange.last - 1)..gridSizeRange.last,
+                                        enabled = hotseatColumns.intValue < gridSizeRange.last,
                                     )
                                     FakeExpandedGridPreference(
                                         columns = columns.intValue * 2,
@@ -192,19 +194,19 @@ fun HomeScreenGridPreferences(
                                     label = stringResource(id = R.string.columns),
                                     adapter = columns.asPreferenceAdapter(),
                                     step = 1,
-                                    valueRange = 3..maxGridSize,
+                                    valueRange = gridSizeRange,
                                 )
                                 SliderPreference(
                                     label = stringResource(id = R.string.rows),
                                     adapter = rows.asPreferenceAdapter(),
                                     step = 1,
-                                    valueRange = 3..maxGridSize,
+                                    valueRange = gridSizeRange,
                                 )
                                 SliderPreference(
                                     label = stringResource(id = R.string.dock_icons),
                                     adapter = hotseatColumns.asPreferenceAdapter(),
                                     step = 1,
-                                    valueRange = 3..maxGridSize,
+                                    valueRange = gridSizeRange,
                                 )
                             }
                         }

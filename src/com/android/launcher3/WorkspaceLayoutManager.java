@@ -57,13 +57,10 @@ public interface WorkspaceLayoutManager {
         int screenId = presenterPos.screenId;
         if (info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
                 || info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION) {
-            // Model screenId is a flat rank; presenter screenId is the dock page.
             int rank = info.screenId;
             x = getHotseat().getCellXFromOrder(rank);
             y = getHotseat().getCellYFromOrder(rank);
-            screenId = getHotseat().getPageFromOrder(rank);
-            Log.d(TAG, "addInScreenFromBind: hotseat inflation with x = " + x
-                    + " and y = " + y + " page = " + screenId);
+            screenId = 0;
         }
         addInScreen(child, info.container, screenId, x, y, info.spanX, info.spanY);
     }
@@ -108,15 +105,7 @@ public interface WorkspaceLayoutManager {
         CellLayout layout;
         if (container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
                 || container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION) {
-            Hotseat hotseat = getHotseat();
-            layout = hotseat.getPageAt(screenId);
-            if (layout == null) {
-                layout = hotseat.getCurrentPageLayout();
-            }
-            if (layout == null) {
-                Log.e(TAG, "Skipping child, hotseat page " + screenId + " not found");
-                return;
-            }
+            layout = getHotseat().getIconLayout();
 
             // Hide folder title in the hotseat
             if (child instanceof FolderIcon) {

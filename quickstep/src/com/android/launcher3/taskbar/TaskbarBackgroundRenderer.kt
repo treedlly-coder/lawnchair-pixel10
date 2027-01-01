@@ -23,7 +23,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import com.android.app.animation.Interpolators
-import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.mapRange
@@ -224,12 +223,7 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
 
         val newWidth = mapRange(progress, backgroundWidthWhileAnimating, fullWidth.toFloat())
         val halfWidthDelta = (fullWidth - newWidth) / 2f
-        val radius =
-            if (Flags.enableLauncherIconShapes()) {
-                getShapedTaskbarRadius(context)
-            } else {
-                newBackgroundHeight / 2f
-            }
+        val radius = getShapedTaskbarRadius(context)
         val bottomMarginProgress = bottomMargin * ((1f - progress) / 2f)
 
         // Aligns the bottom with the bottom of the stashed handle.

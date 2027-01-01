@@ -9,7 +9,6 @@ import android.widget.Space
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import app.lawnchair.preferences.PreferenceManager
-import app.lawnchair.util.isOnePlusStock
 import com.android.launcher3.R
 import com.android.quickstep.views.OverviewActionsView
 
@@ -55,7 +54,7 @@ class LawnchairOverviewActionsView @JvmOverloads constructor(
         val order = prefs.recentActionOrder.get().split(",").map { it.toInt() }
 
         val buttonMap = mutableMapOf<Int, View>()
-        if (prefs.recentsActionScreenshot.get() && !isOnePlusStock) {
+        if (prefs.recentsActionScreenshot.get()) {
             buttonMap[0] = screenshotAction
         }
         if (prefs.recentsActionShare.get()) {

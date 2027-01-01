@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
-import android.provider.SearchRecentSuggestions
 import android.text.Selection
 import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_POINT_MARK
@@ -22,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,24 +35,19 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
-import androidx.lifecycle.lifecycleScope
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.firstCached
-import app.lawnchair.qsb.LawnQsbLayout.Companion.getLensIntent
-import app.lawnchair.qsb.LawnQsbLayout.Companion.getSearchProvider
-import app.lawnchair.qsb.LawnQsbLayout.Companion.getVoiceIntent
 import app.lawnchair.qsb.LawnQsbUi
 import app.lawnchair.qsb.QsbActions
-import app.lawnchair.qsb.QsbIconId
 import app.lawnchair.qsb.buildQsbStyle
-import app.lawnchair.qsb.providers.Google
-import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.rememberAllAppsQsbState
-import app.lawnchair.search.LawnchairRecentSuggestionProvider
-import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
+import app.lawnchair.search.LawnchairSearchAdapterProvider
+import app.lawnchair.search.algorithms.LawnchairAppSearchAlgorithm
+import app.lawnchair.theme.blur.BlurTokens
+import app.lawnchair.theme.blur.GlassDrawable
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.util.ProvideLifecycleState
@@ -60,11 +55,11 @@ import com.android.launcher3.DeviceProfile
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener
 import com.android.launcher3.Insettable
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
-import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.AllAppsStore
+import com.android.launcher3.allapps.BaseAllAppsAdapter
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
 import com.android.launcher3.allapps.SearchUiManager
 import com.android.launcher3.allapps.search.AllAppsSearchBarController
@@ -73,7 +68,6 @@ import com.android.launcher3.util.Themes
 import com.android.systemui.shared.system.BlurUtils
 import java.util.Locale
 import kotlin.math.max
-import kotlinx.coroutines.launch
 
 class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     FrameLayout(context, attrs),
@@ -98,9 +92,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         Selection.setSelection(this, 0)
     }
 
-    private lateinit var apps: LawnchairAlphabeticalAppsList<*>
     private lateinit var appsView: ActivityAllAppsContainerView<*>
-    private var searchAlgorithm: LawnchairSearchAlgorithm? = null
+    private val searchAlgorithm = LawnchairAppSearchAlgorithm(context) { query ->
+        isAttachedToWindow && Utilities.trim(input.text) == query
+    }
 
     private var isDirectFocus = false
     private var focusedResultTitle = ""
@@ -115,14 +110,14 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
     private var bgVisible = true
     private var bgAlpha = 1f
-    private val suggestionsRecent = SearchRecentSuggestions(launcher, LawnchairRecentSuggestionProvider.AUTHORITY, LawnchairRecentSuggestionProvider.MODE)
     private val prefs = PreferenceManager.getInstance(launcher)
     private val prefs2 = PreferenceManager2.getInstance(launcher)
 
     private var initialPaddingLeft: Int = 0
     private var initialPaddingRight: Int = 0
     private var paddingAnimator: ValueAnimator? = null
-    private var hideSearchBar = false
+    private val hideSearchBar = prefs2.hideAppDrawerSearchBar.firstCached()
+    private var insetTop = 0
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -160,29 +155,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     }
                 }
 
-                val searchProviderPref by prefs2.hotseatQsbProvider.asState()
-                val searchProvider = remember(searchProviderPref, context) {
-                    getSearchProvider(context, searchProviderPref)
-                }
                 val themedQsb by prefs2.themedHotseatQsb.asState()
-                val shouldShowIcons by prefs2.matchHotseatQsbStyle.asState()
-
-                val supportsLens = searchProvider == Google || searchProvider == PixelSearch
-                val voiceIntent = remember(searchProvider, context) {
-                    getVoiceIntent(searchProvider, context)
-                }
-                val lensIntent = remember(supportsLens, context) {
-                    if (supportsLens) getLensIntent(context) else null
-                }
-
-                val state = rememberAllAppsQsbState(
-                    searchProvider = searchProvider,
-                    themed = themedQsb,
-                    shouldShowIcons = shouldShowIcons,
-                    queryEmpty = queryEmpty,
-                    showMic = voiceIntent != null,
-                    showLens = lensIntent != null,
-                )
+                val state = rememberAllAppsQsbState(queryEmpty = queryEmpty)
 
                 val backgroundColor = if (supportBlur) {
                     ColorTokens.SearchboxHighlightBlur.resolveColor(context)
@@ -193,13 +167,17 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 val backgroundAlpha by animateIntAsState(
                     if (isFocused || !queryEmpty) 0 else 100,
                 )
+                val glassBackground = remember(context) {
+                    BlurTokens.SearchBarBackground.resolve(context) as? GlassDrawable
+                }
 
                 // Ignore other theme attributes to preserve existing behavior
                 val style = buildQsbStyle(
                     context = context,
                     themed = themedQsb,
                     backgroundColor = backgroundColor,
-                    backgroundAlpha = backgroundAlpha,
+                    // With glass on, the glass background draws the tinted fill.
+                    backgroundAlpha = if (glassBackground != null) 0 else backgroundAlpha,
                     cornerRadius = 1f,
                     strokeColor = null,
                     strokeWidth = 0f,
@@ -207,38 +185,25 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 val actions = QsbActions(
                     onQsbClick = {
-                        if (input.text.isNullOrEmpty()) {
-                            searchAlgorithm?.doZeroStateSearch(this@AllAppsSearchInput)
-                        }
                         input.requestFocus()
                         postShowKeyboard()
                     },
-                    onStartIconClick = if (shouldShowIcons) {
-                        {
-                            val launcher = context.launcher
-                            launcher.lifecycleScope.launch {
-                                searchProvider.launch(launcher)
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                    onEndIconClick = { id ->
-                        when (id) {
-                            QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
-
-                            QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
-
-                            QsbIconId.CLEAR -> {
-                                input.reset()
-                                searchAlgorithm?.doZeroStateSearch(this@AllAppsSearchInput)
-                                updateHint()
-                            }
-
-                            else -> Unit
-                        }
+                    onEndIconClick = {
+                        input.reset()
+                        updateHint()
                     },
                 )
+
+                if (glassBackground != null) {
+                    SideEffect {
+                        glassBackground.setColor(backgroundColor)
+                        glassBackground.cornerRadius = style.cornerRadiusPx
+                        // Fades out while typing, like the flat background did. The fade covers
+                        // the background blur; the text and icons stay.
+                        glassBackground.setFade(backgroundAlpha / 100f)
+                        qsbShell.background = glassBackground
+                    }
+                }
 
                 LawnchairTheme {
                     ProvideLifecycleState {
@@ -264,7 +229,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             }
         })
 
-        // Activate zero search on tap
+        // Only a direct tap should request the keyboard when focus changes.
         @SuppressLint("ClickableViewAccessibility")
         input.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN && !input.hasFocus()) {
@@ -275,16 +240,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input.onFocusChangeListener = { _, hasFocus ->
             if (hasFocus) {
-                if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
-                    input.setHint(R.string.all_apps_device_search_hint)
-                } else {
-                    input.setHint(R.string.all_apps_search_bar_hint)
-                }
-
+                input.setHint(R.string.all_apps_search_bar_hint)
                 if (isDirectFocus) {
-                    if (input.text.toString().isEmpty()) {
-                        searchAlgorithm?.doZeroStateSearch(this)
-                    }
                     setDirectFocus(false)
                     postShowKeyboard()
                 }
@@ -295,11 +252,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             } else {
                 setBackgroundVisibility(true, 1f)
                 animateHintVisibility(false)
-                if (prefs.searchResulRecentSuggestion.get()) {
-                    val query = editText.text.toString()
-                    suggestionsRecent.saveRecentQuery(query, null)
-                }
-
                 if (input.text.isNullOrEmpty()) {
                     animatePadding(initialPaddingLeft, initialPaddingRight)
                 }
@@ -315,19 +267,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input.addTextChangedListener(
             beforeTextChanged = { _, _, _, _ ->
+                if (::appsView.isInitialized) appsView.mainAdapterProvider.clearHighlightedItem()
                 hint.isInvisible = true
             },
             afterTextChanged = {
                 updateHint()
-                if (input.text.isNullOrEmpty() && input.hasFocus() && !input.isResetting) {
-                    searchAlgorithm?.doZeroStateSearch(this)
-                }
-                if (input.text.toString() == "/lawnchairdebug") {
-                    val enableDebugMenu = prefs.enableDebugMenu
-                    enableDebugMenu.set(!enableDebugMenu.get())
-                    launcher.stateManager.goToState(LauncherState.NORMAL)
-                }
-
                 val isEmpty = it.isNullOrEmpty()
                 if (isEmpty && !input.hasFocus()) {
                     animatePadding(initialPaddingLeft, initialPaddingRight)
@@ -336,12 +280,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             },
         )
 
-        hideSearchBar = prefs2.hideAppDrawerSearchBar.firstCached()
-        if (hideSearchBar) {
-            // GONE so top margin/height do not reserve empty space above the app list.
-            isGone = true
-            layoutParams.height = 0
-        }
+        // LayoutInflater can call onFinishInflate before assigning layout params.
+        isGone = hideSearchBar
     }
 
     private fun setupPadding() {
@@ -396,7 +336,12 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     override fun setFocusedResultTitle(title: CharSequence?, sub: CharSequence?, showArrow: Boolean) {
         focusedResultTitle = title?.toString().orEmpty()
-        updateHint()
+        if (focusedResultTitle.isEmpty()) {
+            hint.text = ""
+            hint.isInvisible = true
+        } else {
+            updateHint()
+        }
     }
 
     override fun refreshResults() {
@@ -429,6 +374,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        updateSearchBarLayout()
         launcher.deviceProfile.inv.addOnChangeListener(this)
         launcher.addOnDeviceProfileChangeListener(this)
         if (::appsView.isInitialized) {
@@ -438,6 +384,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 
     override fun onDetachedFromWindow() {
+        searchAlgorithm.cancel(true)
         super.onDetachedFromWindow()
         launcher.deviceProfile.inv.removeOnChangeListener(this)
         launcher.removeOnDeviceProfileChangeListener(this)
@@ -449,16 +396,14 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 
     override fun onAppsUpdated() {
+        appsView.mainAdapterProvider.clearHighlightedItem()
         searchBarController.refreshSearchResult()
     }
 
     override fun initializeSearch(appsView: ActivityAllAppsContainerView<*>) {
-        apps = appsView.searchResultList as LawnchairAlphabeticalAppsList<*>
         this.appsView = appsView
-        val algorithm = LawnchairSearchAlgorithm.create(context)
-        this.searchAlgorithm = algorithm
         searchBarController.initialize(
-            algorithm,
+            searchAlgorithm,
             input,
             launcher,
             this,
@@ -468,10 +413,20 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     override fun resetSearch() {
         searchBarController.reset()
+        isDirectFocus = false
+        if (hideSearchBar && !isGone) {
+            isGone = true
+            updateSearchBarLayout()
+        }
     }
 
     override fun setDirectFocus(directFocus: Boolean) {
         isDirectFocus = directFocus
+        // Dock and search gestures can open a one-off session even when the drawer bar is hidden.
+        if (directFocus && hideSearchBar && isGone) {
+            isGone = false
+            updateSearchBarLayout()
+        }
     }
 
     /**
@@ -496,6 +451,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             if (isKeyNotWhitespace) {
                 val gotKey = TextKeyListener.getInstance().onKeyDown(input, searchQueryBuilder, event.keyCode, event)
                 if (gotKey && searchQueryBuilder.isNotEmpty()) {
+                    setDirectFocus(true)
                     searchBarController.focusSearchField()
                 }
             }
@@ -503,17 +459,15 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 
     override fun onSearchResult(query: String, items: ArrayList<AdapterItem>?) {
-        if (items != null) {
-            apps.setSearchResults(items)
-            notifyResultChanged()
-            appsView.setSearchResults(items)
-        }
+        if (items == null) return
+        appsView.setSearchResults(items)
+        val first = items.firstOrNull { it.viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON }
+        (appsView.mainAdapterProvider as? LawnchairSearchAdapterProvider)?.highlight(first?.itemInfo)
     }
 
     override fun clearSearchResult() {
-        if (apps.setSearchResults(null)) {
-            notifyResultChanged()
-        }
+        searchAlgorithm.cancel(true)
+        appsView.setSearchResults(null)
 
         // Clear the search query
         searchQueryBuilder.clear()
@@ -523,21 +477,24 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         appsView.floatingHeaderView?.setFloatingRowsCollapsed(false)
     }
 
-    private fun notifyResultChanged() {
-        appsView.mSearchRecyclerView.onSearchResultsChanged()
+    override fun setInsets(insets: Rect) {
+        insetTop = insets.top
+        updateSearchBarLayout()
     }
 
-    override fun setInsets(insets: Rect) {
-        (layoutParams as MarginLayoutParams).apply {
+    private fun updateSearchBarLayout() {
+        val params = layoutParams as? MarginLayoutParams ?: return
+        params.apply {
+            height = if (isGone) 0 else resources.getDimensionPixelSize(R.dimen.search_box_container_height)
             topMargin = when {
-                hideSearchBar -> 0
+                isGone -> 0
 
                 // Sheet mode already pads the container with status-bar insets; only clear the
                 // drag handle. Re-applying insets.top here created the large empty band under it.
                 launcher.deviceProfile.shouldShowAllAppsOnSheet() ->
                     resources.getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height)
 
-                else -> max(-allAppsSearchVerticalOffset, insets.top - qsbMarginTopAdjusting)
+                else -> max(-allAppsSearchVerticalOffset, insetTop - qsbMarginTopAdjusting)
             }
         }
         requestLayout()

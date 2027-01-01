@@ -1,29 +1,23 @@
 package app.lawnchair.icons
 
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_DATE_CHANGED
-import android.content.Intent.ACTION_PACKAGE_ADDED
-import android.content.Intent.ACTION_PACKAGE_CHANGED
-import android.content.Intent.ACTION_PACKAGE_REMOVED
 import android.content.Intent.ACTION_TIMEZONE_CHANGED
 import android.content.Intent.ACTION_TIME_CHANGED
 import android.content.Intent.ACTION_TIME_TICK
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.ComponentInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageItemInfo
-import android.content.res.Resources
-import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.UserHandle
 import android.os.UserManager
-import android.util.ArrayMap
 import android.util.Log
 import androidx.core.content.getSystemService
 import app.lawnchair.data.iconoverride.IconOverrideRepository
@@ -33,10 +27,7 @@ import app.lawnchair.icons.picker.IconEntry
 import app.lawnchair.icons.picker.IconType
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.util.MultiSafeCloseable
-import app.lawnchair.util.isPackageInstalled
 import app.lawnchair.util.requireSystemService
-import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager
@@ -45,52 +36,22 @@ import com.android.launcher3.icons.LauncherIconProvider
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.SafeCloseable
 import javax.inject.Inject
-import org.xmlpull.v1.XmlPullParser
 
 @LauncherAppSingleton
 class LawnchairIconProvider @Inject constructor(
     @ApplicationContext private val context: Context,
-    val themeManager: ThemeManager,
+    themeManager: ThemeManager,
 ) : LauncherIconProvider(
     context,
     themeManager,
 ) {
-    private val prefs = PreferenceManager.getInstance(context)
-    private val themedIconsEnabled get() = prefs.themedIcons.get()
-
-    private val iconPackPref = prefs.iconPackPackage
-    private val themedIconSourcePref = prefs.themedIconPackPackage
-
-    private val prioritizeThemedIconSource get() = prefs.prioritizeThemedIconSource.get()
+    private val iconPackPref = PreferenceManager.getInstance(context).iconPackPackage
 
     private val iconPackProvider = IconPackProvider.INSTANCE.get(context)
     private val overrideRepo = IconOverrideRepository.INSTANCE.get(context)
 
     private val iconPack
         get() = iconPackProvider.getIconPack(iconPackPref.get())?.apply { loadBlocking() }
-    private val themedIconSource
-        get() = iconPackProvider.getIconPack(themedIconSourcePref.get())?.apply { loadBlocking() }
-
-    private val themeMapLock = Any()
-    private var themeMapName: String = ""
-    private var themeMapEnabled: Boolean? = null
-    private var _themeMap: Map<String, ThemeData>? = null
-
-    val themeMap: Map<String, ThemeData>
-        get() = synchronized(themeMapLock) {
-            val sourceName = themedIconSource?.packPackageName.orEmpty()
-            val enabled = themedIconsEnabled
-            if (
-                _themeMap == null ||
-                themeMapName != sourceName ||
-                themeMapEnabled != enabled
-            ) {
-                themeMapName = sourceName
-                themeMapEnabled = enabled
-                _themeMap = if (enabled) getThemedIconMap() else DISABLED_MAP
-            }
-            _themeMap!!
-        }
 
     private fun resolveIconEntry(componentName: ComponentName, user: UserHandle): IconEntry? {
         val componentKey = ComponentKey(componentName, user)
@@ -141,90 +102,31 @@ class LawnchairIconProvider @Inject constructor(
         appInfo: ApplicationInfo,
         iconDpi: Int,
     ): Drawable {
-        val packageName = appInfo.packageName
         val user = UserHandle.getUserHandleForUid(appInfo.uid)
         val componentName = resolveComponentName(info, appInfo, user)
 
-        var iconEntry: IconEntry? = null
-        if (componentName != null) {
-            iconEntry = resolveIconEntry(componentName, user)
+        val entry = componentName?.let { resolveIconEntry(it, user) }
+        if (entry != null) {
+            val resolved = if (entry.type == IconType.Calendar) entry.resolveDynamicCalendar(getDay()) else entry
+            iconPackProvider.getDrawable(resolved, iconDpi, user)?.let { return it }
         }
-
-        var iconPackEntry = iconEntry
-        if (iconEntry?.type == IconType.Calendar) {
-            iconPackEntry = iconEntry.resolveDynamicCalendar(getDay())
-        }
-
-        val iconPackIcon = iconPackEntry?.let { iconPackProvider.getDrawable(it, iconDpi, user) }
-        val systemIcon = super.getIcon(info, appInfo, iconDpi)
-        val baseIcon = iconPackIcon ?: systemIcon
-
-        if (prefs.forceIconMonochrome.get() && baseIcon !is ClockDrawableWrapper) {
-            return iconPackIcon?.let {
-                ExtendedBitmapDrawable.withMonochromeSource(
-                    baseIcon,
-                    systemIcon,
-                    isFromIconPack = true,
-                )
-            } ?: baseIcon
-        }
-
-        // check if clock exists first to not waste resources
-        val monochromeDrawable = (baseIcon as? ClockDrawableWrapper)?.monochrome
-            ?: resolveMonochromeDrawable(
-                packageName,
-                componentName,
-                iconEntry,
-                iconDpi,
-            ) ?: return baseIcon
-
-        return ExtendedBitmapDrawable.withMonochrome(
-            baseIcon,
-            monochromeDrawable,
-            isFromIconPack = (baseIcon as? IconPackDrawable)?.isFromIconPack == true,
-        )
+        return applyBundledIcon(info, appInfo, super.getIcon(info, appInfo, iconDpi))
     }
 
-    private fun resolveMonochromeDrawable(
-        packageName: String,
-        componentName: ComponentName?,
-        iconEntry: IconEntry?,
-        iconDpi: Int,
-    ): Drawable? {
-        val clock = iconEntry?.let { iconPackProvider.getClockMetadata(it) }
-
-        return when {
-            clock != null -> {
-                // the icon supports dynamic clock, use the system clock to keep its own hand layers
-                ClockDrawableWrapper.forPackage(mContext, mClock.packageName, iconDpi)
-                    ?.takeIf { it.monochrome != null }
-                    ?: ThemeData(context.resources, R.drawable.themed_icon_static_clock).loadPaddedDrawable()
-            }
-
-            packageName == mClock.packageName -> {
-                // is clock app but icon might not be adaptive, fallback to static themed clock monochrome
-                val clockThemedData = ThemeData(context.resources, R.drawable.themed_icon_static_clock)
-                clockThemedData.loadPaddedDrawable()
-            }
-
-            packageName == mCalendar.packageName -> {
-                // calendar app, apply the dynamic calendar icon's monochrome layer
-                val calendarThemeData = getThemeDataForPackage(packageName)
-                (loadCalendarDrawable(iconDpi, calendarThemeData) as? AdaptiveIconDrawable)?.monochromeCompat
-            }
-
-            else -> {
-                // regular icon
-                val systemThemedIcon = componentName?.let { ThemedIconCompat.getThemedIcon(context, it) }
-                val themedIconSourceThemedIcon = getThemeDataForPackage(packageName)?.loadPaddedDrawable()
-
-                if (prioritizeThemedIconSource) {
-                    themedIconSourceThemedIcon ?: systemThemedIcon
-                } else {
-                    systemThemedIcon ?: themedIconSourceThemedIcon
-                }
-            }
-        }
+    private fun applyBundledIcon(
+        info: PackageItemInfo,
+        appInfo: ApplicationInfo,
+        icon: Drawable,
+    ): Drawable {
+        val pkg = appInfo.packageName
+        val rule = pixelIconRules[pkg] ?: return icon
+        if (
+            (info !is ActivityInfo && info !is ApplicationInfo) ||
+            info.packageName != pkg || info.isArchived || appInfo.isArchived ||
+            pkg == mClock?.packageName || pkg == mCalendar?.packageName ||
+            icon is ClockDrawableWrapper || context.packageManager.isDefaultApplicationIcon(icon)
+        ) return icon
+        return rule.render(context.resources, icon)
     }
 
     override fun getStateForApp(info: ApplicationInfo?): String {
@@ -237,72 +139,7 @@ class LawnchairIconProvider @Inject constructor(
         }
         return "$base|lc:" +
             "ip=${iconPackPref.get()}," +
-            "tip=${themedIconSourcePref.get()}," +
-            "ti=${prefs.themedIcons.get()}," +
-            "dti=${prefs.drawerThemedIcons.get()}," +
-            "fm=${prefs.forceIconMonochrome.get()}," +
-            "ptis=$prioritizeThemedIconSource," +
-            "ov=$overrideState"
-    }
-
-    override fun getThemeDataForPackage(packageName: String?): ThemeData? {
-        if (prefs.forceIconMonochrome.get()) {
-            return null
-        }
-        return themeMap[packageName]
-    }
-
-    override fun getThemedIconMap(): MutableMap<String, ThemeData> {
-        val themedIconMap = ArrayMap<String, ThemeData>()
-
-        fun ArrayMap<String, ThemeData>.updateFromResources(
-            resources: Resources,
-            packageName: String,
-        ) {
-            try {
-                @SuppressLint("DiscouragedApi")
-                val xmlId = resources.getIdentifier("grayscale_icon_map", "xml", packageName)
-                if (xmlId != 0) {
-                    val parser = resources.getXml(xmlId)
-                    val depth = parser.depth
-                    var type: Int
-                    while (
-                        (
-                            parser.next()
-                                .also { type = it } != XmlPullParser.END_TAG || parser.depth > depth
-                            ) &&
-                        type != XmlPullParser.END_DOCUMENT
-                    ) {
-                        if (type != XmlPullParser.START_TAG) continue
-                        if (TAG_ICON == parser.name) {
-                            val pkg = parser.getAttributeValue(null, ATTR_PACKAGE)
-                            val iconId = parser.getAttributeResourceValue(null, ATTR_DRAWABLE, 0)
-                            if (iconId != 0 && pkg.isNotEmpty()) {
-                                this[pkg] = ThemeData(resources, iconId)
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Unable to parse icon map.", e)
-            }
-        }
-
-        // first, get Lawnchair's internal grayscale icon map
-        themedIconMap.updateFromResources(
-            resources = context.resources,
-            packageName = context.packageName,
-        )
-
-        if (context.packageManager.isPackageInstalled(packageName = themeMapName)) {
-            // get the grayscale icon map of the supported icon pack
-            themedIconMap.updateFromResources(
-                resources = context.packageManager.getResourcesForApplication(themeMapName),
-                packageName = themeMapName,
-            )
-        }
-
-        return themedIconMap
+            "ov=$overrideState" + pixelIconCacheSuffix(info?.packageName)
     }
 
     override fun registerIconChangeListener(
@@ -312,7 +149,6 @@ class LawnchairIconProvider @Inject constructor(
         return MultiSafeCloseable().apply {
             add(super.registerIconChangeListener(callback, handler))
             add(IconPackChangeReceiver(context, handler, callback))
-            add(LawniconsChangeReceiver(context, handler))
         }
     }
 
@@ -327,24 +163,8 @@ class LawnchairIconProvider @Inject constructor(
                 field?.close()
                 field = value
             }
-        private var iconState = themeManager.iconState
-        private val iconPackPref = PreferenceManager.getInstance(context).iconPackPackage
-        private val themedIconPackPref = PreferenceManager.getInstance(context).themedIconPackPackage
-
         private val subscription = iconPackPref.subscribeChanges {
-            updateIconStateIfNeeded()
             recreateCalendarAndClockChangeReceiver()
-        }
-        private val themedIconSubscription = themedIconPackPref.subscribeChanges {
-            updateIconStateIfNeeded()
-        }
-
-        private fun updateIconStateIfNeeded() {
-            val newState = themeManager.iconState
-            if (iconState != newState) {
-                iconState = newState
-                updateSystemState()
-            }
         }
 
         init {
@@ -363,7 +183,6 @@ class LawnchairIconProvider @Inject constructor(
         override fun close() {
             calendarAndClockChangeReceiver = null
             subscription.close()
-            themedIconSubscription.close()
         }
     }
 
@@ -411,38 +230,7 @@ class LawnchairIconProvider @Inject constructor(
         }
     }
 
-    private inner class LawniconsChangeReceiver(
-        private val context: Context,
-        handler: Handler,
-    ) : BroadcastReceiver(),
-        SafeCloseable {
-
-        init {
-            val filter = IntentFilter(ACTION_PACKAGE_ADDED)
-            filter.addAction(ACTION_PACKAGE_CHANGED)
-            filter.addAction(ACTION_PACKAGE_REMOVED)
-            filter.addDataScheme("package")
-            context.registerReceiver(this, filter, null, handler)
-        }
-
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.data?.schemeSpecificPart != themedIconSourcePref.get()) return
-            synchronized(themeMapLock) {
-                _themeMap = null
-            }
-            updateSystemState()
-        }
-
-        override fun close() {
-            context.unregisterReceiver(this)
-        }
-    }
-
     companion object {
         const val TAG = "LawnchairIconProvider"
     }
 }
-
-private val AdaptiveIconDrawable.monochromeCompat: Drawable?
-    get() = (this as? CustomAdaptiveIconDrawable)?.monochrome
-        ?: if (Utilities.ATLEAST_T) monochrome else null

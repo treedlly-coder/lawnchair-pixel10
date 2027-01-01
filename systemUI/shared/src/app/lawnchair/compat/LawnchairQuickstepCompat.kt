@@ -6,13 +6,7 @@ import app.lawnchair.compatlib.ActivityManagerCompat
 import app.lawnchair.compatlib.ActivityOptionsCompat
 import app.lawnchair.compatlib.QuickstepCompatFactory
 import app.lawnchair.compatlib.RemoteTransitionCompat
-import app.lawnchair.compatlib.eleven.QuickstepCompatFactoryVR
-import app.lawnchair.compatlib.fifteen.QuickstepCompatFactoryVV
-import app.lawnchair.compatlib.fourteen.QuickstepCompatFactoryVU
 import app.lawnchair.compatlib.sixteen.QuickstepCompatFactoryVBaklava
-import app.lawnchair.compatlib.ten.QuickstepCompatFactoryVQ
-import app.lawnchair.compatlib.thirteen.QuickstepCompatFactoryVT
-import app.lawnchair.compatlib.twelve.QuickstepCompatFactoryVS
 
 object LawnchairQuickstepCompat {
 
@@ -50,16 +44,8 @@ object LawnchairQuickstepCompat {
 
     @JvmStatic
     val factory: QuickstepCompatFactory by lazy {
-        when {
-            ATLEAST_BAKLAVA -> QuickstepCompatFactoryVBaklava()
-            ATLEAST_V -> QuickstepCompatFactoryVV()
-            ATLEAST_U -> QuickstepCompatFactoryVU()
-            ATLEAST_T -> QuickstepCompatFactoryVT()
-            ATLEAST_S -> QuickstepCompatFactoryVS()
-            ATLEAST_R -> QuickstepCompatFactoryVR()
-            ATLEAST_Q -> QuickstepCompatFactoryVQ()
-            else -> error("Unsupported SDK version")
-        }
+        // Android 17 uses the single retained Quickstep adapter.
+        QuickstepCompatFactoryVBaklava()
     }
 
     @JvmStatic

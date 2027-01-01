@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,14 +35,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.BlankActivity
-import app.lawnchair.gestures.type.GestureType
-import app.lawnchair.launcher
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.PreferenceActivity
-import app.lawnchair.ui.preferences.components.AppGesturePreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -49,7 +47,6 @@ import app.lawnchair.ui.preferences.navigation.SelectIcon
 import app.lawnchair.ui.util.addIfNotNull
 import app.lawnchair.util.navigationBarsOrDisplayCutoutPadding
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -57,20 +54,16 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun CustomizeDialog(
-    icon: Drawable,
-    title: String,
-    onTitleChange: (String) -> Unit,
-    defaultTitle: String,
+    icon: @Composable () -> Unit,
     launchSelectIcon: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    content: (@Composable () -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
             .navigationBarsOrDisplayCutoutPadding()
             .fillMaxWidth(),
     ) {
-        val iconPainter = rememberDrawablePainter(drawable = icon)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -81,11 +74,7 @@ fun CustomizeDialog(
                 }
                 .padding(all = 8.dp),
         ) {
-            Image(
-                painter = iconPainter,
-                contentDescription = null,
-                modifier = Modifier.size(54.dp),
-            )
+            icon()
             if (launchSelectIcon != null) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -105,30 +94,34 @@ fun CustomizeDialog(
                 }
             }
         }
-        OutlinedTextField(
-            value = title,
-            onValueChange = onTitleChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            trailingIcon = {
-                if (title != defaultTitle) {
-                    ClickableIcon(
-                        painter = painterResource(id = R.drawable.ic_undo),
-                        onClick = { onTitleChange(defaultTitle) },
-                    )
-                }
-            },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            shape = MaterialTheme.shapes.large,
-            label = { Text(text = stringResource(id = R.string.label)) },
-            isError = title.isEmpty(),
-        )
-        content?.invoke()
+        content?.let { it() }
+    }
+}
+
+@Composable
+fun CustomizeDialog(
+    icon: Drawable,
+    title: String,
+    onTitleChange: (String) -> Unit,
+    defaultTitle: String,
+    launchSelectIcon: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val iconPainter = rememberDrawablePainter(drawable = icon)
+    CustomizeDialog(
+        icon = {
+            Image(
+                painter = iconPainter,
+                contentDescription = null,
+                modifier = Modifier.size(54.dp),
+            )
+        },
+        launchSelectIcon = launchSelectIcon,
+        modifier = modifier,
+    ) {
+        CustomizeDialogTextField(title, onTitleChange, defaultTitle)
+        content?.let { it() }
     }
 }
 
@@ -201,21 +194,78 @@ fun CustomizeAppDialog(
                 },
             )
         }
-        if (context.launcher.stateManager.state != LauncherState.ALL_APPS) {
-            PreferenceGroup(heading = stringResource(R.string.gestures_label)) {
-                listOf(
-                    GestureType.SWIPE_UP,
-                    GestureType.SWIPE_DOWN,
-                    GestureType.SWIPE_LEFT,
-                    GestureType.SWIPE_RIGHT,
-                ).map { gestureType ->
-                    AppGesturePreference(
-                        componentKey,
-                        gestureType,
-                        stringResource(id = gestureType.labelResId),
-                    )
-                }
-            }
-        }
     }
+}
+
+@Composable
+fun CustomizeDialogTextField(
+    title: String,
+    onTitleChange: (String) -> Unit,
+    defaultTitle: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = title,
+        onValueChange = onTitleChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        trailingIcon = {
+            if (title != defaultTitle) {
+                ClickableIcon(
+                    painter = painterResource(id = R.drawable.ic_undo),
+                    onClick = { onTitleChange(defaultTitle) },
+                )
+            }
+        },
+        singleLine = true,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        shape = MaterialTheme.shapes.large,
+        label = { Text(text = stringResource(id = R.string.label)) },
+        isError = title.isEmpty(),
+    )
+}
+
+@Composable
+fun CustomizeFolderDialog(
+    icon: @Composable () -> Unit,
+    title: String,
+    coverMode: Boolean,
+    onTitleChange: (String) -> Unit,
+    onCoverModeChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CustomizeDialog(
+        icon = icon,
+        launchSelectIcon = null,
+        modifier = modifier,
+        content = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = onTitleChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                shape = MaterialTheme.shapes.large,
+                placeholder = { Text(text = stringResource(id = R.string.unnamed_folder)) },
+                label = { Text(text = stringResource(id = R.string.label)) },
+            )
+            PreferenceGroup {
+                SwitchPreference(
+                    checked = coverMode,
+                    label = stringResource(id = R.string.enable_cover_mode),
+                    description = stringResource(id = R.string.enable_cover_mode_description),
+                    onCheckedChange = onCoverModeChange,
+                )
+            }
+        },
+    )
 }

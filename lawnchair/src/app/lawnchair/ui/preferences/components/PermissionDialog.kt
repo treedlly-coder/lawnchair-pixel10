@@ -1,7 +1,6 @@
 package app.lawnchair.ui.preferences.components
 
 import android.Manifest
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,13 +34,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.openAppPermissionSettings
 import app.lawnchair.util.requestManageAllFilesAccessPermission
 import com.android.launcher3.R
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 
 /**
@@ -112,120 +108,56 @@ fun WallpaperAccessPermissionDialog(
 ) {
     val context = LocalContext.current
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        if (isPlayStoreFlavor()) {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                modifier = modifier,
-                title = {
-                    Text(stringResource(R.string.manage_storage_access_denied_title))
-                },
-                text = {
-                    Text(stringResource(R.string.manage_storage_access_denied_description, stringResource(id = R.string.derived_app_name)))
-                },
-                confirmButton = {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(R.string.dismiss)) }
-                },
-            )
-        } else {
-            val latestOnDismiss by rememberUpdatedState(onDismiss)
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    val mediaPermission = rememberMultiplePermissionsState(
+        listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
+    )
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val mediaPermission = rememberMultiplePermissionsState(
-                    listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
-                )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        title = {
+            Text(stringResource(R.string.permission_desc_wallpaper_multiple))
+        },
+        text = {
+            Column {
+                Text(stringResource(R.string.permission_desc_wallpaper_multiple_desc, stringResource(id = R.string.derived_app_name)))
 
-                AlertDialog(
-                    onDismissRequest = onDismiss,
-                    modifier = modifier,
-                    title = {
-                        Text(stringResource(R.string.permission_desc_wallpaper_multiple))
-                    },
-                    text = {
-                        Column {
-                            Text(stringResource(R.string.permission_desc_wallpaper_multiple_desc, stringResource(id = R.string.derived_app_name)))
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            PermissionRow(
-                                isChecked = managedFilesChecked,
-                                onClick = {
-                                    onPermissionRequest()
-                                    context.requestManageAllFilesAccessPermission()
-                                },
-                                permissionName = stringResource(R.string.permission_label_manage_all_files),
-                            )
-                            PermissionRow(
-                                isChecked = mediaPermission.allPermissionsGranted,
-                                onClick = {
-                                    onPermissionRequest()
-                                    if (mediaPermission.shouldShowRationale) {
-                                        context.openAppPermissionSettings()
-                                    } else {
-                                        mediaPermission.launchMultiplePermissionRequest()
-                                    }
-                                },
-                                permissionName = stringResource(id = R.string.permission_label_read_photos_videos),
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = onDismiss,
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(android.R.string.cancel)) }
-                    },
-                )
-
-                LaunchedEffect(managedFilesChecked, mediaPermission.allPermissionsGranted) {
-                    if (managedFilesChecked && mediaPermission.allPermissionsGranted) {
-                        latestOnDismiss()
-                    }
-                }
-            } else {
-                PermissionDialog(
-                    title = stringResource(R.string.permissions_manage_storage),
-                    modifier = modifier,
-                    text = stringResource(
-                        R.string.permission_desc_wallpaper_base,
-                        stringResource(id = R.string.derived_app_name),
-                        stringResource(R.string.permission_desc_ending_manage_all_files),
-                    ),
-                    isPermanentlyDenied = true,
-                    onConfirm = {},
-                    onDismiss = onDismiss,
-                    onGoToSettings = {
+                Spacer(modifier = Modifier.height(8.dp))
+                PermissionRow(
+                    isChecked = managedFilesChecked,
+                    onClick = {
+                        onPermissionRequest()
                         context.requestManageAllFilesAccessPermission()
                     },
+                    permissionName = stringResource(R.string.permission_label_manage_all_files),
                 )
-                LaunchedEffect(managedFilesChecked) {
-                    if (managedFilesChecked) {
-                        latestOnDismiss()
-                    }
-                }
+                PermissionRow(
+                    isChecked = mediaPermission.allPermissionsGranted,
+                    onClick = {
+                        onPermissionRequest()
+                        if (mediaPermission.shouldShowRationale) {
+                            context.openAppPermissionSettings()
+                        } else {
+                            mediaPermission.launchMultiplePermissionRequest()
+                        }
+                    },
+                    permissionName = stringResource(id = R.string.permission_label_read_photos_videos),
+                )
             }
-        }
-    } else {
-        val permission = rememberPermissionState(Manifest.permission.READ_EXTERNAL_STORAGE)
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
 
-        PermissionDialog(
-            title = stringResource(R.string.permissions_external_storage),
-            modifier = modifier,
-            text = stringResource(
-                R.string.permission_desc_wallpaper_base,
-                stringResource(id = R.string.derived_app_name),
-                stringResource(R.string.permission_desc_ending_read_all_files),
-            ),
-            isPermanentlyDenied = permission.status.shouldShowRationale,
-            onConfirm = {
-                onPermissionRequest()
-                permission.launchPermissionRequest()
-            },
-            onDismiss = onDismiss,
-            onGoToSettings = { context.openAppPermissionSettings() },
-        )
+    LaunchedEffect(managedFilesChecked, mediaPermission.allPermissionsGranted) {
+        if (managedFilesChecked && mediaPermission.allPermissionsGranted) {
+            latestOnDismiss()
+        }
     }
 }
 

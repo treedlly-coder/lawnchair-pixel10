@@ -67,7 +67,6 @@ import org.mockito.stubbing.Answer
 object LauncherCustomizer {
     private const val TAG = "LauncherCustomizer"
     private const val RESULT_SUCCESS = 1
-    private const val COL_ICON_THEMED_VALUE = "boolean_value"
 
     // As specified in com.android.settings.development.RtlLayoutPreferenceController
     private const val RTL_ON = 1
@@ -100,7 +99,6 @@ object LauncherCustomizer {
                 else UiModeManager.MODE_NIGHT_NO
             )
 
-        applyIsThemed(context, params.isUsingThemeIcons)
 
         // Flush the main thread so that all the settings are applied
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) {}
@@ -139,8 +137,6 @@ object LauncherCustomizer {
         sendGridRequest(context, "default_grid", "name", grid)
     }
 
-    private fun applyIsThemed(context: Context, isThemed: Boolean) =
-        sendGridRequest(context, "icon_themed", COL_ICON_THEMED_VALUE, isThemed)
 
     private fun sendGridRequest(context: Context, method: String, arg: String, argValue: Any?) {
         val testProviderAuthority = context.packageName + ".grid_control"
@@ -269,8 +265,6 @@ object LauncherCustomizer {
 
     @Throws(Exception::class)
     fun stopEmulation() {
-        // Disable themed icon to prevent interfering with future image tests
-        sendGridRequest(context, "icon_themed", COL_ICON_THEMED_VALUE, false)
         System.putFloat(context.contentResolver, System.FONT_SCALE, DEFAULT.value)
         Global.putInt(context.contentResolver, Global.DEVELOPMENT_FORCE_RTL, RTL_OFF)
         applyFixedLandscape(false)

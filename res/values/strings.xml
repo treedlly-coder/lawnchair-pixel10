@@ -231,9 +231,7 @@
     <!-- Label for install drop target. [CHAR_LIMIT=20] -->
     <string name="install_drop_target_label">Install</string>
     <!-- Label for dismiss prediction. -->
-    <string name="dismiss_prediction_label">Don\'t suggest app</string>
     <!-- Label for pinning predicted app. -->
-    <string name="pin_prediction">Pin Prediction</string>
     <!-- Label for bubbling a launcher item. [CHAR_LIMIT=20] -->
     <string name="bubble">Bubble</string>
 
@@ -355,9 +353,6 @@
     <string name="title_change_settings">Change settings</string>
     <!-- Summary for Notification dots setting. Tapping this will link enable/disable notification dots feature on the home screen. [CHAR LIMIT=50] -->
     <string name="notification_dots_service_title">Show notification dots</string>
-
-    <!-- Title for Developer Options setting. [CHAR LIMIT=50] -->
-    <string name="developer_options_title">Developer Options</string>
 
     <!-- Label for the setting that allows the automatic placement of launcher shortcuts for applications and games installed on the device [CHAR LIMIT=60] -->
     <string name="auto_add_shortcuts_label">Add app icons to home screen</string>
@@ -525,9 +520,6 @@
     <!-- Label for the work profile scheduler button in the work profile screen. [CHAR_LIMIT=40] -->
     <string name="work_scheduler_button_content_description">Work apps schedule</string>
 
-    <!-- A hint shown in launcher settings develop options filter box -->
-    <string name="developer_options_filter_hint">Filter</string>
-
     <!-- Failed action error message: e.g. Failed: Pause -->
     <string name="remote_action_failed">Failed: <xliff:g id="what" example="Pause">%1$s</xliff:g></string>
 
@@ -555,15 +547,6 @@
     <string name="ps_add_button_content_description">Install apps to Private Space</string>
     <string name="ps_app_content_description">Add files and more to Private Space</string>
 
-    <!-- Strings for icon shapes -->
-    <!-- label for circle shape option in customization picker -->
-    <string name="circle_shape_title">Circle</string>
-    <!-- label for square shape option in customization picker -->
-    <string name="square_shape_title">Square</string>
     <!-- label for 4-sided cookie option shape in customization picker -->
-    <string name="four_sided_cookie_shape_title">4-sided cookie</string>
     <!-- label for 7-sided cookie option shape in customization picker -->
-    <string name="seven_sided_cookie_shape_title">7-sided cookie</string>
-    <!-- label for arch shape option in customization picker -->
-    <string name="arch_shape_title">Arch</string>
 </resources>

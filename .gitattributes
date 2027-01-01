@@ -2,3 +2,6 @@
 
 *.bat text eol=crlf
 *.jar binary
+
+# Unrelated AOSP instrumentation binary. It is not used by the Gradle app.
+/tests/res/raw/aardwolf_dummy_app.apk export-ignore

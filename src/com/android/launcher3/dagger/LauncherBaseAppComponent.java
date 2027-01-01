@@ -66,16 +66,12 @@ import app.lawnchair.data.iconoverride.IconOverrideRepository;
 import app.lawnchair.data.wallpaper.service.WallpaperService;
 import app.lawnchair.font.FontCache;
 import app.lawnchair.font.FontManager;
-import app.lawnchair.font.googlefonts.GoogleFontsListing;
 import app.lawnchair.icons.iconpack.IconPackProvider;
-import app.lawnchair.icons.shape.IconShapeManager;
 import app.lawnchair.preferences.PreferenceManager;
-import app.lawnchair.predictions.LawnchairPredictionManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.smartspace.provider.SmartspaceProvider;
 import app.lawnchair.theme.ThemeProvider;
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceModelList;
-import app.lawnchair.ui.preferences.data.liveinfo.LiveInformationManager;
 import app.lawnchair.util.LawnchairWindowManagerProxy;
 import dagger.BindsInstance;
 
@@ -136,15 +132,11 @@ public interface LauncherBaseAppComponent {
     HeadlessWidgetsManager getHeadlessWidgetsManager();
     NotificationManager getNotificationManager();
     ColorPreferenceModelList getColorPreferenceModelList();
-    LiveInformationManager getLiveInformationManager();
-    LawnchairPredictionManager getLawnchairPredictionManager();
     PreferenceManager2 getPreferenceManager2();
     PreferenceManager getPreferenceManager();
     FontCache getFontCache();
     FontManager getFontManager();
-    IconShapeManager getIconShapeManager();
     IconPackProvider getIconPackProvider();
-    GoogleFontsListing getGoogleFontsListing();
     WallpaperService getWallpaperService();
     IconOverrideRepository getIconOverrideRepository();
 

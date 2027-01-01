@@ -20,11 +20,9 @@ import static com.android.launcher3.preview.PreviewSurfaceRenderer.KEY_BITMAP_GE
 import static com.android.launcher3.preview.PreviewSurfaceRenderer.KEY_VIEW_HEIGHT;
 import static com.android.launcher3.preview.PreviewSurfaceRenderer.KEY_VIEW_WIDTH;
 import static com.android.launcher3.preview.PreviewSurfaceRenderer.MIN_BITMAP_GENERATION_DELAY_MS;
-import static com.android.launcher3.graphics.ThemeManager.PREF_ICON_SHAPE;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
-import static java.util.Objects.requireNonNullElse;
 import static java.util.concurrent.CompletableFuture.delayedExecutor;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 
@@ -39,7 +37,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.os.Messenger;
-import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -48,14 +45,11 @@ import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.InvariantDeviceProfile.GridOption;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherModel;
-import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.model.BgDataModel;
 import com.android.launcher3.preview.PreviewLifecycleObserver;
 import com.android.launcher3.preview.PreviewSurfaceRenderer;
-import com.android.launcher3.shapes.IconShapeModel;
-import com.android.launcher3.shapes.ShapesProvider;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.ContentProviderProxy.ProxyProvider;
 import com.android.launcher3.util.DaggerSingletonTracker;
@@ -65,7 +59,6 @@ import com.android.launcher3.util.RunnableList;
 import com.android.systemui.shared.Flags;
 
 import java.lang.ref.WeakReference;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -78,12 +71,6 @@ import javax.inject.Inject;
 /**
  * Exposes various launcher grid options and allows the caller to change them.
  * APIs:
- *      /shape_options: List of various available shape options, where each has following fields
- *          shape_key: key of the shape option
- *          title: translated title of the shape option
- *          path: path of the shape, assuming drawn on 100x100 view port
- *          is_default: true if this shape option is currently set to the system
- *
  *      /list_options: List the various available grid options, where each has following fields
  *          name: key of the grid option
  *          rows: number of rows in the grid
@@ -94,8 +81,7 @@ import javax.inject.Inject;
  *
  *     /get_preview: Open a file stream for the grid preview
  *
- *     /default_grid: Call update to set the current shape and grid, with values
- *          shape_key: key of the shape to apply
+ *     /default_grid: Call update to set the current grid, with values
  *          name: key of the grid to apply
  */
 @LauncherAppSingleton
@@ -113,25 +99,14 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private static final String KEY_PREVIEW_COUNT = "preview_count";
     // is_default means if a certain option is currently set to the system
     private static final String KEY_IS_DEFAULT = "is_default";
-    public static final String KEY_SHAPE_KEY = "shape_key";
-    private static final String KEY_SHAPE_TITLE = "shape_title";
-    private static final String KEY_PATH = "path";
 
     // list_options is the key for grid option list
     private static final String KEY_LIST_OPTIONS = "/list_options";
-    private static final String KEY_SHAPE_OPTIONS = "/shape_options";
-    // default_grid is for setting grid and shape to system settings
+    // default_grid is for setting the current grid
     public static final String KEY_DEFAULT_GRID = "/default_grid";
-    public static final String SET_SHAPE = "/shape";
 
     private static final String METHOD_GET_PREVIEW = "get_preview";
     public static final String METHOD_GET_PREVIEW_BITMAP = "get_preview_bitmap";
-
-    /** These methods are used to set monochrome theme */
-    private static final String GET_ICON_THEMED = "/get_icon_themed";
-    private static final String SET_ICON_THEMED = "/set_icon_themed";
-    public static final String ICON_THEMED = "/icon_themed";
-    public static final String BOOLEAN_VALUE = "boolean_value";
 
     private static final String KEY_SURFACE_PACKAGE = "surface_package";
     private static final String KEY_CALLBACK = "callback";
@@ -146,21 +121,15 @@ public class GridCustomizationsProxy implements ProxyProvider {
             Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private final Context mContext;
-    private final ThemeManager mThemeManager;
-    private final LauncherPrefs mPrefs;
     private final InvariantDeviceProfile mIdp;
 
     @Inject
     protected GridCustomizationsProxy(
             @ApplicationContext Context context,
-            ThemeManager themeManager,
-            LauncherPrefs prefs,
             InvariantDeviceProfile idp,
             DaggerSingletonTracker lifeCycle
     ) {
         mContext = context;
-        mThemeManager = themeManager;
-        mPrefs = prefs;
         mIdp = idp;
         lifeCycle.addCloseable(() -> mActivePreviews.forEach(PreviewLifecycleObserver::binderDied));
     }
@@ -177,44 +146,6 @@ public class GridCustomizationsProxy implements ProxyProvider {
         }
 
         switch (path) {
-            case KEY_SHAPE_OPTIONS: {
-                if (Flags.newCustomizationPickerUi()) {
-                    MatrixCursor cursor = new MatrixCursor(new String[]{
-                            KEY_SHAPE_KEY, KEY_SHAPE_TITLE, KEY_PATH, KEY_IS_DEFAULT});
-                    final String currentShape = mPrefs.get(PREF_ICON_SHAPE);
-                    IconShapeModel[] availableShapes = ShapesProvider.INSTANCE.getIconShapes();
-
-                    if (availableShapes.length == 0) {
-                        // This is unexpected as we should always provide at least 1 default shape.
-                        Log.e(TAG, "query: No icon shape options are available"
-                                + ", returning null.");
-                        return null;
-                    } else {
-                        Log.d(TAG, "query: Found " + availableShapes.length
-                                + " available shape options");
-                    }
-
-                    // Assign first available shape as default if current shape doesn't exist.
-                    boolean doesCurrentShapeExist = Arrays.stream(availableShapes)
-                            .anyMatch(shape -> shape.getKey().equals(currentShape));
-                    String selectedShape = !TextUtils.isEmpty(currentShape) && doesCurrentShapeExist
-                            ? currentShape
-                            : availableShapes[0].getKey();
-
-                    for (IconShapeModel shape : availableShapes) {
-                        cursor.newRow()
-                                .add(KEY_SHAPE_KEY, shape.getKey())
-                                .add(KEY_SHAPE_TITLE, mContext.getString(shape.getTitleId()))
-                                .add(KEY_PATH, shape.getPathString())
-                                .add(KEY_IS_DEFAULT, shape.getKey().equals(selectedShape));
-                    }
-                    return cursor;
-                } else  {
-                    Log.w(TAG, "query: Shape options queried outside of flag"
-                            + ", returning null.");
-                    return null;
-                }
-            }
             case KEY_LIST_OPTIONS: {
                 MatrixCursor cursor = new MatrixCursor(new String[]{
                         KEY_NAME, KEY_GRID_TITLE, KEY_ROWS, KEY_COLS, KEY_PREVIEW_COUNT,
@@ -243,14 +174,6 @@ public class GridCustomizationsProxy implements ProxyProvider {
                                     && mIdp.numRows == gridOption.numRows)
                             .add(KEY_GRID_ICON_ID, gridOption.gridIconId);
                 }
-                return cursor;
-            }
-            case GET_ICON_THEMED:
-            case ICON_THEMED: {
-                MatrixCursor cursor = new MatrixCursor(new String[]{BOOLEAN_VALUE});
-                cursor.newRow().add(BOOLEAN_VALUE, mThemeManager.isMonoThemeEnabled() ? 1 : 0);
-                Log.d(TAG, "query: path=" + path
-                        + ", isMonoThemeEnabled=" + mThemeManager.isMonoThemeEnabled());
                 return cursor;
             }
             default: {
@@ -302,17 +225,6 @@ public class GridCustomizationsProxy implements ProxyProvider {
                         Log.e(TAG, "Fail to load model", e);
                     }
                 }
-                return 1;
-            }
-            case SET_SHAPE:
-                if (Flags.newCustomizationPickerUi()) {
-                    mPrefs.put(PREF_ICON_SHAPE,
-                            requireNonNullElse(values.getAsString(KEY_SHAPE_KEY), ""));
-                }
-                return 1;
-            case ICON_THEMED:
-            case SET_ICON_THEMED: {
-                mThemeManager.setMonoThemeEnabled(values.getAsBoolean(BOOLEAN_VALUE));
                 return 1;
             }
             default:

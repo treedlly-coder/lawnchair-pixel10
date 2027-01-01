@@ -16,8 +16,6 @@
 
 package com.android.launcher3.model.data;
 
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
-
 import android.content.Context;
 import android.content.Intent;
 import android.os.Process;
@@ -27,7 +25,6 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.Flags;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.BitmapInfo.DrawableCreationFlags;
 import com.android.launcher3.icons.FastBitmapDrawable;
@@ -35,8 +32,6 @@ import com.android.launcher3.icons.cache.CacheLookupFlag;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.pm.PackageInstallInfo;
 import com.android.launcher3.util.ApiWrapper;
-
-import app.lawnchair.preferences.PreferenceManager;
 
 /**
  * Represents an ItemInfo which also holds an icon.
@@ -317,41 +312,16 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
      */
     public abstract ItemInfoWithIcon clone();
 
-
     /**
      * Returns a FastBitmapDrawable with the icon.
      */
     public FastBitmapDrawable newIcon(Context context) {
-        var shouldTheme = PreferenceManager.getInstance(context).getThemedIcons().get();
-        // Use 0 (not FLAG_NO_BADGE) when theming is off so work/clone profile badges still draw.
-        return newIcon(context, shouldTheme ? FLAG_THEMED : 0);
+        return newIcon(context, 0);
     }
 
-    /**
-     * Returns a FastBitmapDrawable with the icon and context theme applied
-     */
     public FastBitmapDrawable newIcon(Context context, @DrawableCreationFlags int creationFlags) {
-        var shouldTheme = PreferenceManager.getInstance(context).getThemedIcons().get();
-        return newIcon(context, creationFlags, shouldTheme);
-    }
-
-    // LC-Note: Let callers use the themed-icon preference for the surface displaying the icon.
-    /**
-     * Creates an icon using the caller's themed-icon preference and requested drawable flags.
-     * The drawable retains the item's disabled state and the configured icon shape.
-     *
-     * @param context the context used to resolve icon resources and shape
-     * @param creationFlags the requested drawable flags, including whether to use a themed icon
-     * @param shouldTheme whether to allow {@code FLAG_THEMED}; false removes only that flag
-     * @return the drawable for this item
-     */
-    public FastBitmapDrawable newIcon(Context context, @DrawableCreationFlags int creationFlags,
-            boolean shouldTheme) {
-        if (!shouldTheme) {
-            creationFlags &= ~FLAG_THEMED;
-        }
         FastBitmapDrawable drawable = bitmap.newIcon(
-                context, creationFlags, Utilities.getIconShapeOrNull(context));
+                context, creationFlags, Utilities.getBadgeShape(context));
         drawable.setDisabled(isDisabled());
         return drawable;
     }

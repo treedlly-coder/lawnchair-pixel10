@@ -17,8 +17,6 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorManager
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,15 +27,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.LawnchairApp
 import app.lawnchair.data.iconoverride.IconOverrideRepository
-import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.color.ColorMode
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
-import app.lawnchair.ui.preferences.components.FeedPreference
 import app.lawnchair.ui.preferences.components.GestureHandlerPreference
-import app.lawnchair.ui.preferences.components.HomeLayoutSettings
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.OverlayHandlerPreference
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
@@ -61,9 +56,6 @@ object HomeScreenRoutes {
     const val POPUP_EDITOR = "popup_editor"
 }
 
-/**
- * Shows home-screen settings and exposes tilt-to-page only when a motion sensor is available.
- */
 @Composable
 fun HomeScreenPreferences(
     modifier: Modifier = Modifier,
@@ -72,39 +64,22 @@ fun HomeScreenPreferences(
     val prefs2 = preferenceManager2()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val hasMotionSensor = remember {
-        context.getSystemService(SensorManager::class.java)
-            ?.let { manager ->
-                manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null ||
-                    manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
-            } == true
-    }
-    val panToMoveEnabledAdapter = prefs.panToMoveEnabled.getAdapter()
-    val panToMoveSensitivityAdapter = prefs.panToMoveSensitivity.getAdapter()
     PreferenceLayout(
         label = stringResource(id = R.string.home_screen_label),
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
         val lockHomeScreenAdapter = prefs2.lockHomeScreen.getAdapter()
-        val showDeckLayout = prefs2.showDeckLayout.getAdapter().state.value
-
-        if (showDeckLayout) {
-            HomeLayoutSettings()
-        }
 
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
             val addIconToHomeAdapter = prefs.addIconToHome.getAdapter()
-            val isDeckLayoutAdapter = prefs2.deckLayout.getAdapter()
-            ExpandAndShrink(visible = !isDeckLayoutAdapter.state.value) {
-                SwitchPreference(
-                    checked = (!lockHomeScreenAdapter.state.value && addIconToHomeAdapter.state.value) || isDeckLayoutAdapter.state.value,
-                    onCheckedChange = addIconToHomeAdapter::onChange,
-                    label = stringResource(id = R.string.auto_add_shortcuts_label),
-                    description = if (lockHomeScreenAdapter.state.value) stringResource(id = R.string.home_screen_locked) else null,
-                    enabled = lockHomeScreenAdapter.state.value.not(),
-                )
-            }
+            SwitchPreference(
+                checked = !lockHomeScreenAdapter.state.value && addIconToHomeAdapter.state.value,
+                onCheckedChange = addIconToHomeAdapter::onChange,
+                label = stringResource(id = R.string.auto_add_shortcuts_label),
+                description = if (lockHomeScreenAdapter.state.value) stringResource(id = R.string.home_screen_locked) else null,
+                enabled = lockHomeScreenAdapter.state.value.not(),
+            )
             GestureHandlerPreference(
                 adapter = prefs2.doubleTapGestureHandler.getAdapter(),
                 label = stringResource(id = R.string.gesture_double_tap),
@@ -114,24 +89,6 @@ fun HomeScreenPreferences(
                 label = stringResource(id = R.string.infinite_scrolling_label),
                 description = stringResource(id = R.string.infinite_scrolling_description),
             )
-        }
-        if (hasMotionSensor) {
-            PreferenceGroup {
-                SwitchPreference(
-                    adapter = panToMoveEnabledAdapter,
-                    label = stringResource(id = R.string.pan_to_move_icon_label),
-                    description = stringResource(id = R.string.pan_to_move_icon_description),
-                )
-                ExpandAndShrink(visible = panToMoveEnabledAdapter.state.value) {
-                    SliderPreference(
-                        adapter = panToMoveSensitivityAdapter,
-                        label = stringResource(id = R.string.pan_to_move_sensitivity_label),
-                        valueRange = 0f..1f,
-                        step = 0.05f,
-                        showAsPercentage = true,
-                    )
-                }
-            }
         }
         PreferenceGroup(heading = stringResource(id = R.string.home_screen_actions)) {
             ClickablePreference(
@@ -143,19 +100,6 @@ fun HomeScreenPreferences(
                     }
                 },
             )
-        }
-        val feedAvailable = OverlayCallbackImpl.minusOneAvailable(LocalContext.current)
-        val enableFeedAdapter = prefs2.enableFeed.getAdapter()
-        PreferenceGroup(heading = stringResource(id = R.string.minus_one)) {
-            SwitchPreference(
-                adapter = enableFeedAdapter,
-                label = stringResource(id = R.string.minus_one_enable),
-                description = if (feedAvailable) null else stringResource(id = R.string.minus_one_unavailable),
-                enabled = feedAvailable,
-            )
-            ExpandAndShrink(visible = feedAvailable && enableFeedAdapter.state.value) {
-                FeedPreference()
-            }
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {
             HomeScreenTextColorPreference()

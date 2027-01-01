@@ -23,7 +23,6 @@ import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.EXIT_INDE
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW;
 import static com.android.launcher3.folder.FolderIcon.DROP_IN_ANIMATION_DURATION;
 import static com.android.launcher3.graphics.PreloadIconDrawable.newPendingIcon;
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_SHOW_DOWNLOAD_PROGRESS_MASK;
 
 import android.content.Context;
@@ -32,7 +31,6 @@ import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -46,7 +44,6 @@ import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.apppairs.AppPairIconDrawingParams;
 import com.android.launcher3.apppairs.AppPairIconGraphic;
 import com.android.launcher3.model.data.AppPairInfo;
-import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -55,8 +52,6 @@ import com.android.launcher3.views.ActivityContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-
-import app.lawnchair.preferences.PreferenceManager;
 
 /**
  * Manages the drawing and animations of {@link PreviewItemDrawingParams} for a
@@ -97,6 +92,10 @@ public class PreviewItemManager {
      *                size. If false,
      *                animates the first item to its position in the preview.
      */
+    boolean hasPreviewItems() {
+        return !mFirstPageParams.isEmpty();
+    }
+
     public FolderPreviewItemAnim createFirstItemAnimation(final boolean reverse,
             final Runnable onCompleteRunnable) {
         return reverse
@@ -397,8 +396,7 @@ public class PreviewItemManager {
 
     /**
      * Updates a folder preview entry with the item's drawable, bounds, and folder callback.
-     * Item icons follow the containing folder's workspace or drawer themed-icon preference;
-     * pending installs and app pairs use their dedicated drawables.
+     * Pending installs and app pairs use their dedicated drawables.
      *
      * @param p the preview entry to update
      * @param item the item to display in the preview
@@ -411,7 +409,7 @@ public class PreviewItemManager {
             if (isActivePendingIcon(wii)) {
                 p.drawable = newPendingIcon(mContext, wii);
             } else {
-                p.drawable = wii.newIcon(mContext, FLAG_THEMED);
+                p.drawable = wii.newIcon(mContext);
             }
             p.drawable.setBounds(0, 0, iconSize, iconSize);
         } else if (item instanceof AppPairInfo api) {
@@ -419,13 +417,7 @@ public class PreviewItemManager {
             p.drawable = AppPairIconGraphic.composeDrawable(api, appPairParams);
             p.drawable.setBounds(0, 0, iconSize, iconSize);
         } else if (item instanceof ItemInfoWithIcon withIcon){
-            // LC-Note: a folder on the workspace must follow the workspace themed-icon
-            // preference; only folders inside the app drawer follow the drawer preference.
-            PreferenceManager prefs = PreferenceManager.getInstance(mContext);
-            boolean themed = mIcon.isInAppDrawer()
-                    ? prefs.getDrawerThemedIcons().get()
-                    : prefs.getThemedIcons().get();
-            p.drawable = withIcon.newIcon(mContext, themed ? FLAG_THEMED : 0, themed);
+            p.drawable = withIcon.newIcon(mContext);
             p.drawable.setBounds(0, 0, iconSize, iconSize);
         }
 

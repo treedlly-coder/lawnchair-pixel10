@@ -15,9 +15,7 @@
  */
 package com.android.launcher3.taskbar;
 
-import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
-import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
 
 import android.util.SparseArray;
 import android.view.View;
@@ -31,7 +29,6 @@ import com.android.launcher3.celllayout.CellInfo;
 import com.android.launcher3.model.BgDataModel;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.model.data.WorkspaceData;
 import com.android.launcher3.taskbar.TaskbarView.TaskbarLayoutParams;
 import com.android.launcher3.util.ComponentKey;
@@ -42,7 +39,6 @@ import com.android.launcher3.util.Preconditions;
 import com.android.quickstep.util.GroupTask;
 
 import java.io.PrintWriter;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +52,6 @@ public class TaskbarModelCallbacks implements
         BgDataModel.Callbacks, LauncherBindableItemsContainer {
 
     private final SparseArray<ItemInfo> mHotseatItems = new SparseArray<>();
-    private List<ItemInfo> mPredictedItems = Collections.emptyList();
 
     private final TaskbarActivityContext mContext;
     private final TaskbarView mContainer;
@@ -81,12 +76,7 @@ public class TaskbarModelCallbacks implements
     @Override
     public void bindCompleteModel(WorkspaceData itemIdMap, boolean isBindingSync) {
         mHotseatItems.clear();
-        mPredictedItems = itemIdMap.getPredictedContents(CONTAINER_HOTSEAT_PREDICTION);
         handleItemsAdded(itemIdMap);
-
-        if (itemIdMap.get(CONTAINER_ALL_APPS_PREDICTION) instanceof PredictedContainerInfo pci) {
-            mControllers.taskbarAllAppsController.setPredictedApps(pci.getContents());
-        }
         commitItemsToUI();
     }
 
@@ -114,18 +104,7 @@ public class TaskbarModelCallbacks implements
         boolean removed = handleItemsRemoved(ItemInfoMatcher.ofItems(itemsToRebind));
         boolean added = handleItemsAdded(itemsToRebind);
 
-        boolean predictionsUpdated = false;
-        for (ItemInfo update: updates) {
-            if (update instanceof PredictedContainerInfo pci) {
-                if (pci.id == Favorites.CONTAINER_HOTSEAT_PREDICTION) {
-                    mPredictedItems = pci.getContents();
-                    predictionsUpdated = true;
-                } else if (pci.id == CONTAINER_ALL_APPS_PREDICTION) {
-                    mControllers.taskbarAllAppsController.setPredictedApps(pci.getContents());
-                }
-            }
-        }
-        if (removed || added || predictionsUpdated) {
+        if (removed || added) {
             commitItemsToUI();
         }
     }
@@ -138,7 +117,7 @@ public class TaskbarModelCallbacks implements
 
     @Override
     public boolean isContainerSupported(int container) {
-        return container == CONTAINER_HOTSEAT || container == CONTAINER_HOTSEAT_PREDICTION;
+        return container == CONTAINER_HOTSEAT;
     }
 
     @Override
@@ -174,16 +153,9 @@ public class TaskbarModelCallbacks implements
     private void commitItemsToUI() {
         ItemInfo[] hotseatItemInfos =
                 new ItemInfo[mContext.getDeviceProfile().numShownHotseatIcons];
-        int predictionSize = mPredictedItems.size();
-        int predictionNextIndex = 0;
 
         for (int i = 0; i < hotseatItemInfos.length; i++) {
             hotseatItemInfos[i] = mHotseatItems.get(i);
-            if (hotseatItemInfos[i] == null && predictionNextIndex < predictionSize) {
-                hotseatItemInfos[i] = mPredictedItems.get(predictionNextIndex);
-                hotseatItemInfos[i].screenId = i;
-                predictionNextIndex++;
-            }
         }
 
         final TaskbarRecentAppsController recentAppsController =
@@ -246,10 +218,6 @@ public class TaskbarModelCallbacks implements
         pw.println(prefix + "TaskbarModelCallbacks:");
 
         pw.println(String.format("%s\thotseat items count=%s", prefix, mHotseatItems.size()));
-        if (mPredictedItems != null) {
-            pw.println(
-                    String.format("%s\tpredicted items count=%s", prefix, mPredictedItems.size()));
-        }
         pw.println(String.format("%s\tmDeferUpdatesForSUW=%b", prefix, mDeferUpdatesForSUW));
         pw.println(String.format("%s\tupdates pending=%b", prefix, (mDeferredUpdates != null)));
     }

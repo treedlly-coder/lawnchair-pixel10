@@ -43,7 +43,6 @@ import androidx.annotation.Nullable;
 import androidx.core.util.Consumer;
 
 import com.android.launcher3.DeviceProfile;
-import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.FolderAdaptiveIcon;
@@ -173,8 +172,7 @@ public class ClipIconView extends View implements ClipPathView {
         mTaskCornerRadius = cornerRadius / scale;
         if (mIsAdaptiveIcon) {
             final ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
-            if ((!isOpening || Flags.enableLauncherIconShapes())
-                    && progress >= shapeProgressStart) {
+            if (progress >= shapeProgressStart) {
                 if (mRevealAnimator == null) {
                     ShapeDelegate shape = mIsFolderIcon ? themeManager.getFolderShape()
                             : themeManager.getIconShape();

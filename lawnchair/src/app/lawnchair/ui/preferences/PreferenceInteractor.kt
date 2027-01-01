@@ -21,5 +21,4 @@ import kotlinx.coroutines.flow.StateFlow
 
 sealed interface PreferenceInteractor {
     val iconPacks: StateFlow<List<IconPackInfo>>
-    val themedIconPacks: StateFlow<List<IconPackInfo>>
 }

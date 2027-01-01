@@ -79,6 +79,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 
+import app.lawnchair.util.PixelScroll;
+
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.accessibility.AccessibleDragListenerAdapter;
 import com.android.launcher3.accessibility.WorkspaceAccessibilityHelper;
@@ -144,22 +146,15 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
-import app.lawnchair.hotseat.HotseatPagedView;
-import app.lawnchair.gestures.PanToMoveController;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
-import static app.lawnchair.util.LawnchairUtilsKt.toBitmap;
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.LawnchairAppKt;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
-import app.lawnchair.smartspace.DoubleShadowTextView;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
 import app.lawnchair.smartspace.model.LawnchairSmartspace;
 import app.lawnchair.smartspace.model.SmartspaceMode;
-import app.lawnchair.theme.drawable.DrawableTokens;
-import app.lawnchair.util.LawnchairUtilsKt;
 
 /**
  * The workspace is a wide area with a wallpaper and a finite number of pages.
@@ -193,6 +188,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     public static final int DEFAULT_PAGE = 0;
 
+    private final PixelScroll mPageScroll = new PixelScroll(this);
     private int mAllAppsIconSize;
 
     private LayoutTransition mLayoutTransition;
@@ -274,7 +270,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private FolderIcon mDragOverFolderIcon = null;
     private boolean mCreateUserFolderOnDrop = false;
     private boolean mAddToExistingFolderOnDrop = false;
-    private boolean mDisallowPagedViewInterceptForIconSwipe = false;
 
     // Variables relating to touch disambiguation (scrolling workspace vs. scrolling a widget)
     private float mXDown;
@@ -339,7 +334,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private DragController.DragListener mAccessibilityDragListener;
 
     PreferenceManager2 mPreferenceManager2;
-    private PanToMoveController mPanToMoveController;
     PreferenceManager mPreferenceManger;
 
     /**
@@ -371,7 +365,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mWallpaperManager = WallpaperManager.getInstance(context);
         mAllAppsIconSize = mLauncher.getDeviceProfile().getAllAppsProfile().getIconSizePx();
         mPreferenceManager2 = PreferenceManager2.getInstance(context);
-        mPanToMoveController = new PanToMoveController(context, this);
         mPreferenceManger = PreferenceManager.getInstance(context);
         mWallpaperOffset = new WallpaperOffsetInterpolator(this);
 
@@ -517,10 +510,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return r;
     }
 
-    /**
-     * Starts workspace drag handling and motion sensing, except for accessibility drags confined
-     * to a folder.
-     */
     @Override
     public void onDragStart(DragObject dragObject, DragOptions options) {
         if (ENFORCE_DRAG_EVENT_ORDER) {
@@ -569,9 +558,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (mAccessibilityDragListener != null) {
             mAccessibilityDragListener.onDragStart(dragObject, options);
         }
-        if (!(options.isAccessibleDrag && dragObject.dragSource instanceof Folder)) {
-            mPanToMoveController.onDragStarted();
-        }
         if (!mLauncher.isInState(EDIT_MODE)) {
             mLauncher.getStateManager().goToState(SPRING_LOADED);
         }
@@ -587,10 +573,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public void deferRemoveExtraEmptyScreen() {
         mDeferRemoveExtraEmptyScreen = true;
     }
-
-    /**
-     * Ends workspace drag handling and unregisters motion sensors before clearing drag state.
-     */
+    
     @Override
     public void onDragEnd() {
         if (ENFORCE_DRAG_EVENT_ORDER) {
@@ -614,7 +597,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (mAccessibilityDragListener != null) {
             mAccessibilityDragListener.onDragEnd();
         }
-        mPanToMoveController.onDragEnded();
         mDragInfo = null;
         mDragSourceInternal = null;
     }
@@ -636,10 +618,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     public void updateStatusbarClock() {
-        if (mCurrentPage == 0 && PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getStatusBarClock())) {
-            LawnchairAppKt.getLawnchairApp(mLauncher).hideClockInStatusBar();
+        LawnchairApp app = LawnchairAppKt.getLawnchairApp(mLauncher);
+        if (app == null) return;
+        if (mCurrentPage == 0 && PreferenceCacheExtensionsKt.firstCached(
+                mPreferenceManager2.getStatusBarClock(), mPreferenceManager2)) {
+            app.hideClockInStatusBar();
         } else {
-            LawnchairAppKt.getLawnchairApp(mLauncher).restoreClockInStatusBar();
+            app.restoreClockInStatusBar();
         }
     }
 
@@ -1043,8 +1028,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return mWorkspaceScreens.keyAt(index);
         }
         Hotseat hotseat = mLauncher.getHotseat();
-        if (hotseat != null && hotseat.isHotseatPage(layout)) {
-            return layout.getHotseatPageIndex();
+        if (hotseat != null && layout == hotseat.getIconLayout()) {
+            return 0;
         }
         return -1;
     }
@@ -1217,60 +1202,17 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      */
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        if (shouldSkipPagedViewInterceptionForIconSwipe(ev)) {
-            return false;
-        } // Lawnchair: Icon swipe gesture feature
         if (isTrackpadMultiFingerSwipe(ev)) {
             return false;
         }
         return super.onInterceptTouchEvent(ev);
     }
 
-    // Lawnchair: Icon swipe gesture feature
-    private boolean shouldSkipPagedViewInterceptionForIconSwipe(MotionEvent ev) {
-        switch (ev.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                mDisallowPagedViewInterceptForIconSwipe = isTouchOnIconWithSwipeGesture(
-                        ev.getX(), ev.getY(), false);
-                if (mDisallowPagedViewInterceptForIconSwipe) {
-                    resetTouchState();
-                    return true;
-                }
-                return false;
-
-            case MotionEvent.ACTION_MOVE:
-                return mDisallowPagedViewInterceptForIconSwipe;
-
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                boolean shouldSkip = mDisallowPagedViewInterceptForIconSwipe;
-                mDisallowPagedViewInterceptForIconSwipe = false;
-                if (shouldSkip) {
-                    resetTouchState();
-                }
-                return shouldSkip;
-
-            default:
-                return false;
-        }
-    }
-
-    // Lawnchair: Icon swipe gesture feature
     public boolean isTouchOnIconWithSwipeGesture(float x, float y, boolean vertical) {
-        View touchedIcon = findIconAtPosition(x, y);
-        if (touchedIcon instanceof BubbleTextView bubbleTextView) {
-            return vertical
-                    ? bubbleTextView.hasConfiguredVerticalIconSwipeGesture()
-                    : bubbleTextView.hasConfiguredHorizontalIconSwipeGesture();
-        }
-        // Lawnchair: a cover-mode folder opens on a swipe up, same as a configured icon gesture.
-        if (touchedIcon instanceof FolderIcon folderIcon && vertical) {
-            return folderIcon.hasConfiguredVerticalIconSwipeGesture();
-        }
-        return false;
+        return vertical && findIconAtPosition(x, y) instanceof FolderIcon folder
+                && folder.hasConfiguredVerticalIconSwipeGesture();
     }
 
-    // Lawnchair: Icon swipe gesture feature
     private View findIconAtPosition(float x, float y) {
         for (int i = getChildCount() - 1; i >= 0; i--) {
             View child = getChildAt(i);
@@ -1460,10 +1402,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             | TYPE_FOLDER);
 
         super.onPageBeginTransition();
+        mPageScroll.setActive(true);
         updateChildrenLayersEnabled();
     }
 
     protected void onPageEndTransition() {
+        mPageScroll.setActive(false);
         super.onPageEndTransition();
         updateChildrenLayersEnabled();
 
@@ -1546,12 +1490,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     protected boolean canWrapPastEnd(boolean maxEnd) {
-        if (!mPreferenceManger.getInfiniteScrolling().get()) {
-            return false;
-        }
-        // LC-Note: The side before the first page belongs to the feed while it is on.
-        return getPageAtEnd(maxEnd) != 0
-                || !PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getEnableFeed());
+        return mPreferenceManger.getInfiniteScrolling().get()
+                && (getPageAtEnd(maxEnd) != 0 || !hasOverlay());
     }
 
     @Override
@@ -1691,6 +1631,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        mPageScroll.setActive(isVisible && isPageInTransition());
+    }
+
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mWallpaperOffset.setWindowToken(getWindowToken());
@@ -1702,8 +1648,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * Detaches the workspace and ensures motion sensors are unregistered with the view.
      */
     protected void onDetachedFromWindow() {
+        mPageScroll.setActive(false);
         super.onDetachedFromWindow();
-        mPanToMoveController.onDragEnded();
         mWallpaperOffset.setWindowToken(null);
         mLauncher.getStateManager().removeStateListener(mAccessibilityDropListener);
     }
@@ -1912,9 +1858,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             super.enableAccessibleDrag(enable, dragObject);
                             Hotseat hotseat = mLauncher.getHotseat();
                             if (hotseat != null) {
-                                for (CellLayout page : hotseat.getPageLayouts()) {
-                                    setEnableForLayout(page, enable);
-                                }
+                                setEnableForLayout(hotseat.getIconLayout(), enable);
                             }
                             if (enable && dragObject != null
                                     && dragObject.dragInfo instanceof LauncherAppWidgetInfo) {
@@ -2282,12 +2226,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Override
     public void prepareAccessibilityDrop() {}
 
-    /**
-     * Stops motion sensing before processing the final drop on the workspace.
-     */
+
     @Override
     public void onDrop(final DragObject d, DragOptions options) {
-        mPanToMoveController.onDragEnded();
+        // LC-Note: For panning feature
         mDragViewVisualCenter = d.getVisualCenter(mDragViewVisualCenter);
         CellLayout dropTargetLayout = mDropToLayout;
 
@@ -2872,7 +2814,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private boolean setDropLayoutForDragObject(DragObject d, float centerX, float centerY) {
         CellLayout layout = null;
         if (shouldUseHotseatAsDropLayout(d)) {
-            layout = resolveHotseatDropLayout(d);
+            layout = mLauncher.getHotseat().getIconLayout();
         } else if (!isDragObjectOverSmartSpace(d)) {
             // If the object is over qsb/smartspace, we don't want to highlight anything.
 
@@ -2882,6 +2824,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (layout == null) {
                 // Check visible pages
                 IntSet visiblePageIndices = getVisiblePageIndices();
+                // LC-Note: For panning feature
                 if (isPageInTransition()) {
                     visiblePageIndices.add(getNextPage());
                 }
@@ -2901,27 +2844,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return false;
     }
 
-    @Nullable
-    private CellLayout resolveHotseatDropLayout(DragObject dragObject) {
-        Hotseat hotseat = mLauncher.getHotseat();
-        if (hotseat == null) {
-            return null;
-        }
-        // Prefer the visible dock page so drops land where the user is looking.
-        CellLayout current = hotseat.getCurrentPageLayout();
-        HotseatPagedView pager = hotseat.getPagedView();
-        if (pager != null && pager.isPageInTransition()) {
-            float[] xy = new float[] { dragObject.x, dragObject.y };
-            mLauncher.getDragLayer().getDescendantCoordRelativeToSelf(this, xy, true);
-            mLauncher.getDragLayer().mapCoordInSelfToDescendant(pager, xy);
-            CellLayout underFinger = pager.findPageAtLocalX(xy[0]);
-            if (underFinger != null) {
-                return underFinger;
-            }
-        }
-        return current;
-    }
-
     private boolean shouldUseHotseatAsDropLayout(DragObject dragObject) {
         // LC-Note: isDragWidget(dragObject) being removed is intended to make placing widget on dock possible 
         
@@ -2929,7 +2851,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 || mLauncher.getHotseat().getShortcutsAndWidgets() == null) {
             return false;
         }
-        View hotseatIcons = mLauncher.getHotseat().getPagedView();
+        View hotseatIcons = mLauncher.getHotseat().getIconLayout();
         getViewBoundsRelativeToWorkspace(hotseatIcons, mTempRect);
         return mTempRect.contains(dragObject.x, dragObject.y);
     }
@@ -3220,7 +3142,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
             // TODO(b/414409465) We could just create a new info making a copy with all the new
             //  needed values instead of choosing on each case what to modify.
-            View view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            View view = mLauncher.getItemInflater().inflateItem(info, cellLayout);
             d.dragInfo = info = (ItemInfo) view.getTag();
 
             // First we find the cell nearest to point at which the item is
@@ -3831,14 +3753,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      */
     private CellLayout[] getWorkspaceAndHotseatCellLayouts() {
         int screenCount = getChildCount();
-        CellLayout[] hotseatPages = mLauncher.getHotseat() != null
-                ? mLauncher.getHotseat().getPageLayouts()
-                : new CellLayout[0];
-        final CellLayout[] layouts = new CellLayout[screenCount + hotseatPages.length];
+        Hotseat hotseat = mLauncher.getHotseat();
+        final CellLayout[] layouts = new CellLayout[screenCount + (hotseat == null ? 0 : 1)];
         for (int screen = 0; screen < screenCount; screen++) {
             layouts[screen] = (CellLayout) getChildAt(screen);
         }
-        System.arraycopy(hotseatPages, 0, layouts, screenCount, hotseatPages.length);
+        if (hotseat != null) layouts[screenCount] = hotseat.getIconLayout();
         return layouts;
     }
 

@@ -28,9 +28,6 @@ import androidx.annotation.VisibleForTesting;
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 
-import app.lawnchair.util.CompatibilityKt;
-import com.android.launcher3.Utilities;
-
 /**
  * Defines a set of flags used to control various launcher behaviors.
  * <p>
@@ -87,13 +84,8 @@ public final class FeatureFlags {
     public static final BooleanFlag NOTIFY_CRASHES = getDebugFlag(270393108, "NOTIFY_CRASHES",
             DISABLED, "Sends a notification whenever launcher encounters an uncaught exception.");
 
-    // LC-Note: QuickSwitch, Note, when this is enabled, it can crash with type 2019 on 
-    // Android 15 QPR1 and under
     public static final boolean ENABLE_TASKBAR_NAVBAR_UNIFICATION =
-            Utilities.ATLEAST_V
-                && !CompatibilityKt.isAndroidVInitial()
-                && !CompatibilityKt.isAndroidVFirstQuarterlyRelease()
-                && enableTaskbarNavbarUnification()
+            enableTaskbarNavbarUnification()
                 && (!isPhone() || enableTaskbarOnPhones());
     private static boolean isPhone() {
         final boolean isPhone;
@@ -182,10 +174,6 @@ public final class FeatureFlags {
     public static final BooleanFlag SEPARATE_RECENTS_ACTIVITY = getDebugFlag(270392980,
             "SEPARATE_RECENTS_ACTIVITY", DISABLED,
             "Uses a separate recents activity instead of using the integrated recents+Launcher UI");
-
-    public static final BooleanFlag USE_LOCAL_ICON_OVERRIDES = getDebugFlag(270394973,
-            "USE_LOCAL_ICON_OVERRIDES", ENABLED,
-            "Use inbuilt monochrome icons if app doesn't provide one");
 
     // TODO(Block 29): Clean up flags
     // Aconfig migration complete for ENABLE_ALL_APPS_BUTTON_IN_HOTSEAT.

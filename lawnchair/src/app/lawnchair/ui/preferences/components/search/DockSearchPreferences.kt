@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,34 +22,24 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.hotseat.DisabledHotseat
-import app.lawnchair.hotseat.HotseatMode
 import app.lawnchair.hotseat.LawnchairHotseat
-import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
-import app.lawnchair.qsb.LawnQsbLayout
 import app.lawnchair.qsb.LawnQsbUi
 import app.lawnchair.qsb.QsbActions
 import app.lawnchair.qsb.buildQsbStyle
 import app.lawnchair.qsb.getHotseatBackgroundColor
-import app.lawnchair.qsb.providers.Google
-import app.lawnchair.qsb.providers.PixelSearch
-import app.lawnchair.qsb.providers.QsbSearchProvider
-import app.lawnchair.qsb.rememberHotseatQsbState
+import app.lawnchair.qsb.rememberAllAppsQsbState
 import app.lawnchair.theme.UiColorMode
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.tokens.ColorTokens
-import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
-import app.lawnchair.ui.preferences.components.controls.ListPreference
-import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
+import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
-import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.ui.preferences.navigation.DockSearchProvider
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
@@ -69,75 +58,55 @@ fun DockSearchPreference(
     val qsbAlphaAdapter = prefs.hotseatQsbAlpha.getAdapter()
     val qsbHotseatStrokeWidth = prefs.hotseatQsbStrokeWidth.getAdapter()
     val strokeColorStyleAdapter = prefs2.strokeColorStyle.getAdapter()
-    val hotseatQsbProviderAdapter by prefs2.hotseatQsbProvider.getAdapter()
 
     Crossfade(isHotseatEnabled.state.value, label = "transition", modifier = modifier) { hotseatEnabled ->
         val isLawnchairHotseat = hotseatModeAdapter.state.value == LawnchairHotseat
         if (hotseatEnabled) {
             Column {
-                PreferenceGroup {
-                    HotseatModePreference(
-                        adapter = hotseatModeAdapter,
+                MainSwitchPreference(
+                    checked = isLawnchairHotseat,
+                    onCheckedChange = { enabled ->
+                        hotseatModeAdapter.onChange(if (enabled) LawnchairHotseat else DisabledHotseat)
+                    },
+                    label = stringResource(R.string.show_app_search_bar),
+                ) {
+                    DockSearchBarPreview(
+                        themed = themeQsbAdapter.state.value,
+                        cornerRadiusFactor = qsbCornerAdapter.state.value,
+                        transparency = qsbAlphaAdapter.state.value,
+                        strokeWidth = qsbHotseatStrokeWidth.state.value,
+                        strokeColor = strokeColorStyleAdapter.state.value,
                     )
-                }
-                ExpandAndShrink(visible = hotseatModeAdapter.state.value != DisabledHotseat) {
-                    Column {
-                        DockSearchBarPreview(
-                            provider = hotseatQsbProviderAdapter,
-                            themed = themeQsbAdapter.state.value,
-                            cornerRadiusFactor = qsbCornerAdapter.state.value,
-                            transparency = qsbAlphaAdapter.state.value,
-                            strokeWidth = qsbHotseatStrokeWidth.state.value,
-                            strokeColor = strokeColorStyleAdapter.state.value,
+                    PreferenceGroup(
+                        heading = stringResource(R.string.style),
+                    ) {
+                        SwitchPreference(
+                            adapter = themeQsbAdapter,
+                            label = stringResource(id = R.string.apply_accent_color_label),
                         )
-                    }
-                }
-                ExpandAndShrink(visible = isLawnchairHotseat) {
-                    Column {
-                        PreferenceGroup(
-                            heading = stringResource(R.string.search_bar_settings),
-                        ) {
-                            NavigationActionPreference(
-                                label = stringResource(R.string.search_provider),
-                                destination = DockSearchProvider,
-                                subtitle = stringResource(
-                                    id = QsbSearchProvider.values()
-                                        .first { it == hotseatQsbProviderAdapter }
-                                        .name,
-                                ),
-                            )
-                        }
-                        PreferenceGroup(
-                            heading = stringResource(R.string.style),
-                        ) {
-                            SwitchPreference(
-                                adapter = themeQsbAdapter,
-                                label = stringResource(id = R.string.apply_accent_color_label),
-                            )
-                            SliderPreference(
-                                label = stringResource(id = R.string.corner_radius_label),
-                                adapter = qsbCornerAdapter,
-                                step = 0.05F,
-                                valueRange = 0F..1F,
-                                showAsPercentage = true,
-                            )
-                            SliderPreference(
-                                label = stringResource(id = R.string.qsb_hotseat_background_transparency),
-                                adapter = qsbAlphaAdapter,
-                                step = 5,
-                                valueRange = 0..100,
-                                showUnit = "%",
-                            )
-                            SliderPreference(
-                                label = stringResource(id = R.string.qsb_hotseat_stroke_width),
-                                adapter = qsbHotseatStrokeWidth,
-                                step = 1f,
-                                valueRange = 0f..10f,
-                                showUnit = "vw",
-                            )
-                            if (qsbHotseatStrokeWidth.state.value > 0f) {
-                                ColorPreference(preference = prefs2.strokeColorStyle)
-                            }
+                        SliderPreference(
+                            label = stringResource(id = R.string.corner_radius_label),
+                            adapter = qsbCornerAdapter,
+                            step = 0.05F,
+                            valueRange = 0F..1F,
+                            showAsPercentage = true,
+                        )
+                        SliderPreference(
+                            label = stringResource(id = R.string.qsb_hotseat_background_transparency),
+                            adapter = qsbAlphaAdapter,
+                            step = 5,
+                            valueRange = 0..100,
+                            showUnit = "%",
+                        )
+                        SliderPreference(
+                            label = stringResource(id = R.string.qsb_hotseat_stroke_width),
+                            adapter = qsbHotseatStrokeWidth,
+                            step = 1f,
+                            valueRange = 0f..10f,
+                            showUnit = "vw",
+                        )
+                        if (qsbHotseatStrokeWidth.state.value > 0f) {
+                            ColorPreference(preference = prefs2.strokeColorStyle)
                         }
                     }
                 }
@@ -169,7 +138,6 @@ fun DockSearchPreference(
 
 @Composable
 private fun DockSearchBarPreview(
-    provider: QsbSearchProvider,
     themed: Boolean,
     cornerRadiusFactor: Float,
     transparency: Int,
@@ -178,14 +146,6 @@ private fun DockSearchBarPreview(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val searchProvider = provider
-    val supportsLens = searchProvider == Google || searchProvider == PixelSearch
-    val voiceIntent = remember(searchProvider, context) {
-        LawnQsbLayout.getVoiceIntent(searchProvider, context)
-    }
-    val lensIntent = remember(supportsLens, context) {
-        if (supportsLens) LawnQsbLayout.getLensIntent(context) else null
-    }
 
     PreferenceGroup(
         heading = stringResource(id = R.string.preview_label),
@@ -200,12 +160,7 @@ private fun DockSearchBarPreview(
             contentAlignment = Alignment.Center,
         ) {
             LawnQsbUi(
-                state = rememberHotseatQsbState(
-                    searchProvider,
-                    themed,
-                    showMic = voiceIntent != null,
-                    showLens = lensIntent != null,
-                ),
+                state = rememberAllAppsQsbState(queryEmpty = true),
                 style = buildQsbStyle(
                     context = context,
                     themed = themed,
@@ -222,37 +177,11 @@ private fun DockSearchBarPreview(
                 ),
                 actions = QsbActions(
                     onQsbClick = {},
-                    onEndIconClick = {},
                 ),
                 modifier = Modifier.height(48.dp),
             )
         }
     }
-}
-
-@Composable
-private fun HotseatModePreference(
-    adapter: PreferenceAdapter<HotseatMode>,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-
-    val entries = remember {
-        HotseatMode.values().map { mode ->
-            ListPreferenceEntry(
-                value = mode,
-                label = { stringResource(id = mode.nameResourceId) },
-                enabled = mode.isAvailable(context = context),
-            )
-        }
-    }
-
-    ListPreference(
-        adapter = adapter,
-        entries = entries,
-        label = stringResource(id = R.string.hotseat_mode_label),
-        modifier = modifier,
-    )
 }
 
 @Composable

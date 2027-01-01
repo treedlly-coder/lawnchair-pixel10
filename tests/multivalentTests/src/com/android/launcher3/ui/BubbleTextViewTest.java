@@ -21,7 +21,6 @@ import static android.graphics.fonts.FontStyle.FONT_WEIGHT_NORMAL;
 import static android.text.style.DynamicDrawableSpan.ALIGN_CENTER;
 
 import static com.android.launcher3.BubbleTextView.DISPLAY_ALL_APPS;
-import static com.android.launcher3.BubbleTextView.DISPLAY_PREDICTION_ROW;
 import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT;
 import static com.android.launcher3.BubbleTextView.DISPLAY_SEARCH_RESULT_SMALL;
 import static com.android.launcher3.Flags.FLAG_ENABLE_SUPPORT_FOR_ARCHIVING;
@@ -360,21 +359,6 @@ public class BubbleTextViewTest {
                 SPACE_MULTIPLIER,
                 SPACE_EXTRA);
         assertEquals(TEST_LONG_STRING_SYMBOL_LONGER_THAN_CHAR_LIMIT_RESULT, newString);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TWOLINE_TOGGLE)
-    public void testEnsurePredictionRowIsTwoLine() {
-        // test string: "Battery Stats"
-        mItemInfoWithIcon.title = TEST_STRING_WITH_SPACE_LONGER_THAN_CHAR_LIMIT;
-        mBubbleTextView.setDisplay(DISPLAY_PREDICTION_ROW);
-        mBubbleTextView.applyLabel(mItemInfoWithIcon);
-        mBubbleTextView.setTypeface(Typeface.MONOSPACE);
-        mBubbleTextView.measure(mLimitedWidth, MAX_HEIGHT);
-
-        mBubbleTextView.onPreDraw();
-
-        assertEquals(TWO_LINE, mBubbleTextView.getLineCount());
     }
 
     @Test

@@ -1,11 +1,9 @@
 package com.android.launcher3.popup;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_FOLDER;
-import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_DISMISS_PREDICTION_UNDO;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_INSTALL_SYSTEM_SHORTCUT_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_APP_INFO_TAP;
-import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP;
 import static com.android.launcher3.widget.picker.model.data.WidgetPickerDataUtils.findAllWidgetsForPackageUser;
 
@@ -14,7 +12,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.graphics.Rect;
-import android.net.Uri;
 import android.os.Process;
 import android.os.UserHandle;
 import android.util.Log;
@@ -45,11 +42,9 @@ import com.android.launcher3.util.InstantAppResolver;
 import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.util.PackageUserKey;
 import com.android.launcher3.views.ActivityContext;
-import com.android.launcher3.views.Snackbar;
 import com.android.launcher3.widget.WidgetsBottomSheet;
 import com.android.launcher3.widget.picker.model.data.WidgetPickerData;
 
-import java.net.URISyntaxException;
 import java.util.Arrays;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -393,40 +388,6 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     mItemInfo.getTargetComponent().getPackageName(), Process.myUserHandle());
             mTarget.startActivitySafely(view, intent, mItemInfo);
             AbstractFloatingView.closeAllOpenViews(mTarget);
-        }
-    }
-
-    public static final Factory<ActivityContext> DONT_SUGGEST_APP =
-            (activity, itemInfo, originalView) -> {
-                if (isHomeLocked(activity)) {
-                    return null;
-                }
-                if (!itemInfo.isPredictedItem()) {
-                    return null;
-                }
-                return new DontSuggestApp<>(activity, itemInfo, originalView);
-            };
-
-    private static class DontSuggestApp<T extends ActivityContext> extends SystemShortcut<T> {
-        DontSuggestApp(T target, ItemInfo itemInfo, View originalView) {
-            super(R.drawable.ic_block_no_shadow, R.string.dismiss_prediction_label, target,
-                    itemInfo, originalView);
-        }
-
-        @Override
-        public void onClick(View view) {
-            dismissTaskMenuView();
-            mTarget.getStatsLogManager().logger()
-                    .withItemInfo(mItemInfo)
-                    .log(LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP);
-            if (Flags.enableDismissPredictionUndo()) {
-                Snackbar.show(mTarget,
-                        view.getContext().getString(R.string.item_removed), R.string.undo,
-                        () -> { }, () ->
-                            mTarget.getStatsLogManager().logger()
-                                    .withItemInfo(mItemInfo)
-                                    .log(LAUNCHER_DISMISS_PREDICTION_UNDO));
-            }
         }
     }
 

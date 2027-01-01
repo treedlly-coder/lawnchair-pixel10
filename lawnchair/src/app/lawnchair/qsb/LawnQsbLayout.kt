@@ -1,63 +1,48 @@
 package app.lawnchair.qsb
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.animateToAllApps
-import app.lawnchair.launcher
 import app.lawnchair.preferences.observeAsState
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.asState
-import app.lawnchair.preferences2.firstCached
-import app.lawnchair.qsb.providers.AppSearch
-import app.lawnchair.qsb.providers.Google
-import app.lawnchair.qsb.providers.PixelSearch
-import app.lawnchair.qsb.providers.QsbSearchProvider
+import app.lawnchair.theme.blur.BlurTokens
+import app.lawnchair.theme.blur.GlassDrawable
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Search
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.util.ProvideLifecycleState
-import app.lawnchair.util.repeatOnAttached
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
 
     private val activity: ActivityContext = ActivityContext.lookupContext<BaseActivity>(context)
     private val composeView = ComposeView(context)
-    private lateinit var preferenceManager2: PreferenceManager2
 
-    private lateinit var searchProvider: QsbSearchProvider
-
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onFinishInflate() {
         super.onFinishInflate()
-
-        preferenceManager2 = PreferenceManager2.getInstance(context)
-        searchProvider = getSearchProvider(context, preferenceManager2)
 
         composeView.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -67,34 +52,21 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                         val context = LocalContext.current
 
                         val prefs = preferenceManager()
-                        val prefs2 = preferenceManager2
+                        val prefs2 = remember(context) { PreferenceManager2.getInstance(context) }
 
-                        val searchProviderPref by prefs2.hotseatQsbProvider.asState()
-                        val searchProvider = remember(searchProviderPref, context) {
-                            getSearchProvider(context, searchProviderPref)
-                        }
                         val themed by prefs2.themedHotseatQsb.asState()
 
-                        val supportsLens = searchProvider == Google || searchProvider == PixelSearch
-                        val voiceIntent = remember(searchProvider, context) {
-                            getVoiceIntent(searchProvider, context)
+                        val glassBackground = remember(context) {
+                            BlurTokens.SearchBarBackground.resolve(context) as? GlassDrawable
                         }
-                        val lensIntent = remember(supportsLens, context) {
-                            if (supportsLens) getLensIntent(context) else null
-                        }
-
-                        val state = rememberHotseatQsbState(
-                            searchProvider = searchProvider,
-                            themed = themed,
-                            showMic = voiceIntent != null,
-                            showLens = lensIntent != null,
-                        )
-
+                        val qsbBackgroundColor = getHotseatBackgroundColor(context, themed)
+                        val qsbAlpha = prefs.hotseatQsbAlpha.observeAsState().value
                         val style = buildQsbStyle(
                             context = LocalContext.current,
                             themed = themed,
-                            backgroundColor = getHotseatBackgroundColor(context, themed),
-                            backgroundAlpha = prefs.hotseatQsbAlpha.observeAsState().value,
+                            backgroundColor = qsbBackgroundColor,
+                            // With glass on, the glass background draws the tinted fill.
+                            backgroundAlpha = if (glassBackground != null) 0 else qsbAlpha,
                             cornerRadius = prefs.hotseatQsbCornerRadius.observeAsState().value,
                             // Use light color as strokeColor is a static color that doesn't use darkColor
                             strokeColor = prefs2.strokeColorStyle.asState().value.colorPreferenceEntry.lightColor.invoke(context),
@@ -102,34 +74,20 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                         )
 
                         val actions = QsbActions(
-                            onQsbClick = {
-                                val launcher = context.launcher
-                                launcher.lifecycleScope.launch {
-                                    if (prefs2.matchHotseatQsbStyle.firstCached()) {
-                                        val searchUiManager = launcher.appsView.searchUiManager
-                                        searchUiManager.setDirectFocus(true)
-                                        searchUiManager.editText?.showKeyboard()
-                                        launcher.animateToAllApps()
-                                    } else {
-                                        searchProvider.launch(launcher)
-                                    }
-                                }
-                            },
+                            onQsbClick = { openAppSearch(context) },
                             onQsbLongClick = ::openOptions,
-                            onStartIconClick = null,
-                            onEndIconClick = { id ->
-                                runCatching {
-                                    when (id) {
-                                        QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
-                                        QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
-                                        else -> null
-                                    }
-                                }
-                            },
                         )
 
+                        if (glassBackground != null) {
+                            SideEffect {
+                                // Glass keeps the search bar's own opacity setting.
+                                glassBackground.setColor(ColorUtils.setAlphaComponent(qsbBackgroundColor, qsbAlpha * 255 / 100))
+                                glassBackground.cornerRadius = style.cornerRadiusPx
+                                composeView.background = glassBackground
+                            }
+                        }
                         LawnQsbUi(
-                            state = state,
+                            state = rememberAllAppsQsbState(queryEmpty = true),
                             style = style,
                             actions = actions,
                         )
@@ -154,21 +112,10 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
             composeView,
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
         )
-
-        if (searchProvider == Google) {
-            repeatOnAttached {
-                val forceWebsite = preferenceManager2.hotseatQsbForceWebsite.get()
-                forceWebsite
-                    .flatMapLatest {
-                        if (it) Google.getSearchIntent(context) else flowOf(null)
-                    }
-                    .collect()
-            }
-        }
     }
 
     private fun openOptions() {
-        val launcher = context.launcher
+        val launcher = activity as? LawnchairLauncher ?: return
         val pos = Rect()
         launcher.dragLayer.getDescendantRectRelativeToSelf(composeView, pos)
         OptionsPopupView.show<LawnchairLauncher>(launcher, RectF(pos), listOf(getCustomizeOption()), true)
@@ -221,51 +168,21 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     }
 
     companion object {
-        private const val LENS_PACKAGE = "com.google.ar.lens"
-        private const val LENS_ACTIVITY = "com.google.vr.apps.ornament.app.lens.LensLauncherActivity"
-
-        fun getVoiceIntent(
-            provider: QsbSearchProvider,
-            context: Context,
-        ): Intent? {
-            val intent = if (provider.supportVoiceIntent) provider.createVoiceIntent() else null
-
-            return if (intent == null || !resolveIntent(context, intent)) {
-                null
-            } else {
-                intent
-            }
+        @JvmStatic
+        fun openAppSearch(context: Context) {
+            val host: Context? = ActivityContext.lookupContextNoThrow<BaseActivity>(context)
+            val launcher = host as? LawnchairLauncher ?: return
+            launcher.lifecycleScope.launch { launcher.openLocalAppSearch() }
         }
-
-        fun getLensIntent(context: Context): Intent? {
-            val lensIntent = Intent.makeMainActivity(ComponentName(LENS_PACKAGE, LENS_ACTIVITY))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            if (context.packageManager.resolveActivity(lensIntent, 0) == null) return null
-
-            return lensIntent
-        }
-
-        fun getSearchProvider(
-            context: Context,
-            provider: QsbSearchProvider,
-        ): QsbSearchProvider {
-            return if (provider == AppSearch ||
-                resolveIntent(context, provider.createSearchIntent()) ||
-                resolveIntent(context, provider.createWebsiteIntent())
-            ) {
-                provider
-            } else {
-                AppSearch
-            }
-        }
-
-        fun getSearchProvider(
-            context: Context,
-            preferenceManager: PreferenceManager2,
-        ): QsbSearchProvider {
-            return getSearchProvider(context, preferenceManager.hotseatQsbProvider.firstCached())
-        }
-
-        fun resolveIntent(context: Context, intent: Intent): Boolean = context.packageManager.resolveActivity(intent, 0) != null
     }
+}
+
+/** The dock and search gestures share a single entry point, including when the drawer bar is hidden. */
+internal suspend fun LawnchairLauncher.openLocalAppSearch() {
+    if (!isInState(LauncherState.ALL_APPS)) animateToAllApps()
+    if (!isInState(LauncherState.ALL_APPS)) return
+
+    val search = appsView.searchUiManager
+    search.setDirectFocus(true)
+    search.editText?.showKeyboard()
 }

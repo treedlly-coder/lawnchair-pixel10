@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace 'app.lawnchair.baseline'
+    namespace = 'app.lawnchair.baseline'
 
     defaultConfig {
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     targetProjectPath = ":"
@@ -16,25 +16,14 @@ android {
     productFlavors {
         lawn { dimension = "app" }
         withQuickstep { dimension = "recents" }
-        github { dimension = "channel" }
-        nightly { dimension = "channel" }
-        play { dimension = "channel" }
+        pixel { dimension = 'channel' }
     }
 
-    testOptions.managedDevices.localDevices {
-        create("pixel7Api36") {
-            device = "Pixel 7"
-            apiLevel = 36
-            systemImageSource = "google"
-        }
-    }
 }
 
-// This is the configuration block for the Baseline Profile plugin.
-// You can specify to run the generators on a managed devices or connected devices.
+// Measure launcher interactions on the connected Pixel 10.
 baselineProfile {
-    managedDevices += ["pixel7Api36"]
-    useConnectedDevices = false
+    useConnectedDevices = true
 }
 
 dependencies {

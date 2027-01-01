@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.secondarydisplay;
 
-import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
 import static com.android.launcher3.util.WallpaperThemeManager.setWallpaperDependentTheme;
 
 import android.animation.Animator;
@@ -54,7 +53,6 @@ import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
-import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.model.data.WorkspaceData;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.popup.PopupDataProvider;
@@ -259,19 +257,10 @@ public class SecondaryDisplayLauncher extends BaseActivity
     @Override
     public void bindCompleteModel(
             @NonNull WorkspaceData itemIdMap, boolean isBindingSync) {
-        if (itemIdMap.get(CONTAINER_ALL_APPS_PREDICTION) instanceof PredictedContainerInfo pci) {
-            mSecondaryDisplayQuickstepDelegate.setPredictedApps(pci);
-        }
     }
 
     @Override
     public void bindItemsUpdated(@NonNull Set<ItemInfo> updates) {
-        for (ItemInfo updatedItem: updates) {
-            if (updatedItem.container == CONTAINER_ALL_APPS_PREDICTION
-                    && updatedItem instanceof PredictedContainerInfo pci) {
-                mSecondaryDisplayQuickstepDelegate.setPredictedApps(pci);
-            }
-        }
     }
 
     @Override

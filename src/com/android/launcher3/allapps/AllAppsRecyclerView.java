@@ -15,8 +15,6 @@
  */
 package com.android.launcher3.allapps;
 
-import static androidx.constraintlayout.widget.ConstraintSet.MATCH_CONSTRAINT;
-import static androidx.constraintlayout.widget.ConstraintSet.WRAP_CONTENT;
 
 import static com.android.launcher3.logger.LauncherAtom.ContainerInfo;
 import static com.android.launcher3.logger.LauncherAtom.SearchResultContainer;
@@ -48,6 +46,8 @@ import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.util.Consumer;
 import androidx.recyclerview.widget.RecyclerView;
 
+import app.lawnchair.util.PixelScroll;
+
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.FastScrollRecyclerView;
@@ -73,6 +73,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     protected final int mNumAppsPerRow;
     private final AllAppsFastScrollHelper mFastScrollHelper;
+    private final PixelScroll mListScroll = new PixelScroll(this);
     private int mCumulativeVerticalScroll;
     private ConstraintLayout mLetterList;
 
@@ -159,6 +160,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     @Override
     public void onScrollStateChanged(int state) {
         super.onScrollStateChanged(state);
+        mListScroll.setActive(state != SCROLL_STATE_IDLE);
 
         StatsLogManager mgr = ActivityContext.lookupContext(getContext()).getStatsLogManager();
         switch (state) {
@@ -175,6 +177,18 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
                 logCumulativeVerticalScroll();
                 break;
         }
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        mListScroll.setActive(isVisible && getScrollState() != SCROLL_STATE_IDLE);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mListScroll.setActive(false);
+        super.onDetachedFromWindow();
     }
 
     @Override

@@ -1,7 +1,6 @@
 package app.lawnchair.smartspace.model
 
 import android.content.Context
-import android.os.Build
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import app.lawnchair.util.isPackageInstalledAndEnabled
@@ -14,7 +13,6 @@ sealed class SmartspaceMode(
     companion object {
         fun fromString(value: String): SmartspaceMode = when (value) {
             "google" -> GoogleSmartspace
-            "google_search" -> GoogleSearchSmartspace
             "smartspacer" -> Smartspacer
             else -> LawnchairSmartspace
         }
@@ -25,7 +23,6 @@ sealed class SmartspaceMode(
         fun values() = listOf(
             LawnchairSmartspace,
             GoogleSmartspace,
-            GoogleSearchSmartspace,
             Smartspacer,
         )
     }
@@ -39,15 +36,6 @@ object LawnchairSmartspace : SmartspaceMode(
 ) {
     override fun toString() = "lawnchair"
     override fun isAvailable(context: Context): Boolean = true
-}
-
-object GoogleSearchSmartspace : SmartspaceMode(
-    nameResourceId = R.string.smartspace_mode_google_search,
-    layoutResourceId = R.layout.search_container_workspace,
-) {
-    override fun toString(): String = "google_search"
-
-    override fun isAvailable(context: Context): Boolean = context.packageManager.isPackageInstalledAndEnabled("com.google.android.googlequicksearchbox")
 }
 
 object GoogleSmartspace : SmartspaceMode(
@@ -66,8 +54,6 @@ object Smartspacer : SmartspaceMode(
     override fun toString(): String = "smartspacer"
 
     override fun isAvailable(context: Context): Boolean {
-        // Smartspacer requires Android 10+
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            context.packageManager.isPackageInstalledAndEnabled("com.kieronquinn.app.smartspacer")
+        return context.packageManager.isPackageInstalledAndEnabled("com.kieronquinn.app.smartspacer")
     }
 }

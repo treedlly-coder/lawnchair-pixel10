@@ -6,6 +6,5 @@ object Constants {
     val PACKAGE_NAME: String
         get() = InstrumentationRegistry.getArguments()
             .getString("androidx.benchmark.targetPackageName")
-            ?: InstrumentationRegistry.getInstrumentation().targetContext.packageName
-                .removeSuffix(".baseline")
+            ?: "app.lawnchair.pixel10"
 }

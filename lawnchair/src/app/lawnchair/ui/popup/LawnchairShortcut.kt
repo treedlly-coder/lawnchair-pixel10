@@ -13,8 +13,8 @@ import android.content.pm.PackageManager
 import android.content.pm.SuspendDialogInfo
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.drawable.AdaptiveIconDrawable
 import android.net.Uri
+import android.os.Process
 import android.os.RemoteException
 import android.os.UserHandle
 import android.util.Log
@@ -36,8 +36,6 @@ import com.android.launcher3.R
 import com.android.launcher3.SecondaryDropTarget
 import com.android.launcher3.Utilities
 import com.android.launcher3.folder.FolderIcon
-import com.android.launcher3.graphics.ThemeManager
-import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.data.AppInfo as ModelAppInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -126,27 +124,23 @@ class LawnchairShortcut {
                 UnInstall(activity, itemInfo, view)
             }
 
-        private val SUPPORTED_STORES = setOf(
-            "com.android.vending",
-            "com.aurora.store",
-            "org.fdroid.fdroid",
-            "org.gdroid.gdroid",
-            "com.looker.droidify",
-            "com.github.librecaptcha.apps.fdroidclient",
-        )
-
         private const val SUSPEND_APPS_PERMISSION = "android.permission.SUSPEND_APPS"
         private const val INTERACT_ACROSS_USERS_FULL_PERMISSION = "android.permission.INTERACT_ACROSS_USERS_FULL"
 
         val OPEN_IN_STORE =
             SystemShortcut.Factory { activity: ActivityContext, itemInfo: ItemInfo, originalView: View ->
                 if (itemInfo.itemType != ITEM_TYPE_APPLICATION) return@Factory null
+                // A store can only be opened in the own profile, and there it doesn't know the apps of the others.
+                if (itemInfo.user != Process.myUserHandle()) return@Factory null
                 val packageName = itemInfo.targetComponent?.packageName ?: return@Factory null
                 val context = activity.asContext()
                 val installer = PackageManagerHelper.INSTANCE.get(context)
                     .getAppInstallerPackage(packageName) ?: return@Factory null
-                if (installer !in SUPPORTED_STORES) return@Factory null
-                OpenInStore(activity, itemInfo, originalView, packageName, installer)
+                // Every store understands this address. A package installer or a file manager doesn't, and gets no entry.
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+                    .setPackage(installer)
+                if (intent.resolveActivity(context.packageManager) == null) return@Factory null
+                OpenInStore(activity, itemInfo, originalView, intent)
             }
 
         val PAUSE_APPS = SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo: ItemInfo, originalView: View ->
@@ -201,21 +195,9 @@ class LawnchairShortcut {
 
         override fun onClick(v: View) {
             val outObj = Array<Any?>(1) { null }
-            var icon = Utilities.loadFullDrawableWithoutTheme(launcher, appInfo, 0, 0, outObj)
-            if (mItemInfo.screenId != NO_ID && Utilities.ATLEAST_T) {
-                val adaptiveIcon = icon as? AdaptiveIconDrawable
-                    ?: LauncherIcons.obtain(launcher).use { it.wrapToAdaptiveIcon(icon) }
-                if (adaptiveIcon != null) {
-                    val themeController = ThemeManager.INSTANCE.get(launcher).themeController
-                    themeController?.createThemedAdaptiveIcon(
-                        launcher,
-                        adaptiveIcon,
-                        appInfo.bitmap,
-                    )?.let {
-                        icon = it
-                    }
-                }
-            }
+            Utilities.loadFullDrawableWithoutTheme(launcher, appInfo, 0, 0, outObj)
+            // Preview the same masked bitmap used by the corresponding launcher surface.
+            val icon = if (mItemInfo.screenId != NO_ID) appInfo.newIcon(launcher) else appInfo.newIcon(launcher, 0)
             val launcherActivityInfo = outObj[0] as LauncherActivityInfo?
             if (launcherActivityInfo != null) {
                 val defaultTitle = launcherActivityInfo.label.toString()
@@ -332,8 +314,7 @@ class LawnchairShortcut {
         target: ActivityContext,
         itemInfo: ItemInfo,
         originalView: View,
-        private val packageName: String,
-        private val installerPackage: String,
+        private val intent: Intent,
     ) : SystemShortcut<ActivityContext>(
         R.drawable.ic_open_in_store,
         R.string.open_in_store_drop_target_label,
@@ -343,26 +324,7 @@ class LawnchairShortcut {
     ) {
         override fun onClick(v: View) {
             dismissTaskMenuView()
-            val intent = buildIntent() ?: return
             mTarget.startActivitySafely(v, intent, mItemInfo)
-        }
-
-        private fun buildIntent(): Intent? {
-            val uri = when (installerPackage) {
-                "com.android.vending",
-                "org.gdroid.gdroid",
-                "com.aurora.store",
-                -> "market://details?id=$packageName"
-
-                "org.fdroid.fdroid" -> "https://f-droid.org/packages/$packageName/"
-
-                "com.github.librecaptcha.apps.fdroidclient",
-                "com.looker.droidify",
-                -> "droidify://details?id=$packageName"
-
-                else -> return null
-            }
-            return Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(installerPackage)
         }
     }
 }
