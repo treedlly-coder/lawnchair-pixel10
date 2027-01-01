@@ -19,9 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - name: Install Android 17 SDK
-        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;37.0.0'
+          test -s "$ANDROID_HOME/platforms/android-37.2/android.jar"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2"
       - name: Verify build inputs
         run: |
           test ! -e keystore.properties
