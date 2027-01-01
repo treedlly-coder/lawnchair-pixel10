@@ -407,8 +407,6 @@
     <string name="home_screen_rotation_label">主屏幕旋转</string>
     <string name="home_screen_rotation_description">允许在设备旋转时旋转主屏幕</string>
 
-    <string name="auto_add_shortcuts_label">将新安装的应用添加到主屏幕</string>
-
     <string name="wallpaper_scrolling_label">壁纸滚动</string>
     <string name="wallpaper_depth_effect_label">壁纸缩放特效</string>
     <string name="wallpaper_depth_effect_description">在桌面与应用抽屉之间切换时缩放壁纸</string>
