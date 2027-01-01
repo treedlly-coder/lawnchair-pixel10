@@ -15,7 +15,6 @@ import app.lawnchair.data.iconoverride.IconOverrideDao
 import app.lawnchair.data.wallpaper.Wallpaper
 import app.lawnchair.data.wallpaper.service.WallpaperDao
 import app.lawnchair.util.MainThreadInitializedObject
-import kotlinx.coroutines.runBlocking
 
 @Database(entities = [IconOverride::class, Wallpaper::class, FolderInfoEntity::class, FolderItemEntity::class], version = 3)
 @TypeConverters(Converters::class)
@@ -25,16 +24,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun wallpaperDao(): WallpaperDao
     abstract fun folderDao(): FolderDao
 
+    // Every DAO shares the same WAL. Only the backup writer needs a full checkpoint.
     suspend fun checkpoint() {
-        iconOverrideDao().checkpoint(SimpleSQLiteQuery("pragma wal_checkpoint(full)"))
-        wallpaperDao().checkpoint(SimpleSQLiteQuery("pragma wal_checkpoint(full)"))
-        folderDao().checkpoint(SimpleSQLiteQuery("pragma wal_checkpoint(full)"))
-    }
-
-    fun checkpointSync() {
-        runBlocking {
-            checkpoint()
-        }
+        val busy = iconOverrideDao().checkpoint(SimpleSQLiteQuery("pragma wal_checkpoint(full)"))
+        check(busy == 0) { "Database busy while preparing backup" }
     }
 
     companion object {

@@ -17,9 +17,7 @@ import android.content.pm.PackageItemInfo
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.UserHandle
-import android.os.UserManager
 import android.util.Log
-import androidx.core.content.getSystemService
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
@@ -133,14 +131,13 @@ class LawnchairIconProvider @Inject constructor(
     ): SafeCloseable {
         return MultiSafeCloseable().apply {
             add(super.registerIconChangeListener(callback, handler))
-            add(IconPackChangeReceiver(context, handler, callback))
+            add(IconPackChangeReceiver(context, handler))
         }
     }
 
     private inner class IconPackChangeReceiver(
         private val context: Context,
         private val handler: Handler,
-        private val callback: IconChangeListener,
     ) : BroadcastReceiver(), SafeCloseable {
 
         @Volatile private var closed = false
@@ -180,17 +177,8 @@ class LawnchairIconProvider @Inject constructor(
                 state.iconCache.updateIconParams(idp.fillResIconDpi, idp.iconBitmapSize)
                 state.model.forceReload()
             } else {
-                overrideRepo.overridesMap.entries.asSequence()
-                    .filter { it.value.packPackageName == pkg }
-                    .map { it.key.componentName.packageName to it.key.user }
-                    .distinct()
-                    .forEach { (target, user) ->
-                        try {
-                            callback.onAppIconChanged(target, user)
-                        } catch (_: SecurityException) {
-                            // Locked profiles revalidate the install path on unlock.
-                        }
-                    }
+                val targets = overrideRepo.overridesMap.filterValues { it.packPackageName == pkg }.keys
+                refreshCustomIcons(context, targets)
             }
         }
 
@@ -199,7 +187,7 @@ class LawnchairIconProvider @Inject constructor(
             if (closed) return
             val iconPack = iconPackProvider.getIconPack(iconPackPref.get())
             calendarAndClockChangeReceiver = if (iconPack != null) {
-                CalendarAndClockChangeReceiver(context, handler, iconPack, callback)
+                CalendarAndClockChangeReceiver(context, handler, iconPack)
             } else {
                 null
             }
@@ -220,7 +208,6 @@ class LawnchairIconProvider @Inject constructor(
         private val context: Context,
         handler: Handler,
         private val iconPack: IconPack,
-        private val callback: IconChangeListener,
     ) : BroadcastReceiver(),
         SafeCloseable {
 
@@ -242,13 +229,8 @@ class LawnchairIconProvider @Inject constructor(
                 else -> return
             }
             if (components.isEmpty()) return
-            context.getSystemService<UserManager>()?.userProfiles?.forEach { user ->
-                try {
-                    components.forEach { callback.onAppIconChanged(it.packageName, user) }
-                } catch (_: SecurityException) {
-                    // A locked profile may become unavailable during dispatch.
-                }
-            }
+            val packages = components.mapTo(hashSetOf()) { it.packageName }
+            refreshCustomIcons(context) { packages }
         }
 
         override fun close() {

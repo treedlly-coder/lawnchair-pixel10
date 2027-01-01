@@ -13,7 +13,9 @@ import app.lawnchair.blur.LiveWallpaperCapture
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.ui.preferences.destinations.editableHiddenKeys
+import app.lawnchair.ui.preferences.destinations.updatedHiddenApps
 import app.lawnchair.util.App
+import com.android.launcher3.provider.RestoreDbTask
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -71,6 +73,13 @@ private suspend fun backup(context: Context) {
     // Simulate the previous version publishing an incomplete staged restore.
     pending.resolve("launcher.db").delete()
     ready.writeText("old")
+    LawnchairBackup.applyPendingRestore(context)
+    check(!ready.exists() && db.readBytes().contentEquals(original) && prefs.readText() == "personal")
+
+    // A DB can have all the position columns yet be unusable by the restore task.
+    pending.mkdirs()
+    context.root.resolve("incomplete.db").copyTo(pending.resolve("launcher.db"))
+    ready.writeText("incomplete")
     LawnchairBackup.applyPendingRestore(context)
     check(!ready.exists() && db.readBytes().contentEquals(original) && prefs.readText() == "personal")
 
@@ -148,10 +157,77 @@ private suspend fun profiles(root: File) {
 
     copy.restore(LAYOUT)
     LawnchairBackup.applyPendingRestore(context)
+    check(context.getDatabasePath("restored.db").renameTo(db))
     LawnchairBackup.finishPendingRestore(context)
-    check(com.android.launcher3.provider.RestoreDbTask.localCalls == 1)
-    check(context.getDatabasePath("restored.db").readBytes().contentEquals(original))
+    check(RestoreDbTask.localCalls == 1 && !context.filesDir.resolve("restore_swap").exists())
+    check(db.readBytes().contentEquals(original))
     println("PASS local owner + work + private profiles, foreign/legacy ZIP, serial reuse, lock and recheck")
+}
+
+private suspend fun swapRecovery(root: File) {
+    val context = Context(root.resolve("swap"))
+    val db = context.getDatabasePath("live.db")
+    db.parentFile.mkdirs()
+    root.resolve("profiles.db").copyTo(db)
+    val archive = context.root.resolve("layout.zip")
+    LawnchairBackup.create(context, LAYOUT, Bitmap(byteArrayOf(1)), archive)
+    val copy = LawnchairBackup(context, archive).apply { readInfoAndPreview() }
+    val swap = context.filesDir.resolve("restore_swap")
+    val wal = context.getDatabasePath("live.db-wal")
+    val shm = context.getDatabasePath("live.db-shm")
+    val grid = context.getDatabasePath("launcher_other.db")
+    val settings = context.getDatabasePath("preferences")
+    val finish = context.filesDir.resolve("pending_restore_finish.pb")
+    val started = File(finish.path + ".started")
+    val prefs = context.root.resolve("shared_prefs/prefs.xml")
+    db.writeText("old layout")
+    settings.writeText("old settings")
+    wal.writeText("old wal")
+    suspend fun prepare() {
+        copy.restore(LAYOUT)
+        LawnchairBackup.applyPendingRestore(context)
+        check(!db.exists() && !settings.exists() && !wal.exists() && finish.isFile)
+        check(swap.resolve("databases/live.db").readText() == "old layout")
+        // ModelDbController may have renamed restored.db and written new SQLite sidecars.
+        check(context.getDatabasePath("restored.db").renameTo(grid))
+        settings.writeText("new settings")
+        prefs.parentFile.mkdirs()
+        prefs.writeText("new grid")
+        wal.writeText("new wal")
+        shm.writeText("new shm")
+    }
+    fun restart() {
+        LawnchairBackup.applyPendingRestore(context)
+        LawnchairBackup.finishPendingRestore(context)
+        check(db.readText() == "old layout" && settings.readText() == "old settings")
+        check(wal.readText() == "old wal" && !shm.exists() && !grid.exists())
+        check(!finish.exists() && !started.exists() && !swap.exists() && !prefs.exists())
+    }
+    prepare()
+    restart() // Process death before finish.
+    prepare()
+    check(finish.renameTo(started))
+    restart() // Process death while opening the restored database.
+    prepare()
+    RestoreDbTask.result = false
+    LawnchairBackup.finishPendingRestore(context)
+    check(grid.isFile && !db.exists() && swap.exists() && started.isFile)
+    RestoreDbTask.result = true
+    restart()
+    prepare()
+    check(grid.renameTo(context.getDatabasePath("restored.db")))
+    LawnchairBackup.finishPendingRestore(context) // A successful check on the wrong DB is not a commit.
+    check(swap.exists() && started.isFile)
+    restart()
+    prepare()
+    LawnchairBackup.finishPendingRestore(context)
+    check(!swap.exists() && !finish.exists() && !started.exists())
+    grid.writeText("edit after commit")
+    LawnchairBackup.applyPendingRestore(context)
+    LawnchairBackup.finishPendingRestore(context)
+    check(grid.readText() == "edit after commit" && settings.readText() == "new settings")
+    check(!db.exists())
+    println("PASS restore rollback before/during finish, failed verification, committed edits and SQLite sidecars")
 }
 
 private fun hidden(context: Context) {
@@ -159,12 +235,21 @@ private fun hidden(context: Context) {
     val hidden = rows.map { it.key.toString() }.toSet() + "missing/#0"
     fun reset() = hidden - editableHiddenKeys(context, rows)
     check(reset() == setOf("missing/#0"))
+    val visible = checkNotNull(updatedHiddenApps(context, hidden, rows[1].key, false))
+    check(visible == hidden - "example/#10")
+    check(updatedHiddenApps(context, visible, rows[1].key, true) == hidden)
     context.users.locked = setOf(12)
     context.users.quiet = setOf(10)
     check(reset() == hidden - "example/#0")
+    check(updatedHiddenApps(context, hidden, rows[0].key, false) == hidden - "example/#0")
+    check(updatedHiddenApps(context, hidden, rows[1].key, false) == null)
+    check(updatedHiddenApps(context, visible, rows[1].key, true) == null)
+    check(updatedHiddenApps(context, hidden, rows[2].key, false) == null)
+    check(updatedHiddenApps(context, hidden, App(99).key, false) == null)
     context.users.denied = true
     check(reset() == hidden)
-    println("PASS hidden reset retains locked, quiet, filtered and inaccessible profiles")
+    check(updatedHiddenApps(context, hidden, rows[0].key, false) == null)
+    println("PASS hidden rows, dialog and reset retain locked, quiet, removed and inaccessible profiles")
 }
 
 private fun binding(context: Context) {
@@ -204,6 +289,7 @@ suspend fun main(args: Array<String>) {
     val context = Context(File(args.single()))
     backup(context)
     profiles(context.root)
+    swapRecovery(context.root)
     hidden(context)
     binding(context)
     println("PASS backup selection, incomplete restore, retry, binding cancellation and permission revocation")

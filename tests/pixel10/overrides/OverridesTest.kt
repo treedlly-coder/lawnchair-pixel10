@@ -9,6 +9,7 @@ import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.iconoverride.IconOverride
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.PixelArtworkCache
+import app.lawnchair.icons.refreshCustomIcons
 import app.lawnchair.icons.iconpack.CustomIconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.icons.picker.IconEntry
@@ -62,12 +63,45 @@ fun main() {
             // Restore saved overrides before the repository starts collecting from Room.
             original.forEach { (key, item) -> db.insert(IconOverride(key, item)) }
             db.publish()
-            val repo = IconOverrideRepository(Context())
+            val context = Context()
+            val repo = IconOverrideRepository(context)
             val homeApps = home to setOf(pkg, other.componentName.packageName)
             val workApp = work to setOf(pkg)
             val homeApp = home to setOf(pkg)
             expect(homeApps, workApp)
             check(repo.overridesMap == original && db.subscribers == 1)
+            check(model.refreshed.size == 3 && model.refreshed.distinct().size == 3)
+            model.refreshed.clear()
+            // A pack update is queued while all profiles are visible. The actual user
+            // check must happen later, when the model task runs on its worker thread.
+            val unavailable = listOf(10, 12, 99).map { ComponentKey(first.componentName, UserHandle(it)) }
+            model.deferred = true
+            refreshCustomIcons(context, unavailable + listOf(first, alias))
+            context.users.quiet = setOf(10)
+            context.users.locked = setOf(12)
+            model.queue.removeAt(0).invoke()
+            model.deferred = false
+            expect(homeApp)
+            check(model.refreshed.single() == home to pkg)
+            model.refreshed.clear()
+            context.users.denied = true
+            refreshCustomIcons(context, original.keys)
+            expect()
+            check(model.refreshed.isEmpty())
+            context.users.denied = false
+            context.users.locked = emptySet()
+            context.users.quiet = emptySet()
+            context.users.deniedProfile = 10
+            model.deniedUser = 0
+            // A dynamic clock event hits every accessible profile. Denial in the
+            // cache itself must not interrupt other profiles or remove any items.
+            refreshCustomIcons(context) { hashSetOf(pkg) }
+            expect(UserHandle(12) to setOf(pkg))
+            check(model.refreshed.single() == UserHandle(12) to pkg)
+            context.users.deniedProfile = -1
+            model.deniedUser = -1
+            check(repo.overridesMap == original)
+            println("PASS cache-only refresh skips removed, locked and quiet profiles and isolates late denial")
             check(repo.getPackageOverrideState(pkg, home) == "A:pack/one/Normal;B:pack/alias/Normal")
             check(repo.getPackageOverrideState(pkg, work) == "A:pack/work/Normal")
             db.publish()

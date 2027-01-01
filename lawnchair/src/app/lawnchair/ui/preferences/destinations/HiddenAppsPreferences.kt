@@ -54,7 +54,8 @@ import java.util.Comparator.comparing
 fun HiddenAppsPreferences(
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val adapter = preferenceManager2().hiddenApps.getAdapter()
     val hiddenApps by adapter.state
     val pageTitle =
@@ -84,14 +85,6 @@ fun HiddenAppsPreferences(
         Crossfade(targetState = apps.isNotEmpty(), label = "") { present ->
             if (present) {
                 PreferenceLazyColumn(it, state = state) {
-                    val toggleHiddenApp = { app: App ->
-                        val key = app.key.toString()
-                        // Android may omit an entire profile while it is locked or unavailable.
-                        val newSet = hiddenApps.toMutableSet()
-                        val isHidden = !hiddenApps.contains(key)
-                        if (isHidden) newSet.add(key) else newSet.remove(key)
-                        adapter.onChange(newSet)
-                    }
                     preferenceGroupItems(
                         items = apps,
                         isFirstChild = true,
@@ -99,8 +92,11 @@ fun HiddenAppsPreferences(
                         AppItem(
                             app = app,
                             onClick = {
-                                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                                toggleHiddenApp(app)
+                                val hide = app.key.toString() !in hiddenApps
+                                updatedHiddenApps(context, hiddenApps, app.key, hide)?.let { updated ->
+                                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                                    adapter.onChange(updated)
+                                }
                             },
                         ) {
                             Checkbox(

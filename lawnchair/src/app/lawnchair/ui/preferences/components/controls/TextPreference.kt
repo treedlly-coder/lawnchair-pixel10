@@ -105,7 +105,7 @@ fun TextPreferenceDialog(
                 onClick = onDismissRequest,
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(text = stringResource(id = android.R.string.cancel))
+                Text(text = stringResource(id = com.android.launcher3.R.string.pixelchair_cancel))
             }
             Spacer(modifier = Modifier.requiredWidth(8.dp))
             Button(
@@ -115,7 +115,7 @@ fun TextPreferenceDialog(
                 },
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(text = stringResource(id = android.R.string.ok))
+                Text(text = stringResource(id = com.android.launcher3.R.string.pixelchair_ok))
             }
         },
     )

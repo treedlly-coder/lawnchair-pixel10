@@ -21,6 +21,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="pixel-wallpaper-") as output:
         subprocess.run([
             *compiler, "-no-stdlib", "-no-reflect", "-cp", stdlib, "-d", output,
+            SOURCE.parents[1] / "util/PixelHaptics.kt",
             SOURCE / "LiveWallpaperStream.kt", SOURCE / "WallpaperCadence.kt", SOURCE / "HomeBackdrop.kt",
             HERE / "StreamTest.kt", *sorted((HERE / "fixtures").glob("*.kt")),
         ], check=True)

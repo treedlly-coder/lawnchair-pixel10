@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.UserHandle
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.icons.picker.IconPickerItem
+import app.lawnchair.icons.refreshCustomIcons
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
@@ -73,10 +74,7 @@ class IconOverrideRepository @Inject constructor(
         if (!scope.isActive || previous == items) return
         snapshot = Snapshot(items)
         val changed = (previous.keys + items.keys).filter { previous[it] != items[it] }
-        changed.groupBy { it.user }.forEach { (user, keys) ->
-            val packages = keys.mapTo(hashSetOf<String?>()) { it.componentName.packageName }
-            LauncherAppState.INSTANCE.get(context).model.onPackageIconsUpdated(packages, user)
-        }
+        refreshCustomIcons(context, changed)
     }
 
     // Serialize picker writes through commit and refresh. The independent reader lock

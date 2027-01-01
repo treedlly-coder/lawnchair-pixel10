@@ -3,8 +3,6 @@ package app.lawnchair.data.wallpaper.service
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.RawQuery
-import androidx.sqlite.db.SupportSQLiteQuery
 import app.lawnchair.data.wallpaper.Wallpaper
 
 @Dao
@@ -23,7 +21,4 @@ interface WallpaperDao {
 
     @Query("DELETE FROM wallpapers WHERE id = :id")
     suspend fun deleteWallpaper(id: Long)
-
-    @RawQuery
-    suspend fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int
 }

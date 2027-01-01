@@ -149,9 +149,7 @@ object PreferencesFileSerializer {
 }""",
     "app.lawnchair.util": """
 class App(id: Int) {
-    val key = this
-    val user = android.os.UserHandle(id)
-    override fun toString() = "example/#" + user.id
+    val key = com.android.launcher3.util.ComponentKey(android.os.UserHandle(id))
 }
 fun android.graphics.Bitmap.scaleDownTo(size: Int) = this
 fun android.graphics.Bitmap.scaleDownToDisplaySize(context: Any) = this""",
@@ -216,10 +214,15 @@ object RestoreDbTask {
     const val APPWIDGET_IDS = "appwidget_ids"
     const val APPWIDGET_OLD_IDS = "appwidget_old_ids"
     var localCalls = 0
-    fun performLocalRestore(context: Any, controller: Any): Boolean { localCalls++; return true }
+    var result = true
+    fun performLocalRestore(context: Any, controller: Any): Boolean { localCalls++; return result }
 }""",
     "com.google.protobuf": "object Timestamp { fun newBuilder() = this; fun setSeconds(time: Long) = this }",
-    "com.android.launcher3.util": "object Executors { val MAIN_EXECUTOR = java.util.concurrent.Executor { it.run() } }",
+    "com.android.launcher3.util": """
+class ComponentKey(val user: android.os.UserHandle) {
+    override fun toString() = "example/#" + user.id
+}
+object Executors { val MAIN_EXECUTOR = java.util.concurrent.Executor { it.run() } }""",
     "app.lawnchair.preferences": """
 object PreferenceManager {
     fun getInstance(context: Any) = this
@@ -273,13 +276,16 @@ def main():
                         "-d", tmp, *root.glob("*.kt"), HERE / "PrivacyTest.kt",
                         APP / "backup/LawnchairBackup.kt", APP / "backup/LocalProfileBackup.kt",
                         APP / "ui/preferences/destinations/HiddenAppSelection.kt",
-                        APP / "util/FlagUtils.kt",
+                        APP / "util/FlagUtils.kt", APP / "util/AvailableProfiles.kt",
                         APP / "blur/LiveWallpaperCapture.kt"], check=True)
         (root / "databases").mkdir()
-        for name in ("databases/live.db", "profiles.db"):
+        for name in ("databases/live.db", "profiles.db", "incomplete.db"):
             with sqlite3.connect(root / name) as db:
                 db.execute("CREATE TABLE favorites (_id, itemType, container, screen, cellX, cellY, "
-                           "spanX, spanY, profileId INTEGER DEFAULT 0)")
+                           "spanX, spanY, profileId INTEGER DEFAULT 0, title, intent, icon, "
+                           "appWidgetId, appWidgetProvider, appWidgetSource, rank, options, modified)")
+                if name != "incomplete.db":
+                    db.execute("ALTER TABLE favorites ADD COLUMN restored INTEGER DEFAULT 0")
                 if name == "profiles.db":
                     db.executemany("INSERT INTO favorites (_id, profileId) VALUES (?, ?)",
                                    [(1, 0), (2, 42), (3, 81)])

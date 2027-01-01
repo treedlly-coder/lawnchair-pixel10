@@ -285,7 +285,7 @@ class LawnchairApp : LauncherApplication() {
                             onClick = { close(true) },
                             shapes = ButtonDefaults.shapes(),
                         ) {
-                            Text(text = stringResource(id = android.R.string.ok))
+                            Text(text = stringResource(id = R.string.pixelchair_ok))
                         }
                     },
                 )

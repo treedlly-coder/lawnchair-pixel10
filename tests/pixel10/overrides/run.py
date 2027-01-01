@@ -15,13 +15,29 @@ ICONS = HERE.parents[2] / "platform_frameworks_libs_systemui/iconloaderlib/src/c
 
 STUBS = {
     "Context": """package android.content
-class Context
+class Context {
+    val users = android.os.UserManager()
+    fun <T> getSystemService(type: Class<T>): T? = if (type.isInstance(users)) type.cast(users) else null
+}
 data class ComponentName(val packageName: String, val className: String)
 """,
     "OS": """package android.os
 interface Parcelable
 data class UserHandle(val id: Int) {
     companion object { fun getUserHandleForUid(uid: Int) = UserHandle(uid / 100000) }
+}
+class UserManager {
+    var denied = false
+    var locked = setOf<Int>()
+    var quiet = setOf<Int>()
+    var deniedProfile = -1
+    val userProfiles: List<UserHandle> get() =
+        if (denied) throw SecurityException() else listOf(UserHandle(0), UserHandle(10), UserHandle(12))
+    fun isQuietModeEnabled(user: UserHandle) = user.id in quiet
+    fun isUserUnlocked(user: UserHandle): Boolean {
+        if (user.id == deniedProfile) throw SecurityException()
+        return user.id !in locked
+    }
 }
 object Process { fun myUserHandle() = UserHandle(0) }
 object Build { object VERSION { const val SDK_INT = 37 } }
@@ -93,14 +109,37 @@ class LauncherAppState {
         val INSTANCE = LauncherAppState()
         fun getInstance(context: Context) = INSTANCE
     }
-    fun get(context: Context) = this
+    lateinit var context: Context
+    fun get(context: Context) = apply { this.context = context }
     val model get() = this
+    val iconCache get() = this
+    var deniedUser = -1
+    val refreshed = mutableListOf<Pair<UserHandle, String>>()
+    fun updateIconsForPkg(pkg: String, user: UserHandle) {
+        if (user.id == deniedUser) throw SecurityException()
+        refreshed += user to pkg
+    }
+    var deferred = false
+    val queue = mutableListOf<() -> Unit>()
+    fun enqueueModelUpdateTask(task: (LauncherAppState, Unit, Unit) -> Unit) {
+        if (deferred) queue += { task(this, Unit, Unit) } else task(this, Unit, Unit)
+    }
     val notifications = mutableListOf<Pair<UserHandle, Set<String?>>>()
     var reloads = 0
     fun onPackageIconsUpdated(packages: HashSet<String?>, user: UserHandle) {
         notifications += user to packages.toSet()
     }
     fun reloadIfActive() { reloads++ }
+}
+""",
+    "Model": """package com.android.launcher3.model
+import com.android.launcher3.LauncherAppState
+class CacheDataUpdatedTask(val op: Int, val user: android.os.UserHandle, val packages: HashSet<String>) {
+    companion object { const val OP_CACHE_UPDATE = 1 }
+    fun execute(controller: LauncherAppState, data: Unit, apps: Unit) {
+        check(op == OP_CACHE_UPDATE)
+        controller.notifications += user to packages.toSet()
+    }
 }
 """,
     "Packs": """package app.lawnchair.icons.iconpack
@@ -184,7 +223,14 @@ def main():
     assert "android.R.drawable.sym_def_app_icon" in fallback and "wrapNonNull" not in fallback
     overlay = (APP / "icons/LawnchairIconProvider.kt").read_text()
     assert overlay.index("isDefaultApplicationIcon(icon)") < overlay.index("rule.render(")
+    assert "super.registerIconChangeListener(callback, handler)" in overlay
+    assert "refreshCustomIcons(context, targets)" in overlay and "refreshCustomIcons(context) { packages }" in overlay
+    for path in ("icons/LawnchairIconProvider.kt", "data/iconoverride/IconOverrideRepository.kt",
+                 "ui/preferences/destinations/SelectIconPreference.kt", "override/CustomizeDialog.kt"):
+        assert ".onAppIconChanged(" not in (APP / path).read_text(), path
     sources = [
+        APP / "icons/CustomIconRefresh.kt",
+        APP / "util/AvailableProfiles.kt",
         ICONS / "cache/CachingLogic.kt",
         ICONS / "cache/AppInfoCachingLogic.kt",
         APP / "data/iconoverride/IconOverrideRepository.kt",

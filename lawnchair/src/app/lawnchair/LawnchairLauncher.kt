@@ -37,11 +37,9 @@ import app.lawnchair.blur.LiveWallpaperCapture
 import app.lawnchair.blur.canBlurLauncherSurfaces
 import app.lawnchair.blur.isLiveWallpaper
 import app.lawnchair.compat.LawnchairQuickstepCompat
-import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
 import app.lawnchair.gestures.GestureController
 import app.lawnchair.gestures.VerticalSwipeTouchController
-import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -73,6 +71,7 @@ import com.android.launcher3.uioverrides.states.AllAppsState
 import com.android.launcher3.uioverrides.states.BackgroundAppState
 import com.android.launcher3.uioverrides.states.OverviewState
 import com.android.launcher3.util.ActivityOptionsWrapper
+import com.android.launcher3.util.BackPressHandler
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SystemUiController.UI_STATE_BASE_WINDOW
@@ -171,7 +170,6 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     private lateinit var colorScheme: ColorScheme
-    private var hasBackGesture = false
 
     val gestureController by unsafeLazy { GestureController(this) }
 
@@ -179,6 +177,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         glassBlurAtCreate = prefs.glassBlurEnabled.get() && canBlurLauncherSurfaces()
         layoutInflater.factory2 = LawnchairLayoutFactory(this)
         super.onCreate(savedInstanceState)
+        addBackAnimationCallback(searchBackHandler)
 
         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
         launcher.stateManager.addStateListener(clearSearchStateListener)
@@ -246,9 +245,6 @@ class LawnchairLauncher : QuickstepLauncher() {
         preferenceManager2.darkStatusBar.onEach(launchIn = lifecycleScope) { darkStatusBar ->
             systemUiController?.updateUiState(UI_STATE_BASE_WINDOW, isWorkspaceDarkText || darkStatusBar)
         }
-        preferenceManager2.backPressGestureHandler.onEach(launchIn = lifecycleScope) { handler ->
-            hasBackGesture = handler !is GestureHandlerConfig.NoOp
-        }
 
         lifecycleScope.launch {
             LauncherOptionsPopup.restoreMissingPopupOptions(launcher)
@@ -260,8 +256,6 @@ class LawnchairLauncher : QuickstepLauncher() {
         showQuickstepWarningIfNecessary()
 
         reloadIconsIfNeeded()
-
-        AppDatabase.INSTANCE.get(this).checkpointSync()
     }
 
     override fun collectStateHandlers(out: MutableList<StateHandler<LauncherState>>) {
@@ -295,15 +289,21 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
-    override fun onStateBack() {
-        val searchInput = mAppsView?.searchUiManager?.editText
-        val isSearching = mAppsView?.isSearching == true || searchInput?.hasFocus() == true
-        if (isSearching) {
+    // Select the search action before a predictive back gesture can scale the entire drawer.
+    private val searchBackHandler = object : BackPressHandler {
+        override fun canHandleBack(): Boolean =
+            isInState(LauncherState.ALL_APPS) &&
+                (mAppsView?.isSearching == true || mAppsView?.searchUiManager?.editText?.hasFocus() == true)
+
+        override fun onBackInvoked() {
             mAppsView?.searchUiManager?.resetSearch()
             allAppsController.animateAllAppsToNoScale()
-        } else {
-            super.onStateBack()
         }
+    }
+
+    override fun onStateBack() {
+        // Keyboard and Quickstep can also dispatch back directly.
+        if (searchBackHandler.canHandleBack()) searchBackHandler.onBackInvoked() else super.onStateBack()
     }
 
     override fun createTouchControllers(): Array<TouchController> {
@@ -508,6 +508,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun onDestroy() {
+        removeBackAnimationCallback(searchBackHandler)
         super.onDestroy()
         LiveWallpaperCapture.removeListener(liveCaptureListener)
         // Only actually closes if required, safe to call if not enabled

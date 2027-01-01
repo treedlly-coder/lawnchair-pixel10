@@ -1,6 +1,5 @@
 package app.lawnchair.util
 
-import android.content.Context
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
@@ -10,21 +9,13 @@ import kotlin.time.DurationUnit
 
 private const val MILLIS_PER_MINUTE = 1000 * 60
 
-private val Context.locale: Locale?
-    get() = resources.configuration.locales[0]
-
-fun formatShortElapsedTime(context: Context, millis: Long): String? {
+fun formatShortElapsedTime(millis: Long): String? {
     val duration = millis.milliseconds
-    val locale = context.locale
+    val locale = Locale.SIMPLIFIED_CHINESE
     val measureFormat = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
 
     return duration.toComponents { days, hours, minutes, seconds, _ ->
         when {
-            days >= 2 || days > 0 && hours == 0 -> {
-                val roundedDays = duration.toDouble(DurationUnit.DAYS).round()
-                measureFormat.format(Measure(roundedDays, MeasureUnit.DAY))
-            }
-
             days >= 2 || days > 0 && hours == 0 -> {
                 val roundedDays = duration.toDouble(DurationUnit.DAYS).round()
                 measureFormat.format(Measure(roundedDays, MeasureUnit.DAY))
@@ -60,12 +51,12 @@ fun formatShortElapsedTime(context: Context, millis: Long): String? {
     }
 }
 
-fun formatShortElapsedTimeRoundingUpToMinutes(context: Context, millis: Long): String? {
+fun formatShortElapsedTimeRoundingUpToMinutes(millis: Long): String? {
     val minutesRoundedUp: Long = (millis + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE
     if (minutesRoundedUp == 0L || minutesRoundedUp == 1L) {
-        val locale = context.locale
+        val locale = Locale.SIMPLIFIED_CHINESE
         val measureFormat = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
         return measureFormat.format(Measure(minutesRoundedUp, MeasureUnit.MINUTE))
     }
-    return formatShortElapsedTime(context, minutesRoundedUp * MILLIS_PER_MINUTE)
+    return formatShortElapsedTime(minutesRoundedUp * MILLIS_PER_MINUTE)
 }

@@ -242,7 +242,7 @@ class LawnchairShortcut {
                 .setIcon(R.drawable.ic_hourglass_top)
                 .setTitle(context.getString(R.string.pause_apps_dialog_title, appLabel))
                 .setMessage(context.getString(R.string.pause_apps_dialog_message, appLabel))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.pixelchair_cancel, null)
                 .setPositiveButton(R.string.pause) { _, _ ->
                     try {
                         AppGlobals.getPackageManager().setPackagesSuspendedAsUser(

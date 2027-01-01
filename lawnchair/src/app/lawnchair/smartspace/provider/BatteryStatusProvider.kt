@@ -61,7 +61,7 @@ class BatteryStatusProvider(context: Context) :
         }
         val chargingTimeRemaining = computeChargeTimeRemaining()
         val subtitle = if (charging && chargingTimeRemaining > 0) {
-            val chargingTime = formatShortElapsedTimeRoundingUpToMinutes(context, chargingTimeRemaining)
+            val chargingTime = formatShortElapsedTimeRoundingUpToMinutes(chargingTimeRemaining)
             context.getString(
                 R.string.battery_charging_percentage_charging_time,
                 level,

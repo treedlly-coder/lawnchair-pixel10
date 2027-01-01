@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.BlankActivity
+import app.lawnchair.icons.refreshCustomIcons
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.asState
@@ -43,10 +44,10 @@ import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.destinations.updatedHiddenApps
 import app.lawnchair.ui.preferences.navigation.SelectIcon
 import app.lawnchair.ui.util.addIfNotNull
 import app.lawnchair.util.navigationBarsOrDisplayCutoutPadding
-import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -142,7 +143,6 @@ fun CustomizeAppDialog(
     var title by remember {
         mutableStateOf(prefs.customAppName[componentKey] ?: defaultTitle)
     }
-    val launcherAppState = LauncherAppState.getInstance(context)
 
     val route = SelectIcon(componentKey.toString())
 
@@ -166,8 +166,7 @@ fun CustomizeAppDialog(
             val newTitle = if (title != defaultTitle) title else null
             if (newTitle != previousTitle) {
                 prefs.customAppName[componentKey] = newTitle
-                val model = launcherAppState.model
-                model.onAppIconChanged(componentKey.componentName.packageName, componentKey.user)
+                refreshCustomIcons(context, listOf(componentKey))
             }
         }
     }
@@ -188,9 +187,7 @@ fun CustomizeAppDialog(
                 checked = hiddenApps.contains(stringKey),
                 label = stringResource(id = R.string.hide_from_drawer),
                 onCheckedChange = { newValue ->
-                    val newSet = hiddenApps.toMutableSet()
-                    if (newValue) newSet.add(stringKey) else newSet.remove(stringKey)
-                    adapter.onChange(newSet)
+                    updatedHiddenApps(context, hiddenApps, componentKey, newValue)?.let { adapter.onChange(it) }
                 },
             )
         }

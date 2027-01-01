@@ -5,10 +5,8 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.RawQuery
 import androidx.room.Relation
 import androidx.room.Transaction
-import androidx.sqlite.db.SupportSQLiteQuery
 import app.lawnchair.data.folder.FolderInfoEntity
 import app.lawnchair.data.folder.FolderItemEntity
 import kotlinx.coroutines.flow.Flow
@@ -91,9 +89,6 @@ interface FolderDao {
             updateFolderRank(id, index)
         }
     }
-
-    @RawQuery
-    suspend fun checkpoint(supportSQLiteQuery: SupportSQLiteQuery): Int
 }
 
 data class FolderWithItems(

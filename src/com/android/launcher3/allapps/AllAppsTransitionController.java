@@ -37,7 +37,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.util.FloatProperty;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.animation.Interpolator;
 
@@ -404,11 +403,8 @@ public class AllAppsTransitionController
             boolean hapticEnabled = PreferenceCacheExtensionsKt.firstCached(
                     prefs.getAppDrawerHapticFeedback(), prefs);
 
-            if (hapticEnabled && mLauncher.getAppsView().isHapticFeedbackEnabled()) {
-                // Preserve Android's per-view and system haptics preferences.
-                mLauncher.getAppsView().performHapticFeedback(config.isUserControlled()
-                        ? HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
-                        : HapticFeedbackConstants.CONTEXT_CLICK);
+            if (hapticEnabled) {
+                app.lawnchair.util.PixelHaptics.drawer(mLauncher.getAppsView(), config.isUserControlled());
             }
         }
     }

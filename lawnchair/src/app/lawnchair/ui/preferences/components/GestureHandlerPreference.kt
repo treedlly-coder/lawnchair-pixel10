@@ -1,6 +1,5 @@
 package app.lawnchair.ui.preferences.components
 
-import android.R as AndroidR
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
@@ -65,7 +64,7 @@ fun GestureHandlerPreference(
                             onClick = { bottomSheetHandler.hide() },
                             shapes = ButtonDefaults.shapes(),
                         ) {
-                            Text(text = stringResource(id = AndroidR.string.cancel))
+                            Text(text = stringResource(id = com.android.launcher3.R.string.pixelchair_cancel))
                         }
                     },
                 ) {

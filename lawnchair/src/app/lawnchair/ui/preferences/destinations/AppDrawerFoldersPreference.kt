@@ -240,7 +240,7 @@ fun FolderEditSheet(
                 onClick = onDismiss,
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(stringResource(android.R.string.cancel))
+                Text(stringResource(R.string.pixelchair_cancel))
             }
             Spacer(Modifier.width(8.dp))
             Button(
@@ -250,7 +250,7 @@ fun FolderEditSheet(
                 },
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(stringResource(android.R.string.ok))
+                Text(stringResource(R.string.pixelchair_ok))
             }
         },
         modifier = modifier,

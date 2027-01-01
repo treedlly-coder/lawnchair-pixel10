@@ -24,6 +24,7 @@ import app.lawnchair.gestures.handlers.GestureHandler
 import app.lawnchair.gestures.handlers.NoOpGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppDrawerGestureHandler
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.util.PixelHaptics
 import com.patrykmichalik.opto.domain.Preference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,7 +90,7 @@ class GestureController(private val launcher: LawnchairLauncher) {
             handler.onTrigger(launcher)
             // The drawer transition owns the feedback and honors its own preference.
             if (withHaptic && handler !is OpenAppDrawerGestureHandler) {
-                launcher.dragLayer.performHapticFeedback(android.view.HapticFeedbackConstants.GESTURE_END)
+                PixelHaptics.gestureEnd(launcher.dragLayer)
             }
         }
     }

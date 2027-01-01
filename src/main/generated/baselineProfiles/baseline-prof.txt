@@ -3726,7 +3726,6 @@ SPLapp/lawnchair/data/AppDatabase;-><init>()V
 SPLapp/lawnchair/data/AppDatabase;->INSTANCE$lambda$0(Landroid/content/Context;)Lapp/lawnchair/data/AppDatabase;
 SPLapp/lawnchair/data/AppDatabase;->access$getINSTANCE$cp()Lapp/lawnchair/util/MainThreadInitializedObject;
 SPLapp/lawnchair/data/AppDatabase;->checkpoint(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-SPLapp/lawnchair/data/AppDatabase;->checkpointSync()V
 Lapp/lawnchair/data/AppDatabase$$ExternalSyntheticLambda0;
 SPLapp/lawnchair/data/AppDatabase$$ExternalSyntheticLambda0;-><init>()V
 SPLapp/lawnchair/data/AppDatabase$$ExternalSyntheticLambda0;->get(Landroid/content/Context;)Ljava/lang/Object;
@@ -3741,10 +3740,6 @@ SPLapp/lawnchair/data/AppDatabase$Companion$MIGRATION_2_3$1;-><init>()V
 Lapp/lawnchair/data/AppDatabase$checkpoint$1;
 SPLapp/lawnchair/data/AppDatabase$checkpoint$1;-><init>(Lapp/lawnchair/data/AppDatabase;Lkotlin/coroutines/Continuation;)V
 SPLapp/lawnchair/data/AppDatabase$checkpoint$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
-Lapp/lawnchair/data/AppDatabase$checkpointSync$1;
-SPLapp/lawnchair/data/AppDatabase$checkpointSync$1;-><init>(Lapp/lawnchair/data/AppDatabase;Lkotlin/coroutines/Continuation;)V
-SPLapp/lawnchair/data/AppDatabase$checkpointSync$1;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
-SPLapp/lawnchair/data/AppDatabase$checkpointSync$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
 Lapp/lawnchair/data/AppDatabase_Impl;
 SPLapp/lawnchair/data/AppDatabase_Impl;-><clinit>()V
 SPLapp/lawnchair/data/AppDatabase_Impl;-><init>()V
@@ -3794,7 +3789,6 @@ Lapp/lawnchair/data/folder/service/FolderDao_Impl;
 SPLapp/lawnchair/data/folder/service/FolderDao_Impl;-><clinit>()V
 SPLapp/lawnchair/data/folder/service/FolderDao_Impl;-><init>(Landroidx/room/RoomDatabase;)V
 SPLapp/lawnchair/data/folder/service/FolderDao_Impl;->checkpoint$lambda$0(Ljava/lang/String;Landroidx/room/RoomRawQuery;Landroidx/sqlite/SQLiteConnection;)I
-SPLapp/lawnchair/data/folder/service/FolderDao_Impl;->checkpoint(Landroidx/sqlite/db/SupportSQLiteQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 SPLapp/lawnchair/data/folder/service/FolderDao_Impl;->getAllFolders$lambda$0(Ljava/lang/String;Landroidx/sqlite/SQLiteConnection;)Ljava/util/List;
 SPLapp/lawnchair/data/folder/service/FolderDao_Impl;->getAllFolders()Lkotlinx/coroutines/flow/Flow;
 Lapp/lawnchair/data/folder/service/FolderDao_Impl$$ExternalSyntheticLambda0;
@@ -3887,7 +3881,6 @@ Lapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl;
 SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl;-><clinit>()V
 SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl;-><init>(Landroidx/room/RoomDatabase;)V
 SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl;->checkpoint$lambda$0(Ljava/lang/String;Landroidx/room/RoomRawQuery;Landroidx/sqlite/SQLiteConnection;)I
-SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl;->checkpoint(Landroidx/sqlite/db/SupportSQLiteQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 Lapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl$$ExternalSyntheticLambda0;
 SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl$$ExternalSyntheticLambda0;-><init>(Ljava/lang/String;Landroidx/room/RoomRawQuery;)V
 SPLapp/lawnchair/data/wallpaper/service/WallpaperDao_Impl$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
@@ -13769,10 +13762,6 @@ Ldev/kdrag0n/colorkt/Color;
 Ldev/kdrag0n/monet/theme/ColorScheme;
 SPLdev/kdrag0n/monet/theme/ColorScheme;-><clinit>()V
 SPLdev/kdrag0n/monet/theme/ColorScheme;-><init>()V
-Lj$/util/stream/Stream$-CC;
-SPLj$/util/stream/Stream$-CC;->$default$toList(Ljava/util/stream/Stream;)Ljava/util/List;
-Lj$/util/stream/Stream$-EL;
-SPLj$/util/stream/Stream$-EL;->toList(Ljava/util/stream/Stream;)Ljava/util/List;
 Ljakarta/inject/Provider;
 Ljavax/inject/Provider;
 Lkotlin/Function;

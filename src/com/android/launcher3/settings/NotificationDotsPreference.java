@@ -160,7 +160,7 @@ public class NotificationDotsPreference extends Preference
             return new AlertDialog.Builder(context)
                     .setTitle(R.string.title_missing_notification_access)
                     .setMessage(msg)
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(R.string.pixelchair_cancel, null)
                     .setPositiveButton(R.string.title_change_settings, this)
                     .create();
         }

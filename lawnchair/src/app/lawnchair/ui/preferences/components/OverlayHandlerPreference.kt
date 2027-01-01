@@ -1,6 +1,5 @@
 package app.lawnchair.ui.preferences.components
 
-import android.R as AndroidR
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,7 +59,7 @@ fun OverlayHandlerPreference(
                     title = { Text(label) },
                     buttons = {
                         OutlinedButton(onClick = { bottomSheetHandler.hide() }) {
-                            Text(text = stringResource(id = AndroidR.string.cancel))
+                            Text(text = stringResource(id = com.android.launcher3.R.string.pixelchair_cancel))
                         }
                     },
                 ) {

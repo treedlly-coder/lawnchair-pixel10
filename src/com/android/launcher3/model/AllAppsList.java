@@ -39,6 +39,7 @@ import com.android.launcher3.AppFilter;
 import com.android.launcher3.Flags;
 import com.android.launcher3.compat.AlphabeticIndexCompat;
 import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.IconCache;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppsListData;
@@ -322,11 +323,12 @@ public class AllAppsList {
     public void updateIconsAndLabels(HashSet<String> packages, UserHandle user) {
         for (AppInfo info : data) {
             if (info.user.equals(user) && packages.contains(info.componentName.getPackageName())) {
+                BitmapInfo oldIcon = info.bitmap;
                 CharSequence oldTitle = info.title;
                 String oldSectionName = info.sectionName;
                 mIconCache.updateTitleAndIcon(info);
                 info.sectionName = mIndex.computeSectionName(info.title == null ? "" : info.title);
-                if (!TextUtils.equals(oldTitle, info.title) 
+                if (oldIcon != info.bitmap || !TextUtils.equals(oldTitle, info.title)
                         || !TextUtils.equals(oldSectionName, info.sectionName)) {
                     mDataChanged = true;
                 }

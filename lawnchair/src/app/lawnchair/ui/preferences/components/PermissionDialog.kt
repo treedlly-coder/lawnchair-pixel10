@@ -86,7 +86,7 @@ fun PermissionDialog(
             TextButton(
                 onClick = onDismiss,
                 shapes = ButtonDefaults.shapes(),
-            ) { Text(stringResource(android.R.string.cancel)) }
+            ) { Text(stringResource(R.string.pixelchair_cancel)) }
         },
     )
 }
@@ -150,7 +150,7 @@ fun WallpaperAccessPermissionDialog(
             TextButton(
                 onClick = onDismiss,
                 shapes = ButtonDefaults.shapes(),
-            ) { Text(stringResource(android.R.string.cancel)) }
+            ) { Text(stringResource(R.string.pixelchair_cancel)) }
         },
     )
 

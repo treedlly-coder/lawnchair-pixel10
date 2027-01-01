@@ -67,7 +67,7 @@ class BlankActivity : ComponentActivity() {
                                 onClick = { finish() },
                                 shapes = ButtonDefaults.shapes(),
                             ) {
-                                Text(text = stringResource(id = android.R.string.cancel))
+                                Text(text = stringResource(id = com.android.launcher3.R.string.pixelchair_cancel))
                             }
                         },
                         title = {

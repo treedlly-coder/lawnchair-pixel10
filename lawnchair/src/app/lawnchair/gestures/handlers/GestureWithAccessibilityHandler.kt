@@ -71,7 +71,7 @@ fun ServiceWarningDialog(
                 onClick = handleClose,
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(text = stringResource(id = android.R.string.cancel))
+                Text(text = stringResource(id = R.string.pixelchair_cancel))
             }
             Spacer(modifier = Modifier.requiredWidth(8.dp))
             Button(

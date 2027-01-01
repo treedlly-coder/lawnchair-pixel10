@@ -107,7 +107,7 @@ public class DeleteDropTarget extends ButtonDropTarget {
         if (!TextUtils.isEmpty(mText)) {
             mText = getResources().getString(canRemove(item)
                     ? R.string.remove_drop_target_label
-                    : android.R.string.cancel);
+                    : com.android.launcher3.R.string.pixelchair_cancel);
             setContentDescription(mText);
             requestLayout();
         }

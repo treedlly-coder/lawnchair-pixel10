@@ -1,5 +1,9 @@
 package app.lawnchair.theme.blur
 
+import app.lawnchair.util.PixelHaptics
+import com.google.android.msdl.data.model.FeedbackLevel
+import com.google.android.msdl.domain.MSDLPlayer
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -285,7 +289,25 @@ private fun backgroundRelease() {
     println("PASS: background grace, cancelled release, saver shutdown and foreground reconnect")
 }
 
+private fun nativeHaptics() {
+    for (level in FeedbackLevel.entries) {
+        val view = android.view.View()
+        MSDLPlayer.SYSTEM_FEEDBACK_LEVEL = level
+        PixelHaptics.gestureEnd(view)
+        PixelHaptics.drawer(view, swipe = true)
+        PixelHaptics.drawer(view, swipe = false)
+        val expected = when (level) {
+            FeedbackLevel.NO_FEEDBACK -> emptyList()
+            FeedbackLevel.MINIMAL, FeedbackLevel.DEFAULT -> listOf(1, 2)
+            FeedbackLevel.EXPRESSIVE -> listOf(1, 2, 3)
+        }
+        check(view.feedback == expected)
+    }
+    println("PASS: gesture and drawer feedback for all four levels, including disabled")
+}
+
 fun main() {
+    nativeHaptics()
     lifecycle()
     staleResults()
     stopDuringCapture()

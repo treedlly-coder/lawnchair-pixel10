@@ -785,4 +785,6 @@
     <string name="glass_smoother_home_description">读取静态壁纸并缓存模糊结果，减少重复计算。动态壁纸可使用系统模糊。</string>
     <string name="glass_blur_system_note">优先使用系统模糊。系统不支持时，可通过壁纸副本生成背景。省电模式下改用纯色背景。</string>
     <string name="profile_restore_unavailable">无法安全匹配工作资料或私密空间。请在原设备解锁相应资料，并使用当前安装版本创建的备份。原布局未更改。</string>
+    <string name="pixelchair_ok">确定</string>
+    <string name="pixelchair_cancel">取消</string>
 </resources>

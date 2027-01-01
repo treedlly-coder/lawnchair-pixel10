@@ -22,58 +22,48 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import android.view.KeyEvent
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.requireSystemService
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.R
 import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 class SleepGestureHandler(context: Context) : GestureHandler(context) {
 
     override suspend fun onTrigger(launcher: LawnchairLauncher) {
-        val pref = PreferenceManager2.getInstance(context).sleepMode.get().first()
-        val method = when (pref) {
-            SleepMode.AUTO -> methods.first { it.isSupported() }
-            SleepMode.ROOT -> methods.filterIsInstance<SleepMethodRoot>().first()
-            SleepMode.ACCESSIBILITY -> methods.filterIsInstance<SleepMethodPieAccessibility>().first()
-            SleepMode.DEVICE_ADMIN -> methods.filterIsInstance<SleepMethodDeviceAdmin>().first()
+        when (PreferenceManager2.getInstance(context).sleepMode.get().first()) {
+            SleepMode.AUTO, SleepMode.ROOT -> {
+                if (!tryLockWithRoot()) lockWithAccessibility(launcher)
+            }
+            SleepMode.ACCESSIBILITY -> lockWithAccessibility(launcher)
+            SleepMode.DEVICE_ADMIN -> SleepMethodDeviceAdmin(context).sleep(launcher)
         }
+    }
 
-        if (pref != SleepMode.AUTO && !method.isSupported()) {
-            methods.first { it.isSupported() }.sleep(launcher)
-            return
+    private suspend fun tryLockWithRoot(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val shell = Shell.getShell()
+            // The launcher may have been destroyed while waiting for root authorization.
+            ensureActive()
+            // A delayed or repeated power toggle could wake the device again.
+            shell.isRoot && shell.newJob().add("input keyevent ${KeyEvent.KEYCODE_SLEEP}").exec().isSuccess
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SleepGestureHandler", "Unable to lock with root", e)
+            false
         }
-
-        method.sleep(launcher)
     }
 
-    private val methods = listOf(
-        SleepMethodRoot(context),
-        SleepMethodPieAccessibility(context),
-        SleepMethodDeviceAdmin(context),
-    )
-
-    sealed class SleepMethod(protected val context: Context) {
-        abstract suspend fun isSupported(): Boolean
-        abstract suspend fun sleep(launcher: LawnchairLauncher)
-    }
-}
-
-class SleepMethodRoot(context: Context) : SleepGestureHandler.SleepMethod(context) {
-
-    override suspend fun isSupported() = Shell.getShell().isRoot
-
-    override suspend fun sleep(launcher: LawnchairLauncher) {
-        Shell.cmd("input keyevent 26").exec()
-    }
-}
-
-class SleepMethodPieAccessibility(context: Context) : SleepGestureHandler.SleepMethod(context) {
-    override suspend fun isSupported() = true
-
-    override suspend fun sleep(launcher: LawnchairLauncher) {
+    private fun lockWithAccessibility(launcher: LawnchairLauncher) {
         GestureWithAccessibilityHandler.onTrigger(
             launcher,
             R.string.sleep_a11y_hint,
@@ -82,10 +72,8 @@ class SleepMethodPieAccessibility(context: Context) : SleepGestureHandler.SleepM
     }
 }
 
-class SleepMethodDeviceAdmin(context: Context) : SleepGestureHandler.SleepMethod(context) {
-    override suspend fun isSupported() = true
-
-    override suspend fun sleep(launcher: LawnchairLauncher) {
+class SleepMethodDeviceAdmin(private val context: Context) {
+    fun sleep(launcher: LawnchairLauncher) {
         val devicePolicyManager: DevicePolicyManager = context.requireSystemService()
         if (!devicePolicyManager.isAdminActive(ComponentName(context, SleepDeviceAdmin::class.java))) {
             val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)

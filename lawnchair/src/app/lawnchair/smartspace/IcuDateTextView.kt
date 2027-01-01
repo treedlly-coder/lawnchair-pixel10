@@ -30,7 +30,6 @@ class IcuDateTextView @JvmOverloads constructor(
     private var calendar: SmartspaceCalendar? = null
     private lateinit var dateTimeOptions: DateTimeOptions
     private var formatterFunction: FormatterFunction? = null
-    private val ticker = this::onTimeTick
 
     init {
         repeatOnAttached {
@@ -44,13 +43,12 @@ class IcuDateTextView @JvmOverloads constructor(
                 }
 
             val intentFilter = IntentFilter()
+            // System minute ticks stop when the screen is off. The receiver is scoped to attachment.
+            intentFilter.addAction(Intent.ACTION_TIME_TICK)
             intentFilter.addAction(Intent.ACTION_TIME_CHANGED)
             intentFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED)
             broadcastReceiverFlow(context, intentFilter)
-                .onEach {
-                    onTimeChanged(true)
-                    if (isShown) scheduleNextMinute()
-                }
+                .onEach { onTimeChanged(it.action != Intent.ACTION_TIME_TICK) }
                 .launchIn(this)
         }
     }
@@ -131,23 +129,9 @@ class IcuDateTextView @JvmOverloads constructor(
         return { formatter.format(it) }
     }
 
-    private fun onTimeTick() {
-        onTimeChanged(false)
-        scheduleNextMinute()
-    }
-
-    private fun scheduleNextMinute() {
-        // No seconds are displayed. Use wall-clock boundaries and re-align after time changes.
-        handler?.removeCallbacks(ticker)
-        handler?.postDelayed(ticker, 60_000L - System.currentTimeMillis() % 60_000L)
-    }
-
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
-        handler?.removeCallbacks(ticker)
-        if (isVisible) {
-            ticker()
-        }
+        if (isVisible && ::dateTimeOptions.isInitialized) onTimeChanged(false)
     }
 }
 
