@@ -27,7 +27,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.lawnchair.animation.FolderAnimationSpeed
-import app.lawnchair.hotseat.HotseatMode
 import app.lawnchair.smartspace.model.SmartspaceCalendar
 import app.lawnchair.smartspace.model.SmartspaceTimeFormat
 import app.lawnchair.theme.color.ColorMode
@@ -114,13 +113,6 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = context.resources.getBoolean(R.bool.config_default_dark_status_bar),
     )
 
-    val hotseatMode = preference(
-        key = stringPreferencesKey("hotseat_mode"),
-        defaultValue = HotseatMode.fromString(context.getString(R.string.config_default_hotseat_mode)),
-        parse = { HotseatMode.fromString(it) },
-        save = { it.toString() },
-    )
-
     val folderAnimationSpeed = preference(
         key = stringPreferencesKey(name = "folder_animation_speed"),
         defaultValue = FolderAnimationSpeed.NORMAL,
@@ -139,14 +131,6 @@ class PreferenceManager2 @Inject constructor(
         parse = ColorStyle::fromString,
         save = ColorStyle::toString,
         onSet = { reloadHelper.restart() },
-    )
-
-    val strokeColorStyle = preference(
-        key = stringPreferencesKey(name = "stroke_color"),
-        parse = ColorOption::fromString,
-        save = ColorOption::toString,
-        onSet = { reloadHelper.restart() },
-        defaultValue = ColorOption.fromString(context.getString(R.string.config_default_accent_color)),
     )
 
     val hotseatBackgroundColor = preference(
@@ -220,11 +204,6 @@ class PreferenceManager2 @Inject constructor(
         key = booleanPreferencesKey(name = "show_notification_count"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_notification_count),
         onSet = { reloadHelper.reloadGrid() },
-    )
-
-    val themedHotseatQsb = preference(
-        key = booleanPreferencesKey(name = "themed_hotseat_qsb"),
-        defaultValue = context.resources.getBoolean(R.bool.config_default_themed_hotseat_qsb),
     )
 
     val isHotseatEnabled = preference(
@@ -605,12 +584,6 @@ class PreferenceManager2 @Inject constructor(
     init {
         preferencesDataStore.data
             .onEach { cachedPreferences = it }
-            .launchIn(scope)
-
-        hotseatMode.get()
-            .drop(1)
-            .distinctUntilChanged()
-            .onEach { reloadHelper.restart() }
             .launchIn(scope)
 
         isHotseatEnabled.get()

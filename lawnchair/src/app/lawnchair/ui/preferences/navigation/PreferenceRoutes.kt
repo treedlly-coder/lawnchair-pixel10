@@ -1,6 +1,5 @@
 package app.lawnchair.ui.preferences.navigation
 
-import app.lawnchair.ui.preferences.destinations.SearchRoute
 import kotlinx.serialization.Serializable
 
 private const val URI = "lawnchair://settings"
@@ -57,11 +56,8 @@ data object AppDrawer : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/app-drawer"
 }
 
-// technically the search screen, selectedId selects the default tab inside this
 @Serializable
-data class Search(val selectedId: SearchRoute = SearchRoute.DOCK_SEARCH) :
-    PreferenceRootRoute,
-    PreferenceDeepLink {
+data object Search : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/search"
 }
 

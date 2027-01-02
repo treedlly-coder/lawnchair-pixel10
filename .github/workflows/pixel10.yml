@@ -1,7 +1,7 @@
 name: PixelChair Android 17
 on:
   push:
-    branches: ['pixel10/0.7.0']
+    branches: ['pixel10/0.8.0']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,8 @@ jobs:
       - name: Verify launcher behavior and packaged resources
         run: |
           python3 tests/pixel10/edition.py
+          bash tests/pixel10/relief.sh
+          python3 tests/pixel10/layout.py
           python3 tests/pixel10/verify.py --apk
           python3 tests/pixel10/compat.py
           python3 tests/pixel10/wallpaper/run.py

@@ -398,7 +398,9 @@ public class CellLayout extends ViewGroup {
      * @param width  the new width of the cells
      * @param height the new height of the cells
      */
-    public void setCellDimensions(int width, int height) {
+    public void setCellDimensions(int width, int height, int gapX, int gapY) {
+        // Cached pages can move between a labelled drawer folder and a compact home folder.
+        mBorderSpace.set(gapX, gapY);
         mFixedCellWidth = mCellWidth = width;
         mFixedCellHeight = mCellHeight = height;
         mShortcutsAndWidgets.setCellDimensions(mCellWidth, mCellHeight, mCountX, mCountY,

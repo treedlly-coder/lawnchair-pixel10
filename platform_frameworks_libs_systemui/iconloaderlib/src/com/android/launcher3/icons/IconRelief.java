@@ -1,0 +1,140 @@
+package com.android.launcher3.icons;
+
+import java.util.Arrays;
+
+/**
+ * Composes lighting into the launcher cache bitmap, before the One UI clip and user badges.
+ * One workspace per BaseIconFactory, never shared across threads or retained by a view.
+ */
+public final class IconRelief {
+    public static final String PREF = "pref_iconRelief";
+    public static final int FLAT = 0;
+    public static final int LIGHT = 1;
+    public static final int FLOATING = 2;
+
+    private final int n;
+    final int[] pixels;
+    final int[] mask;
+    private final int[] blur;
+    private final int[] scratch;
+    private final int[] palette = new int[14];
+
+    IconRelief(int size) {
+        n = size;
+        pixels = new int[n * n];
+        mask = new int[n * n];
+        blur = new int[n * n];
+        scratch = new int[n * n];
+    }
+
+    public static int normalize(int style) {
+        return style == FLAT || style == LIGHT ? style : FLOATING;
+    }
+
+    public static String suffix(int style) {
+        return "|relief1:" + normalize(style);
+    }
+
+    private static int distance(int a, int b) {
+        return Math.max(Math.abs((a & 255) - (b & 255)),
+                Math.max(Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)),
+                         Math.abs(((a >> 16) & 255) - ((b >> 16) & 255))));
+    }
+
+    private static int clamp(int value) {
+        return Math.min(255, Math.max(0, value));
+    }
+
+    // An opaque foreground often contains both plate and logo. Sample all four edges to handle
+    // gradients and multicolour plates. Reject noisy photographs instead of embossing their texture.
+    private boolean recoverMask() {
+        int colors = 0;
+        int inset = Math.max(1, n / 40);
+        int end = n - 1 - inset;
+        for (int k = 0; k < 4; k++) {
+            for (int p = inset; p <= end; p += Math.max(1, n / 32)) {
+                int edge = (k & 1) == 0 ? inset : end;
+                int sample = pixels[k < 2 ? edge * n + p : p * n + edge];
+                int j = 0;
+                while (j < colors && distance(palette[j], sample) > 25) j++;
+                if (j < colors) continue;
+                if (colors == palette.length) return false;
+                palette[colors++] = sample;
+            }
+        }
+
+        int coverage = 0;
+        for (int p = 0; p < pixels.length; p++) {
+            int delta = 255;
+            for (int j = 0; j < colors && delta > 30; j++) {
+                delta = Math.min(delta, distance(pixels[p], palette[j]));
+            }
+            mask[p] = clamp((delta - 30) * 6);
+            coverage += mask[p];
+        }
+        return coverage > 3 * mask.length && coverage < 181 * mask.length;
+    }
+
+    // Separable sliding box sums. Two passes approximate a soft penumbra in linear time.
+    private void box(int[] src, int[] dst, int radius, int step) {
+        int span = 2 * radius + 1;
+        for (int j = 0; j < n; j++) {
+            int p = step == 1 ? j * n : j;
+            int sum = 0;
+            for (int i = 0; i < radius; i++) sum += src[p + i * step];
+            for (int i = 0; i < n; i++, p += step) {
+                if (i + radius < n) sum += src[p + radius * step];
+                if (i > radius) sum -= src[p - (radius + 1) * step];
+                dst[p] = (sum + radius) / span;
+            }
+        }
+    }
+
+    // mask initially contains the rendered foreground ARGB. pixels holds the original composite.
+    void render(int style) {
+        if (style == FLAT || n < 12) return;
+        boolean high = normalize(style) == FLOATING;
+        int weight = 0;
+        for (int p = 0; p < mask.length; p++) {
+            mask[p] >>>= 24;
+            weight += mask[p];
+        }
+        boolean separate = weight > 2 * mask.length && weight < 191 * mask.length;
+        if (!separate && !recoverMask()) Arrays.fill(mask, 0);
+
+        int radius = Math.max(1, Math.round(n * (high ? .039f : .028f)));
+        box(mask, scratch, radius, 1);
+        box(scratch, blur, radius, n);
+        box(blur, scratch, radius, 1);
+        box(scratch, blur, radius, n);
+        int offset = n * Math.max(1, Math.round(n * (high ? .045f : .025f)));
+        int bevel = n * Math.max(1, n / 110);
+        for (int y = 0, p = 0; y < n; y++) {
+            float v = y / (n - 1f);
+            float falloff = 1 - v;
+            float top = falloff * falloff * falloff;
+            int shine = Math.round(top * top * (high ? 99 : 53));
+            int baseShade = Math.round(v * v * v * (high ? 36 : 18));
+            for (int x = 0; x < n; x++, p++) {
+                int c = pixels[p];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int ink = mask[p];
+                int free = 255 - ink;
+                int above = p >= bevel ? mask[p - bevel] : 0;
+                int below = p + bevel < mask.length ? mask[p + bevel] : 0;
+                int shadow = p >= offset ? blur[p - offset] : 0;
+                int light = (shine * free + Math.max(0, ink - above) * (high ? 78 : 42)) >> 8;
+                // Reduce the specular lift on black plates, keep highlights on the glyph.
+                if (ink < 40 && r + g + b < 160) light /= 3;
+                int cast = shadow * (high ? 116 : 72) + above * (high ? 26 : 15);
+                int shade = ((baseShade + (cast >> 8)) * free
+                        + Math.max(0, ink - below) * (high ? 49 : 29)) >> 8;
+                // Multiplicative shadows retain local hue; slightly cooler in the penumbra.
+                int red = r + (((255 - r) * light - r * shade) >> 8);
+                int green = g + (((255 - g) * light - g * shade) >> 8);
+                int blue = b + (((255 - b) * light - b * (shade * 7 / 8)) >> 8);
+                pixels[p] = (c & 0xff000000) | (red << 16) | (green << 8) | blue;
+            }
+        }
+    }
+}

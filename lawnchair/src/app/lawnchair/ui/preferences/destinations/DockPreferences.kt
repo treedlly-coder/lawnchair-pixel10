@@ -77,7 +77,6 @@ fun DockPreferences(modifier: Modifier = Modifier) {
                     HotseatBackgroundSettings(prefs, prefs2)
                 }
             }
-            SearchBarPreference(SearchRoute.DOCK_SEARCH)
             GridSettings(prefs, prefs2)
             PreferenceGroup(heading = stringResource(id = R.string.icons)) {
                 SwitchPreference(
@@ -197,15 +196,9 @@ fun ColumnScope.DockPreferencesPreview(modifier: Modifier = Modifier) {
         val prefs2 = preferenceManager2()
 
         val adapters = listOf(
-            prefs2.hotseatMode.getAdapter(),
             prefs.hotseatColumns.getAdapter(),
             prefs.hotseatColumnsUnfolded.getAdapter(),
-            prefs2.themedHotseatQsb.getAdapter(),
-            prefs.hotseatQsbCornerRadius.getAdapter(),
-            prefs.hotseatQsbAlpha.getAdapter(),
-            prefs.hotseatQsbStrokeWidth.getAdapter(),
             prefs2.hotseatBottomFactor.getAdapter(),
-            prefs2.strokeColorStyle.getAdapter(),
             prefs2.enableLabelInDock.getAdapter(),
             prefs.hotseatBG.getAdapter(),
             prefs.hotseatBGHorizontalInsetLeft.getAdapter(),

@@ -179,9 +179,7 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         } else if (isChildQsb(child)) {
             lp.setup(mCellWidth, mCellHeight, invertLayoutHorizontally(), mCountX, mCountY,
                     mBorderSpace);
-            // No need to add padding for Qsb, which is either Smartspace (actual or
-            // preview), or
-            // QsbContainerView.
+            // The pinned first-screen view and its preview manage their own padding.
         } else {
             lp.setup(mCellWidth, mCellHeight, invertLayoutHorizontally(), mCountX, mCountY,
                     mBorderSpace);
@@ -193,7 +191,8 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
 
             // No need to add padding when cell layout border spacing is present.
             boolean noPaddingX = (dp.cellLayoutBorderSpacePx.x > 0 && mContainerType == WORKSPACE)
-                    || (dp.folderCellLayoutBorderSpacePx.x > 0 && mContainerType == FOLDER)
+                    || (mContainerType == FOLDER && (mBorderSpace.x > 0
+                            || (child instanceof BubbleTextView icon && icon.getTextSize() == 0f)))
                     || (dp.hotseatBorderSpace > 0 && mContainerType == HOTSEAT);
             int cellPaddingX = noPaddingX
                     ? 0

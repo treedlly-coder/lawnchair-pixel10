@@ -218,6 +218,7 @@ constructor(
         val user = cachingLogic.getUser(obj)
         val componentName = cachingLogic.getComponent(obj)
         val key = ComponentKey(componentName, user)
+        val required = iconProvider.getRequiredIconSuffix(componentName.packageName, cachingLogic)
         val failures = iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)
         val bitmapInfo = cachingLogic.loadIcon(context, this, obj)
         if (failures != iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)) {
@@ -235,6 +236,11 @@ constructor(
                 if (it.isNullOrEmpty()) componentName.packageName else it
             }
 
+        // A preference can change on the UI thread during rasterization. Never stamp the old
+        // bitmap with the new style's key, even if the process stops before the queued reload.
+        val freshnessId = cachingLogic.getFreshnessIdentifier(obj, iconProvider)
+        if (required != null && freshnessId?.endsWith(required) != true) return
+
         // Only add an entry in memory, if there was already something previously
         val existingEntry = cache[key]
         if (existingEntry != null) {
@@ -246,7 +252,6 @@ constructor(
             cache[key] = entry
         }
 
-        val freshnessId = cachingLogic.getFreshnessIdentifier(obj, iconProvider)
         if (freshnessId != null) {
             addOrUpdateCacheDbEntry(bitmapInfo, entryTitle, componentName, userSerial, freshnessId)
         }
@@ -295,7 +300,7 @@ constructor(
         if (entry == null || entry.bitmap.matchingLookupFlag.isVisuallyLessThan(lookupFlags)) {
             val addToMemCache = entry != null || !lookupFlags.skipAddToMemCache()
             entry = CacheEntry()
-            if (addToMemCache) cache[cacheKey] = entry
+            val failures = iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)
             // Check the DB first.
             val cacheEntryUpdated =
                 if (cursor == null) getEntryFromDBLocked(cacheKey, entry, lookupFlags, cachingLogic)
@@ -316,6 +321,10 @@ constructor(
 
             if (TextUtils.isEmpty(entry.title)) {
                 obj?.let { loadFallbackTitle(it, entry, cachingLogic, user) }
+            }
+            if (addToMemCache &&
+                failures == iconProvider.getIconLoadFailures(componentName.packageName, cachingLogic)) {
+                cache[cacheKey] = entry
             }
         }
         return entry
@@ -457,6 +466,7 @@ constructor(
 
                     // Load the full res icon for the application, but if useLowResIcon is set, then
                     // only keep the low resolution icon instead of the larger full-sized icon
+                    val required = iconProvider.getRequiredIconSuffix(packageName, appInfoCachingLogic)
                     val failures = iconProvider.getIconLoadFailures(packageName, appInfoCachingLogic)
                     val iconInfo = appInfoCachingLogic.loadIcon(context, this, appInfo)
                     entry.bitmap =
@@ -472,6 +482,7 @@ constructor(
                     // package updates.
                     appInfoCachingLogic.getFreshnessIdentifier(appInfo, iconProvider)?.let {
                         freshnessId ->
+                        if (required != null && !freshnessId.endsWith(required)) return entry
                         addOrUpdateCacheDbEntry(
                             iconInfo,
                             entry.title,

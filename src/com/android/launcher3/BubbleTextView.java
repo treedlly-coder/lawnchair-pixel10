@@ -280,6 +280,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             setCompoundDrawablePadding(mDeviceProfile.iconDrawablePaddingPx);
             defaultIconSize = mDeviceProfile.iconSizePx;
             setCenterVertically(mDeviceProfile.iconCenterVertically);
+        } else if (mDisplay == DISPLAY_DRAWER_FOLDER
+                && mDeviceProfile.getCompactFolderGrid(true) != null) {
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
+            setCompoundDrawablePadding(0);
+            defaultIconSize = mDeviceProfile.getCompactFolderGrid(true).iconSize;
         } else if (mDisplay == DISPLAY_ALL_APPS
                 || mDisplay == DISPLAY_SEARCH_RESULT_APP_ROW || mDisplay == DISPLAY_DRAWER_FOLDER) {
             setTextSize(TypedValue.COMPLEX_UNIT_PX,

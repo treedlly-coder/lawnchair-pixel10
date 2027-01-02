@@ -53,7 +53,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
-import com.android.launcher3.qsb.QsbContainerView;
+import com.android.launcher3.qsb.WorkspaceSearchWidget;
 import com.android.launcher3.shortcuts.ShortcutKey;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.IntArray;
@@ -575,7 +575,7 @@ public class AutoInstallsLayout {
         @Nullable
         @WorkerThread
         public ComponentName getComponentName(XmlPullParser parser) {
-            return QsbContainerView.getSearchComponentName(mContext);
+            return WorkspaceSearchWidget.getSearchComponentName(mContext);
         }
 
         @Override

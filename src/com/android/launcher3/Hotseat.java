@@ -46,6 +46,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.accessibility.DragAndDropAccessibilityDelegate;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
+import com.android.launcher3.qsb.GoogleSearchDock;
 import com.android.launcher3.util.HorizontalInsettableView;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
@@ -57,9 +58,6 @@ import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-
-import app.lawnchair.hotseat.DisabledHotseat;
-import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -127,14 +125,8 @@ public class Hotseat extends FrameLayout implements Insettable {
 
         preferenceManager2 = PreferenceManager2.getInstance(context);
         preferenceManager = PreferenceManager.getInstance(context);
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
-        var hotseatEnabled = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
-
-        if (!hotseatEnabled) {
-            hotseatMode = DisabledHotseat.INSTANCE;
-        }
-
-        int layoutId = hotseatMode.getLayoutResourceId();
+        boolean hotseatEnabled = PreferenceCacheExtensionsKt.firstCached(
+                preferenceManager2.isHotseatEnabled());
 
         mIconsContainer = (CellLayout) LayoutInflater.from(context)
                 .inflate(R.layout.hotseat_page, this, false);
@@ -144,14 +136,10 @@ public class Hotseat extends FrameLayout implements Insettable {
         addView(mIconsContainer);
         configureGrid(mActivity.getDeviceProfile().isVerticalBarLayout());
 
-        if (Flags.enableQsbOnHotseat()) {
-            mQsb = LayoutInflater.from(context).inflate(R.layout.qsb_container_hotseat, this,
-                    false);
-        } else {
-            mQsb = LayoutInflater.from(context).inflate(layoutId, this,
-                    false);
-        }
-
+        // Preview surfaces and taskbar mirrors must never allocate IDs or ask for consent.
+        mQsb = hotseatEnabled && mActivity instanceof Launcher launcher
+                ? new GoogleSearchDock(launcher) : new View(context);
+        mQsb.setId(R.id.search_container_hotseat);
         addView(mQsb);
 
         mIconsAlphaChannels = new MultiValueAlpha(mIconsContainer, ALPHA_CHANNEL_CHANNELS_COUNT);

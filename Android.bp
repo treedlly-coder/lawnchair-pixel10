@@ -422,7 +422,6 @@ android_library {
         "androidx.dynamicanimation_dynamicanimation",
         "androidx.fragment_fragment",
         "androidx.preference_preference",
-        "androidx.slice_slice-view",
         "androidx.cardview_cardview",
         "androidx.window_window",
         "com.google.android.material_material",

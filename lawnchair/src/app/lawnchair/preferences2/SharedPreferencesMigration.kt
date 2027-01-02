@@ -34,8 +34,7 @@ class SharedPreferencesMigration(private val context: Context) {
 
     private val sharedPreferencesName = LauncherFiles.SHARED_PREFERENCES_KEY
     private val keys = mapOf(
-        "pref_darkStatusBar" to "dark_status_bar", "pref_dockSearchBar" to "dock_search_bar",
-        "pref_themedHotseatQsb" to "themed_hotseat_qsb",
+        "pref_darkStatusBar" to "dark_status_bar",
         "pref_accentColor2" to "accent_color", "hidden-app-set" to "hidden_apps",
         "pref_showStatusBar" to "show_status_bar", "pref_showSysUiScrim" to "show_top_shadow",
         "pref_hideAppSearchBar" to "hide_app_drawer_search_bar",

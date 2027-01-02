@@ -100,6 +100,8 @@ public class BaseIconFactory implements AutoCloseable {
     private Bitmap mWhiteShadowLayer;
     /** Bitmap used for {@link BitmapShader} to mask Adaptive Icons when drawing */
     private Bitmap mShaderBitmap;
+    private Bitmap mForeground;
+    private IconRelief mRelief;
 
     private int mWrapperBackgroundColor = DEFAULT_WRAPPER_BACKGROUND;
 
@@ -222,7 +224,9 @@ public class BaseIconFactory implements AutoCloseable {
         }
         Drawable adaptiveIcon = normalizeAndWrapToAdaptiveIcon(tempIcon, scale);
         Bitmap bitmap = createIconBitmap(adaptiveIcon, scale[0],
-                options == null ? MODE_WITH_SHADOW : options.mGenerationMode);
+                options == null ? MODE_WITH_SHADOW : options.mGenerationMode,
+                options != null && options.mIsArchived ? IconRelief.FLAT
+                        : IconPreferencesKt.iconRelief(mContext));
         int color = (options != null && options.mExtractedColor != null)
                 ? options.mExtractedColor : ColorExtractor.findDominantColorByHue(bitmap);
         BitmapInfo info = BitmapInfo.of(bitmap, color);
@@ -298,31 +302,40 @@ public class BaseIconFactory implements AutoCloseable {
      * @param adaptiveIcon AdaptiveIconDrawable to draw with shader
      */
     @NonNull
-    private Bitmap getAdaptiveShaderBitmap(AdaptiveIconDrawable adaptiveIcon) {
-        Rect bounds = adaptiveIcon.getBounds();
-        int iconWidth = bounds.width();
-        int iconHeight = bounds.width();
-
-        BitmapRenderer shaderRenderer = new BitmapRenderer() {
-            @Override
-            public void draw(Canvas canvas) {
-                canvas.translate(-bounds.left, -bounds.top);
-                canvas.drawColor(BLACK);
-                if (adaptiveIcon.getBackground() != null) {
-                    adaptiveIcon.getBackground().draw(canvas);
-                }
-                if (adaptiveIcon.getForeground() != null) {
-                    adaptiveIcon.getForeground().draw(canvas);
-                }
-            }
-        };
-        if (mShaderBitmap == null || iconWidth != mShaderBitmap.getWidth()
-                || iconHeight != mShaderBitmap.getHeight()) {
-            mShaderBitmap = BitmapRenderer.createSoftwareBitmap(iconWidth, iconHeight,
-                    shaderRenderer);
-        } else {
-            shaderRenderer.draw(new Canvas(mShaderBitmap));
+    private Bitmap getAdaptiveShaderBitmap(AdaptiveIconDrawable icon, int style) {
+        Rect bounds = icon.getBounds();
+        int size = bounds.width();
+        if (mShaderBitmap == null || size != mShaderBitmap.getWidth()) {
+            mShaderBitmap = Bitmap.createBitmap(size, size, Config.ARGB_8888);
+            mForeground = null;
+            mRelief = null;
         }
+        Canvas plate = new Canvas(mShaderBitmap);
+        plate.translate(-bounds.left, -bounds.top);
+        plate.drawColor(BLACK);
+        if (icon.getBackground() != null) icon.getBackground().draw(plate);
+        Drawable foreground = icon.getForeground();
+        if (foreground == null) return mShaderBitmap;
+
+        // Keep alpha-only masks, synthetic layers and non-launcher previews out of the effect.
+        if (style == IconRelief.FLAT || size < 12 || size > 512) {
+            foreground.draw(plate);
+            return mShaderBitmap;
+        }
+
+        if (mForeground == null) {
+            mForeground = Bitmap.createBitmap(size, size, Config.ARGB_8888);
+            mRelief = new IconRelief(size);
+        }
+        mForeground.eraseColor(Color.TRANSPARENT);
+        Canvas layer = new Canvas(mForeground);
+        layer.translate(-bounds.left, -bounds.top);
+        foreground.draw(layer);
+        plate.drawBitmap(mForeground, bounds.left, bounds.top, null);
+        mForeground.getPixels(mRelief.mask, 0, size, 0, 0, size, size);
+        mShaderBitmap.getPixels(mRelief.pixels, 0, size, 0, 0, size, size);
+        mRelief.render(style);
+        mShaderBitmap.setPixels(mRelief.pixels, 0, size, 0, 0, size, size);
         return mShaderBitmap;
     }
 
@@ -408,6 +421,12 @@ public class BaseIconFactory implements AutoCloseable {
     @NonNull
     public Bitmap createIconBitmap(@Nullable final Drawable icon, final float scale,
             @BitmapGenerationMode int bitmapGenerationMode) {
+        return createIconBitmap(icon, scale, bitmapGenerationMode, IconRelief.FLAT);
+    }
+
+    private Bitmap createIconBitmap(@Nullable Drawable icon, float scale,
+            @BitmapGenerationMode int bitmapGenerationMode, int style) {
+        final int relief = bitmapGenerationMode == MODE_ALPHA ? IconRelief.FLAT : style;
         final int size = mIconBitmapSize;
         final Bitmap bitmap;
         switch (bitmapGenerationMode) {
@@ -417,7 +436,7 @@ public class BaseIconFactory implements AutoCloseable {
             case MODE_HARDWARE:
             case MODE_HARDWARE_WITH_SHADOW: {
                 return BitmapRenderer.createHardwareBitmap(size, size, canvas ->
-                        drawIconBitmap(canvas, icon, scale, bitmapGenerationMode, null));
+                        drawIconBitmap(canvas, icon, scale, bitmapGenerationMode, null, relief));
             }
             case MODE_WITH_SHADOW:
             default:
@@ -428,14 +447,14 @@ public class BaseIconFactory implements AutoCloseable {
             return bitmap;
         }
         mCanvas.setBitmap(bitmap);
-        drawIconBitmap(mCanvas, icon, scale, bitmapGenerationMode, bitmap);
+        drawIconBitmap(mCanvas, icon, scale, bitmapGenerationMode, bitmap, relief);
         mCanvas.setBitmap(null);
         return bitmap;
     }
 
     private void drawIconBitmap(@NonNull Canvas canvas, @Nullable Drawable icon,
             final float scale, @BitmapGenerationMode int bitmapGenerationMode,
-            @Nullable Bitmap targetBitmap) {
+            @Nullable Bitmap targetBitmap, int relief) {
         final int size = mIconBitmapSize;
         mOldBounds.set(icon.getBounds());
         if (icon instanceof AdaptiveIconDrawable aid) {
@@ -457,7 +476,7 @@ public class BaseIconFactory implements AutoCloseable {
             if (icon instanceof Extender) {
                 ((Extender) icon).drawForPersistence(canvas);
             } else {
-                drawAdaptiveIcon(canvas, aid, shapePath);
+                drawAdaptiveIcon(canvas, aid, shapePath, relief);
             }
 
             canvas.restoreToCount(count);
@@ -514,10 +533,10 @@ public class BaseIconFactory implements AutoCloseable {
      * @param drawable  AdaptiveIconDrawable to draw
      * @param shapePath path to clip icon with for shapes
      */
-    protected void drawAdaptiveIcon(
+    private void drawAdaptiveIcon(
             @NonNull Canvas canvas,
             @NonNull AdaptiveIconDrawable drawable,
-            @NonNull Path shapePath
+            @NonNull Path shapePath, int relief
     ) {
         Drawable background = drawable.getBackground();
         Drawable foreground = drawable.getForeground();
@@ -525,7 +544,7 @@ public class BaseIconFactory implements AutoCloseable {
             drawable.draw(canvas);
             return;
         }
-        Bitmap shaderBitmap = getAdaptiveShaderBitmap(drawable);
+        Bitmap shaderBitmap = getAdaptiveShaderBitmap(drawable, relief);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setShader(new BitmapShader(shaderBitmap, TileMode.CLAMP, TileMode.CLAMP));
         canvas.drawPath(shapePath, paint);

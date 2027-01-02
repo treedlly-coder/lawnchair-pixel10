@@ -17,13 +17,10 @@ package com.android.launcher3.logging
 
 import android.content.Context
 import android.view.View
-import androidx.slice.SliceItem
 import com.android.launcher3.R
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
-import com.android.launcher3.logger.LauncherAtom
 import com.android.launcher3.logger.LauncherAtom.ContainerInfo
 import com.android.launcher3.logger.LauncherAtom.FromState
-import com.android.launcher3.logger.LauncherAtom.Slice
 import com.android.launcher3.logger.LauncherAtom.ToState
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_CLOSE_DOWN
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_OPEN_UP
@@ -682,12 +679,6 @@ open class StatsLogManager protected constructor(@JvmField protected val mContex
          * override those values.
          */
         fun withContainerInfo(containerInfo: ContainerInfo?) = this
-
-        /** Sets logging fields from provided [SliceItem]. */
-        fun withSliceItem(sliceItem: SliceItem) = this
-
-        /** Sets logging fields from provided [LauncherAtom.Slice]. */
-        fun withSlice(slice: Slice) = this
 
         /** Sets cardinality of log message. */
         fun withCardinality(cardinality: Int) = this

@@ -22,10 +22,12 @@ internal class PixelIconRule(
 }
 
 private val rail = PixelIconRule(R.drawable.p10_v3_rail, 0x01A7F7, "29fbe3a4cefc6fdf", preferBundled = true)
-private val telegram = PixelIconRule(R.drawable.p10_v3_telegram, 0x2B9ED7, "a1088fcc3b490f93")
+private val telegram = PixelIconRule(R.drawable.p10_v3_telegram, 0x06A7BA, "18d0c934b8763aac", preferBundled = true)
 
 // Case-sensitive package matching only. Regional variants share artwork.
 internal val pixelIconRules = mapOf(
+    "com.autonavi.minimap" to PixelIconRule(R.drawable.p10_v3_amap, 0xF5F7F8, "5bd5ba554b0c7b67", preferBundled = true),
+    "com.google.android.youtube" to PixelIconRule(R.drawable.p10_v3_youtube, 0xFF0808, "111cfbf7060a401f", preferBundled = true),
     "com.taobao.taobao" to PixelIconRule(R.drawable.p10_v3_taobao, 0xFF5300, "b4f38181bc4a03c7", preferBundled = true),
     "com.openai.chatgpt" to PixelIconRule(R.drawable.p10_v3_chatgpt, 0xFFFFFF, "8156bf7fc803aa33", preferBundled = true),
     "com.tencent.mobileqq" to PixelIconRule(R.drawable.p10_v3_qq, 0x18A7F0, "a9e7d574a76a897d", preferBundled = true),

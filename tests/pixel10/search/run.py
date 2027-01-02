@@ -163,6 +163,8 @@ def kotlin_tools():
 
 
 def main():
+    from dock import check_dock
+    check_dock()
     jars = CACHE / "caches/modules-2/files-2.1/me.xdrop/fuzzywuzzy/1.4.0"
     jar = (Path(os.environ["FUZZYWUZZY_JAR"]) if "FUZZYWUZZY_JAR" in os.environ
            else next(jars.glob("*/fuzzywuzzy-1.4.0.jar"), None))

@@ -31,7 +31,7 @@ def dump(kind, *args):
 
 
 info = dump("badging")
-assert "name='app.lawnchair.pixel10' versionCode='700' versionName='0.7.0'" in info
+assert "name='app.lawnchair.pixel10' versionCode='800' versionName='0.8.0'" in info
 assert "minSdkVersion:'37'" in info and "targetSdkVersion:'37'" in info
 assert "application-debuggable" not in info
 assert "launchable-activity: name='app.lawnchair.LawnchairLauncher'" in info
@@ -41,7 +41,7 @@ assert "android.intent.action.MAIN" in manifest
 for permission in ("INTERNET", "READ_CONTACTS", "READ_MEDIA_AUDIO", "PACKAGE_USAGE_STATS",
                    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
     assert "android.permission." + permission + "'" not in info, permission
-print("PASS PixelChair 0.7.0 (700), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
+print("PASS PixelChair 0.8.0 (800), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
 
 from edition import check_apk
 check_apk(apk, tools, "PixelChair")
@@ -56,6 +56,12 @@ with ZipFile(apk) as z:
     assert abi == {"arm64-v8a"}, abi
     dex = b"".join(z.read(p) for p in z.namelist() if re.fullmatch(r"classes\d*\.dex", p))
     assert b"|px3:" in dex and b"|px2:" not in dex
+    for marker in (b"|relief1:", b"pref_iconRelief", b"google_dock_widget", b"com.autonavi.minimap",
+                   b"com.brave.browser", b"com.dianping.v1", b"com.jingdong.app.mall",
+                   b"com.google.android.apps.messaging"):
+        assert marker in dex, marker
+    for obsolete in (b"pref_hotseatQsbCornerRadius", b"pref_searchHotseatTranparency", b"pref_searchStrokeWidth"):
+        assert obsolete not in dex, obsolete
     for pkg, key in V3_APPS.items():
         assert pkg.encode() in dex, pkg
         rev = hashlib.sha256((art / f"p10_v3_{key}.png").read_bytes()).hexdigest()[:16]

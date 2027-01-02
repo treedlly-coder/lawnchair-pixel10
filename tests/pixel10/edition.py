@@ -60,7 +60,7 @@ def check_apk(apk, tools, label):
         return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
     info = dump("badging")
     assert f"application-label:'{label}'" in info, label
-    assert "versionCode='700' versionName='0.7.0'" in info
+    assert "versionCode='800' versionName='0.8.0'" in info
     locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
     assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
     manifest = dump("xmltree", "--file", "AndroidManifest.xml")

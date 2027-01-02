@@ -21,6 +21,7 @@ import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.util.requireSystemService
+import com.android.launcher3.icons.IconRelief
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -81,7 +82,7 @@ class LawnchairIconProvider @Inject constructor(
         iconDpi: Int,
     ): Drawable {
         val user = UserHandle.getUserHandleForUid(appInfo.uid)
-        // An explicit per-component choice still wins. The seven curated replacements
+        // An explicit per-component choice still wins. The curated replacements
         // must also take effect when an installed global icon pack covers the same app.
         val pack = if (pixelIconRules[appInfo.packageName]?.preferBundled == true) "" else iconPackPref.get()
         // No LauncherApps binder lookup or ComponentKey allocation on the default path.
@@ -119,8 +120,14 @@ class LawnchairIconProvider @Inject constructor(
         else -> null
     }
 
+    private fun styleSuffix() = IconRelief.suffix(context.iconRelief())
+
     override fun getRequiredIconSuffix(packageName: String, logic: CachingLogic<*>): String? =
-        cacheRule(packageName, logic)?.cacheSuffix
+        when (logic) {
+            is AppInfoCachingLogic, is LawnchairActivityCachingLogic, LauncherActivityCachingLogic ->
+                pixelIconCacheSuffix(packageName) + styleSuffix()
+            else -> null
+        }
 
     override fun getIconLoadFailures(packageName: String, logic: CachingLogic<*>): Long =
         cacheRule(packageName, logic)?.loadFailures?.get() ?: 0L
@@ -137,7 +144,7 @@ class LawnchairIconProvider @Inject constructor(
         val packId = if (pack.isEmpty()) "" else "$pack@${iconPackProvider.sourceId(pack)}"
         return "$base|lc:" +
             "ip=$packId," +
-            "ov=$overrideState" + pixelIconCacheSuffix(info?.packageName)
+            "ov=$overrideState" + pixelIconCacheSuffix(info?.packageName) + styleSuffix()
     }
 
     override fun registerIconChangeListener(

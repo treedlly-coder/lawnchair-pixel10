@@ -17,6 +17,6 @@ android {
 addFrameworkJar('framework-16.jar')
 
 dependencies {
-    implementation libs.androidx.palette.ktx
+    implementation libs.androidx.palette
     compileOnly projects.flags
 }

@@ -26,13 +26,6 @@ class ColorPreferenceModelList @Inject constructor(
         )
         registerModel(
             ColorPreferenceModel(
-                prefObject = prefs.strokeColorStyle,
-                labelRes = R.string.qsb_hotseat_stroke_color,
-                dynamicEntries = dynamicColors,
-            ),
-        )
-        registerModel(
-            ColorPreferenceModel(
                 prefObject = prefs.hotseatBackgroundColor,
                 labelRes = R.string.hotseat_bg_color_label,
                 dynamicEntries = dynamicColorsWithDefault,

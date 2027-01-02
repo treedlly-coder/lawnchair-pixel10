@@ -75,10 +75,8 @@ android {
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
     implementation(libs.dagger)
     ksp(libs.dagger.compiler)
-    ksp(libs.dagger.android.processor)
 
     // Compose UI dependencies
     implementation(libs.compose.ui)

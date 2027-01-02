@@ -118,6 +118,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
     private BaseAllAppsAdapter<T> mAdapter;
     private AppInfoComparator mAppNameComparator;
     private int mNumAppsPerRowAllApps;
+    private boolean mPersonalDrawer;
     private int mNumAppRowsInAdapter;
     public Predicate<ItemInfo> mItemFilter;
 
@@ -143,9 +144,17 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
+    void setPersonalDrawer(boolean personalDrawer) {
+        mPersonalDrawer = personalDrawer;
+    }
+
     /** Set the number of apps per row when device profile changes. */
     public void setNumAppsPerRowAllApps(int numAppsPerRow) {
+        if (mNumAppsPerRowAllApps == numAppsPerRow) return;
         mNumAppsPerRowAllApps = numAppsPerRow;
+        if (mPersonalDrawer && !hasSearchResults() && !mAdapterItems.isEmpty()) {
+            onAppsUpdated();
+        }
     }
 
     public void updateItemFilter(Predicate<ItemInfo> itemFilter) {
@@ -324,6 +333,10 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                     Log.d(TAG, "Adding FastScrollSection for work edu card.");
                 }
                 position = addAppsWithSections(mApps, position);
+                if (mPersonalDrawer) {
+                    PersonalDrawerOrder.arrange(mAdapterItems, mNumAppsPerRowAllApps,
+                            mFastScrollerSections);
+                }
             }
             if (Flags.enablePrivateSpace()) {
                 position = addPrivateSpaceItems(position);
@@ -510,7 +523,8 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
 
             String sectionName = info.sectionName;
             // Create a new section if the section names do not match
-            if (!sectionName.equals(lastSectionName)) {
+            // Personal sections are indexed once folders and fixed slots are in place.
+            if ((!mPersonalDrawer || hasPrivateApps) && !sectionName.equals(lastSectionName)) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName
                     + " with appInfoTitle: " + info.title);
                 lastSectionName = sectionName;

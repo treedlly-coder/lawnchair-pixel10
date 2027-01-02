@@ -73,6 +73,10 @@
     <string name="rows">行数</string>
     <string name="label">标签</string>
     <string name="icons">图标</string>
+    <string name="icon_relief">图标风格</string>
+    <string name="icon_relief_flat">原始平面</string>
+    <string name="icon_relief_light">轻悬浮</string>
+    <string name="icon_relief_floating">立体悬浮</string>
     <string name="grid">网格</string>
     <string name="layout">布局</string>
 
@@ -153,7 +157,7 @@
     <string name="home_screen_actions">主屏幕动作</string>
 
     <string name="dock_label">底栏</string>
-    <string name="dock_description">搜索栏、图标数量</string>
+    <string name="dock_description">背景、图标数量和间距</string>
 
     <string name="app_drawer_label">应用抽屉</string>
     <string name="app_drawer_description">隐藏的应用、列数、图标</string>
@@ -462,16 +466,11 @@
     <!-- Dock settings -->
     <string name="show_hotseat_title">显示底栏</string>
 
-    <string name="enable_dock_to_access_qsb_settings">显示底栏后才能设置搜索栏。点按此处显示底栏。</string>
+    <string name="google_dock_connect">点按启用 Google 搜索小组件</string>
+    <string name="google_dock_unavailable">Google 搜索小组件不可用，点按重试</string>
+    <string name="search_bar_label">抽屉应用搜索</string>
+    <string name="search_bar_settings">应用搜索设置</string>
 
-    <string name="search_bar_label">搜索栏</string>
-    <string name="search_bar_settings">搜索栏设置</string>
-
-    <string name="qsb_hotseat_background_transparency">背景不透明度</string>
-    <string name="qsb_hotseat_stroke_width">轮廓宽度</string>
-    <string name="qsb_hotseat_stroke_color">轮廓颜色</string>
-    <string name="corner_radius_label">圆角半径</string>
-    <string name="apply_accent_color_label">应用强调色</string>
     <string name="hotseat_background">显示背景</string>
     <string name="hotseat_bg_horizontal_inset_left">左边距</string>
     <string name="hotseat_bg_horizontal_inset_right">右边距</string>
@@ -504,9 +503,6 @@
 
     <!-- Search providers -->
     <string name="search_provider_app_search">应用搜索</string>
-
-    <!-- Dock search bar a11y -->
-    <string name="label_search">搜索</string>
 
     <!-- App drawer settings -->
     <string name="hidden_apps_label">隐藏的应用</string>

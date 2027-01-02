@@ -48,6 +48,7 @@ import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
 import app.lawnchair.ui.preferences.navigation.GeneralIconPack
+import com.android.launcher3.icons.IconRelief
 import com.android.launcher3.R
 
 @Composable
@@ -78,6 +79,17 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
             modifier = Modifier,
             heading = stringResource(id = R.string.icons),
         ) {
+            ListPreference(
+                adapter = prefs.iconRelief.getAdapter(),
+                label = stringResource(R.string.icon_relief),
+                entries = remember {
+                    listOf(
+                        ListPreferenceEntry(value = IconRelief.FLAT, label = { stringResource(R.string.icon_relief_flat) }),
+                        ListPreferenceEntry(value = IconRelief.LIGHT, label = { stringResource(R.string.icon_relief_light) }),
+                        ListPreferenceEntry(value = IconRelief.FLOATING, label = { stringResource(R.string.icon_relief_floating) }),
+                    )
+                },
+            )
             NavigationActionPreference(
                 label = stringResource(id = R.string.icon_pack),
                 destination = GeneralIconPack,

@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
 import com.android.launcher3.icons.BaseIconFactory.DEFAULT_WRAPPER_BACKGROUND
+import com.android.launcher3.icons.IconRelief
 import com.android.launcher3.util.ComponentKey
 import org.json.JSONObject
 
@@ -75,3 +76,5 @@ fun drawableToBitmap(drawable: Drawable): Bitmap {
     drawable.draw(canvas)
     return bitmap
 }
+
+fun Context.iconRelief(): Int = IconRelief.normalize(prefs.getInt(IconRelief.PREF, IconRelief.FLOATING))

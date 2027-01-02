@@ -34,6 +34,7 @@ import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
+import app.lawnchair.ui.preferences.navigation.Search
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 
@@ -64,7 +65,10 @@ fun AppDrawerPreferences(
                 destination = AppDrawerHiddenApps,
                 subtitle = resources.getQuantityString(R.plurals.apps_count, hiddenApps.size, hiddenApps.size),
             )
-            SearchBarPreference(SearchRoute.DRAWER_SEARCH, showLabel = false)
+            NavigationActionPreference(
+                label = stringResource(R.string.search_bar_settings),
+                destination = Search,
+            )
             AppDrawerHapticFeedbackPreference()
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {

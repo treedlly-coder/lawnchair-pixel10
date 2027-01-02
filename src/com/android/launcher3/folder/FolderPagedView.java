@@ -18,7 +18,6 @@ package com.android.launcher3.folder;
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_ALL;
 import static com.android.launcher3.AbstractFloatingView.TYPE_FOLDER;
-import static com.android.launcher3.Flags.enableLauncherVisualRefresh;
 import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer;
 
 import android.annotation.SuppressLint;
@@ -200,7 +199,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                 View iconView = container.getChildAt(j);
                 iconView.setVisibility(View.VISIBLE);
                 if (iconView instanceof BubbleTextView) {
-                    mViewCache.recycleView(R.layout.folder_application, iconView);
+                    mViewCache.recycleView(mFolder.isInAppDrawer()
+                            ? R.layout.all_apps_folder_application : R.layout.folder_application,
+                            iconView);
                 }
             }
             page.removeAllViews();
@@ -310,11 +311,16 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     private CellLayout createAndAddNewPage() {
         DeviceProfile grid = mFolder.mActivityContext.getDeviceProfile();
         CellLayout page = mViewCache.getView(R.layout.folder_page, getContext(), this);
-        // Lawnchair: Find the correct folder size depending on which parent owned them
-        if (mFolder.isInAppDrawer()) {
-            page.setCellDimensions(grid.getAllAppsProfile().getCellWidthPx(), grid.getAllAppsProfile().getCellHeightPx());
+        boolean drawer = mFolder.isInAppDrawer();
+        CompactFolderGrid compact = grid.getCompactFolderGrid(drawer);
+        if (compact != null) {
+            page.setCellDimensions(compact.cellSize, compact.cellSize, 0, 0);
         } else {
-            page.setCellDimensions(grid.folderCellWidthPx, grid.folderCellHeightPx);
+            Point gap = grid.folderCellLayoutBorderSpacePx;
+            page.setCellDimensions(
+                    drawer ? grid.getAllAppsProfile().getCellWidthPx() : grid.folderCellWidthPx,
+                    drawer ? grid.getAllAppsProfile().getCellHeightPx() : grid.folderCellHeightPx,
+                    gap.x, gap.y);
         }
         page.getShortcutsAndWidgets().setMotionEventSplittingEnabled(false);
         page.setInvertIfRtl(true);
@@ -415,9 +421,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
         // Update footer
         mPageIndicator.setVisibility(getPageCount() > 1 ? View.VISIBLE : View.GONE);
-        if (enableLauncherVisualRefresh()) {
-            mFolder.onIndicatorVisibilityChanged();
-        }
+        mFolder.onIndicatorVisibilityChanged();
         // Set the gravity as LEFT or RIGHT instead of START, as START depends on the actual text.
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;

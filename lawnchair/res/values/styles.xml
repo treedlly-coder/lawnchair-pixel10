@@ -25,7 +25,6 @@
         <item name="allAppsAlternateTextColor">@color/dark_drawer_text_color</item>
         <item name="focusHighlight">@color/system_neutral1_0</item>
         <item name="groupHighlight">@color/surface_light</item>
-        <item name="qsbFillColor">#ffffffff</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>
@@ -50,7 +49,6 @@
         <item name="allAppsAlternateTextColor">@color/dark_drawer_text_color</item>
         <item name="focusHighlight">@color/system_neutral1_0</item>
         <item name="groupHighlight">@color/surface_light</item>
-        <item name="qsbFillColor">#ffffffff</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>
@@ -75,7 +73,6 @@
         <item name="allAppsAlternateTextColor">?android:textColorSecondary</item>
         <item name="focusHighlight">@color/system_neutral1_0</item>
         <item name="groupHighlight">@color/surface_light</item>
-        <item name="qsbFillColor">#ffffffff</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>
@@ -102,7 +99,6 @@
         <item name="allAppsAlternateTextColor">?android:textColorSecondary</item>
         <item name="focusHighlight">@color/system_neutral1_700</item>
         <item name="groupHighlight">@color/surface_dark</item>
-        <item name="qsbFillColor">#ff3c4043</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>
@@ -128,7 +124,6 @@
         <item name="allAppsAlternateTextColor">?android:textColorSecondary</item>
         <item name="focusHighlight">@color/system_neutral1_700</item>
         <item name="groupHighlight">@color/surface_dark</item>
-        <item name="qsbFillColor">#ff202124</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>
@@ -154,7 +149,6 @@
         <item name="allAppsAlternateTextColor">@color/light_drawer_text_color</item>
         <item name="focusHighlight">@color/system_neutral1_700</item>
         <item name="groupHighlight">@color/surface_dark</item>
-        <item name="qsbFillColor">#ff202124</item>
         <item name="qsbIconTintPrimary">#ff4285f4</item>
         <item name="qsbIconTintQuaternary">#ffea4335</item>
         <item name="qsbIconTintSecondary">#ff34a853</item>

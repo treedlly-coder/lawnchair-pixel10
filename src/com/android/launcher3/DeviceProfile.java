@@ -61,6 +61,7 @@ import com.android.launcher3.deviceprofile.DropTargetProfile;
 import com.android.launcher3.deviceprofile.HotseatProfile;
 import com.android.launcher3.deviceprofile.OverviewProfile;
 import com.android.launcher3.deviceprofile.TaskbarProfile;
+import com.android.launcher3.folder.CompactFolderGrid;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.model.data.ItemInfo;
@@ -86,7 +87,6 @@ import java.util.function.Consumer;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.DeviceProfileOverrides;
-import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 
@@ -208,6 +208,8 @@ public class DeviceProfile {
     public int folderChildIconSizePx;
     public int folderChildTextSizePx;
     public int folderChildDrawablePaddingPx;
+    @Nullable private CompactFolderGrid mCompactHomeFolder;
+    @Nullable private CompactFolderGrid mCompactDrawerFolder;
     public int maxFolderChildTextLineCount;
 
     // Hotseat
@@ -503,8 +505,7 @@ public class DeviceProfile {
 
         workspaceCellPaddingXPx = res.getDimensionPixelSize(R.dimen.dynamic_grid_cell_padding_x);
 
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
-        boolean isQsbEnable = hotseatMode.getLayoutResourceId() != R.layout.empty_view;
+        boolean isQsbEnable = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
 
         numShownHotseatIcons = displayOptionSpec.numShownHotseatIcons;
         mHotseatColumnSpan = inv.numColumns;
@@ -551,7 +552,7 @@ public class DeviceProfile {
                 isVerticalBarLayout(),
                 mResponsiveHotseatSpec,
                 workspacePageIndicatorHeight,
-                hotseatMode
+                isQsbEnable
         );
 
         // Whether QSB might be inline in appropriate orientation (e.g. landscape).
@@ -719,6 +720,18 @@ public class DeviceProfile {
 
         dimensionOverrideProvider.accept(this);
 
+        // Folder and app drawer labels are independent. A workspace icon's caption setting
+        // alone must not remove captions inside a folder.
+        if (mTextFactors.getIconFolderTextSizeFactor() == 0f) {
+            mCompactHomeFolder = compactFolder(res, iconSizePx);
+            folderChildIconSizePx = mCompactHomeFolder.iconSize;
+            folderChildTextSizePx = 0;
+            folderChildDrawablePaddingPx = 0;
+        }
+        if (mTextFactors.getAllAppsIconTextSizeFactor() == 0f) {
+            mCompactDrawerFolder = compactFolder(res, getAllAppsProfile().getIconSizePx());
+        }
+
         // Check if notification dots should show the notification count
         boolean showNotificationCount = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getShowNotificationCount());
@@ -881,8 +894,7 @@ public class DeviceProfile {
     private void updateHotseatSizes(int hotseatIconSizePx) {
         int iconTextHeight = Utilities.calculateTextHeight(iconTextSizePx);
         boolean isLabelInDock = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableLabelInDock());
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
-        boolean isQsbEnable = hotseatMode.getLayoutResourceId() != R.layout.empty_view;
+        boolean isQsbEnable = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
         // Ensure there is enough space for folder icons and vertical centering in dock cells.
         hotseatCellHeightPx = app.lawnchair.util.DockCellSize.calculate(
                 hotseatIconSizePx, iconTextHeight, isLabelInDock, pxFromDp(48, mMetrics));
@@ -913,8 +925,7 @@ public class DeviceProfile {
                     + hotseatBarBottomSpacePx
                     + space;
         }
-        var isHotseatEnabled = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
-        if (!isHotseatEnabled) {
+        if (!isQsbEnable) {
             hotseatBarSizePx = 0;
         }
     }
@@ -1466,6 +1477,18 @@ public class DeviceProfile {
         allAppsStyle.recycle();
     }
 
+    @Nullable
+    public CompactFolderGrid getCompactFolderGrid(boolean inDrawer) {
+        return inDrawer ? mCompactDrawerFolder : mCompactHomeFolder;
+    }
+
+    private CompactFolderGrid compactFolder(Resources res, int iconSize) {
+        return new CompactFolderGrid(iconSize,
+                res.getDimensionPixelSize(R.dimen.folder_content_padding_left_right),
+                res.getDimensionPixelSize(R.dimen.folder_cell_x_padding),
+                numFolderColumns, numFolderRows, getCellLayoutWidth(), getCellLayoutHeight());
+    }
+
     private void updateAvailableFolderCellDimensions(Resources res) {
         updateFolderCellSize(1f, res);
 
@@ -1595,7 +1618,10 @@ public class DeviceProfile {
             folderChildDrawablePaddingPx = getNormalizedFolderChildDrawablePaddingPx(textHeight);
         }
 
-        folderLabelTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
+        // A visible drawer title still needs its default text size when home folders hide it.
+        if (mTextFactors.getIconFolderTextSizeFactor() > 0f) {
+            folderLabelTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
+        }
         folderChildTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
     }
 

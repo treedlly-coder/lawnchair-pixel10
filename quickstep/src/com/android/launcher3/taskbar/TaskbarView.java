@@ -76,10 +76,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
-import app.lawnchair.hotseat.HotseatMode;
-import app.lawnchair.preferences2.PreferenceManager2;
-
 /**
  * Hosts the Taskbar content such as Hotseat and Recent Apps. Drawn on top of other apps.
  */
@@ -163,8 +159,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     public TaskbarView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
-        PreferenceManager2 preferenceManager2 = PreferenceManager2.getInstance(context);
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
         mActivityContext = ActivityContext.lookupContext(context);
         mIconLayoutBounds = mActivityContext.getTransientTaskbarBounds();
         Resources resources = getResources();
@@ -216,7 +210,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     mIconTouchSize, mItemPadding);
         }
 
-        mQsb = LayoutInflater.from(context).inflate(hotseatMode.getLayoutResourceId(), this, false);
+        mQsb = new View(context);
     }
 
     /**

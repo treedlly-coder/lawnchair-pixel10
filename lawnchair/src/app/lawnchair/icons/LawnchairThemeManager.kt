@@ -18,6 +18,7 @@ constructor(
     prefs: PreferenceManager,
 ) : ThemeManager() {
     private val statePrefs = listOf(
+        prefs.iconRelief,
         prefs.shadowBGIcons,
         prefs.coloredBackgroundLightness,
     )

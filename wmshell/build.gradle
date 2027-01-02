@@ -26,7 +26,6 @@ compileOnlyCommonJars()
 dependencies {
     implementation libs.dagger.hilt.android
     ksp libs.dagger.hilt.compiler
-    implementation libs.androidx.core.animation
     implementation libs.androidx.dynamicanimation
     compileOnly projects.iconloaderlib
     compileOnly projects.msdllib

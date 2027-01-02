@@ -22,7 +22,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
-import com.android.launcher3.qsb.QsbContainerView
+import com.android.launcher3.qsb.WorkspaceSearchWidget
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -38,7 +38,7 @@ constructor(
 
     fun inflateAppWidget(item: LauncherAppWidgetInfo): InflationResult {
         if (item.hasOptionFlag(LauncherAppWidgetInfo.OPTION_SEARCH_WIDGET)) {
-            item.providerName = QsbContainerView.getSearchComponentName(context)
+            item.providerName = WorkspaceSearchWidget.getSearchComponentName(context)
             if (item.providerName == null) {
                 return InflationResult(
                     TYPE_DELETE,

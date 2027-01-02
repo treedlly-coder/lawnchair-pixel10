@@ -23,6 +23,8 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 VARIANT = "LawnWithQuickstepPixelDebug"
 
 V3_APPS = {
+    "com.autonavi.minimap": "amap",
+    "com.google.android.youtube": "youtube",
     "com.taobao.taobao": "taobao",
     "com.openai.chatgpt": "chatgpt",
     "com.tencent.mobileqq": "qq",
@@ -251,7 +253,7 @@ def check_icons(tmp):
 def check_icon_pixels(path, table):
     pairs = re.findall(r"resource 0x[0-9a-fA-F]+ drawable/(p10_v3_\w+)[^\n]*\n"
                        r"\s*\(nodpi[^)]*\) \(file\) (\S+)", table)
-    assert len(pairs) == 16 and {name for name, _ in pairs} == V3_RESOURCES, pairs
+    assert len(pairs) == len(V3_RESOURCES) and {name for name, _ in pairs} == V3_RESOURCES, pairs
     args = []
     for name, entry in pairs:
         args.extend([ROOT / f"lawnchair/res/drawable-nodpi/{name}.png", entry])
@@ -271,12 +273,16 @@ def check_resources(path):
     icons = {s.decode() for s in re.findall(rb"resource 0x[0-9a-fA-F]+ drawable/(p10_v3_\w+)", table)}
     assert icons == V3_RESOURCES, icons ^ V3_RESOURCES
     check_icon_pixels(path, table.decode())
+    assert b"layout/search_container_hotseat" not in table
     required = set("""
         enable_cover_mode launch_cover_app icon_pack sarasa_ui_sc
+        icon_relief icon_relief_flat icon_relief_light icon_relief_floating
+        google_dock_connect google_dock_unavailable
         home_screen_rotation_label hidden_apps_label app_drawer_folder_settings
     """.split())
     removed = set("""
         smartspace_mode_google smartspace_mode_smartspacer
+        hotseat_qsb_bg_color qsb_default_view qsb_preview qsb_container_hotseat
         glass_live_wallpaper_capture_label glass_live_wallpaper_fps_label glass_live_wallpaper_fps_display
         glass_live_wallpaper_capture_no_shizuku glass_blur_radius glass_blur_max_opacity
         infinite_scrolling_label gesture_swipe_up gesture_swipe_down restore_backup

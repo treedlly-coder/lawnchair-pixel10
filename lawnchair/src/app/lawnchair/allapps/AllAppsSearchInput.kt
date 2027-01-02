@@ -37,12 +37,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.firstCached
-import app.lawnchair.qsb.LawnQsbUi
-import app.lawnchair.qsb.QsbActions
-import app.lawnchair.qsb.buildQsbStyle
-import app.lawnchair.qsb.rememberAllAppsQsbState
 import app.lawnchair.search.LawnchairSearchAdapterProvider
 import app.lawnchair.search.algorithms.LawnchairAppSearchAlgorithm
 import app.lawnchair.theme.color.tokens.ColorTokens
@@ -150,43 +145,21 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     }
                 }
 
-                val themedQsb by prefs2.themedHotseatQsb.asState()
-                val state = rememberAllAppsQsbState(queryEmpty = queryEmpty)
-
-                val backgroundColor = ColorTokens.SearchboxHighlight.resolveColor(context)
-
-                val backgroundAlpha by animateIntAsState(
-                    if (isFocused || !queryEmpty) 0 else 100,
-                )
-
-                // Ignore other theme attributes to preserve existing behavior
-                val style = buildQsbStyle(
-                    context = context,
-                    themed = themedQsb,
-                    backgroundColor = backgroundColor,
-                    backgroundAlpha = backgroundAlpha,
-                    cornerRadius = 1f,
-                    strokeColor = null,
-                    strokeWidth = 0f,
-                )
-
-                val actions = QsbActions(
-                    onQsbClick = {
-                        input.requestFocus()
-                        postShowKeyboard()
-                    },
-                    onEndIconClick = {
-                        input.reset()
-                        updateHint()
-                    },
-                )
-
+                val backgroundAlpha by animateIntAsState(if (isFocused || !queryEmpty) 0 else 100)
                 LawnchairTheme {
                     ProvideLifecycleState {
-                        LawnQsbUi(
-                            state = state,
-                            style = style,
-                            actions = actions,
+                        DrawerSearchBar(
+                            backgroundColor = ColorTokens.SearchboxHighlight.resolveColor(context),
+                            backgroundAlpha = backgroundAlpha / 100f,
+                            showClear = !queryEmpty,
+                            onClick = {
+                                input.requestFocus()
+                                postShowKeyboard()
+                            },
+                            onClear = {
+                                input.reset()
+                                updateHint()
+                            },
                         )
                     }
                 }

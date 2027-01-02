@@ -16,7 +16,7 @@ class PackagedIcons {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 33) throw new AssertionError("Expected APK plus 16 resource pairs");
+        if (args.length < 3 || args.length % 2 != 1) throw new AssertionError("Expected APK and resource pairs");
         try (ZipFile zip = new ZipFile(args[0])) {
             for (int i = 1; i < args.length; i += 2) {
                 BufferedImage src = ImageIO.read(new File(args[i]));
@@ -38,6 +38,7 @@ class PackagedIcons {
                 }
             }
         }
-        System.out.println("PASS 16 full-bleed icons, all 2,359,296 decoded pixels match");
+        int count = (args.length - 1) / 2;
+        System.out.println("PASS " + count + " full-bleed icons, all " + (count * 384 * 384) + " decoded pixels match");
     }
 }

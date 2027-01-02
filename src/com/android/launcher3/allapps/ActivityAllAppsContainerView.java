@@ -1727,6 +1727,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         AdapterHolder(int type, AlphabeticalAppsList<T> appsList) {
             mType = type;
             mAppsList = appsList;
+            mAppsList.setPersonalDrawer(isMain());
             mAdapter = createAdapter(mAppsList);
             mAppsList.setAdapter(mAdapter);
             mLayoutManager = mAdapter.getLayoutManager();

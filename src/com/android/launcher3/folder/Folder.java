@@ -232,6 +232,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     protected LinearLayout mFooter;
     private int mFooterHeight;
+    @Nullable private CompactFolderGrid mCompactGrid;
 
     // Cell ranks used for drag and drop
     @Thunk
@@ -389,6 +390,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * arrows if pointer is enabled and indicator is visible.
      */
     public void onIndicatorVisibilityChanged() {
+        if (mCompactGrid != null) {
+            boolean paged = mPageIndicator.getVisibility() == View.VISIBLE;
+            int inset = mCompactGrid.padding;
+            mContent.setPadding(inset, inset, inset, mCompactGrid.bottomPadding(paged));
+            mFooterHeight = mCompactGrid.footerHeight(paged);
+            mFooter.setVisibility(paged ? View.VISIBLE : View.GONE);
+            return;
+        }
+        if (!enableLauncherVisualRefresh()) return;
         if (mPageIndicator.getVisibility() == View.VISIBLE) {
             ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(
                     getResources().getDimensionPixelSize(R.dimen.folder_footer_horiz_padding));
@@ -676,6 +686,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     void bind(FolderInfo info) {
         mInfo = info;
+        mCompactGrid = mActivityContext.getDeviceProfile().getCompactFolderGrid(isInAppDrawer());
+        if (mCompactGrid != null) {
+            mFolderName.setVisibility(View.GONE);
+            ((MarginLayoutParams) mPageIndicator.getLayoutParams()).setMarginEnd(0);
+            mFooter.setGravity(Gravity.CENTER);
+            mFooter.setPadding(0, 0, 0, mCompactGrid.padding);
+        }
         mFromTitle = info.title;
         mFromLabelState = info.getFromLabelState();
         updateItemLocationsInDatabaseBatch(true);
@@ -900,7 +917,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         });
 
         // Footer animation
-        if (mContent.getPageCount() > 1 && !mInfo.hasOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION)) {
+        if (mCompactGrid == null && mContent.getPageCount() > 1
+                && !mInfo.hasOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION)) {
             int footerWidth = mContent.getDesiredWidth()
                     - mFooter.getPaddingLeft() - mFooter.getPaddingRight();
 
@@ -1490,6 +1508,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        if (mCompactGrid != null) return;
         int minTitleWidth = getResources().getDimensionPixelSize(R.dimen.folder_title_min_width);
         if (enableLauncherVisualRefresh() && mFolderName.getMeasuredWidth() < minTitleWidth) {
             ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(0);

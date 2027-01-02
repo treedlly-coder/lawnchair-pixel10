@@ -35,9 +35,6 @@ android {
 addFrameworkJar('framework-16.jar')
 
 dependencies {
-    implementation libs.androidx.core.animation
-    implementation libs.androidx.core.ktx
-
     // Compose dependencies for compose source files
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui

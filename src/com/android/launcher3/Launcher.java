@@ -212,6 +212,7 @@ import com.android.launcher3.popup.ArrowPopup;
 import com.android.launcher3.popup.PopupDataProvider;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.qsb.GoogleSearchDock;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.states.RotationHelper;
@@ -935,6 +936,12 @@ public class Launcher extends StatefulActivity<LauncherState>
     public void onActivityResult(
             final int requestCode, final int resultCode, final Intent data) {
         mPendingActivityRequestCode = -1;
+        if (GoogleSearchDock.handles(requestCode)) {
+            if (mHotseat.getQsb() instanceof GoogleSearchDock dock) {
+                dock.onResult(requestCode, resultCode, data);
+            }
+            return;
+        }
         handleActivityResult(requestCode, resultCode, data);
     }
 
@@ -1280,6 +1287,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         mPendingActivityRequestCode = savedState.getInt(
                 RUNTIME_STATE_PENDING_REQUEST_CODE, mPendingActivityRequestCode);
 
+        if (mHotseat.getQsb() instanceof GoogleSearchDock dock) {
+            dock.restorePending(savedState, mPendingActivityRequestCode);
+        }
         mPendingActivityResult = savedState.getParcelable(RUNTIME_STATE_PENDING_ACTIVITY_RESULT);
 
         SparseArray<Parcelable> widgetsState =
@@ -1757,6 +1767,9 @@ public class Launcher extends StatefulActivity<LauncherState>
             outState.putParcelable(RUNTIME_STATE_PENDING_REQUEST_ARGS, mPendingRequestArgs);
         }
         outState.putInt(RUNTIME_STATE_PENDING_REQUEST_CODE, mPendingActivityRequestCode);
+        if (mHotseat.getQsb() instanceof GoogleSearchDock dock) {
+            dock.savePending(outState);
+        }
 
         if (mPendingActivityResult != null) {
             outState.putParcelable(RUNTIME_STATE_PENDING_ACTIVITY_RESULT, mPendingActivityResult);
