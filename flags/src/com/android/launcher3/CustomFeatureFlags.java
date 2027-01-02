@@ -290,13 +290,6 @@ public class CustomFeatureFlags implements FeatureFlags {
 
     @Override
 
-    public boolean enableQsbOnHotseat() {
-        return getValue(Flags.FLAG_ENABLE_QSB_ON_HOTSEAT,
-            FeatureFlags::enableQsbOnHotseat);
-    }
-
-    @Override
-
     public boolean enableRebootUnlockAnimation() {
         return getValue(Flags.FLAG_ENABLE_REBOOT_UNLOCK_ANIMATION,
             FeatureFlags::enableRebootUnlockAnimation);
@@ -766,7 +759,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_PREDICTIVE_BACK_GESTURE,
             Flags.FLAG_ENABLE_PRIVATE_SPACE,
             Flags.FLAG_ENABLE_PRIVATE_SPACE_INSTALL_SHORTCUT,
-            Flags.FLAG_ENABLE_QSB_ON_HOTSEAT,
             Flags.FLAG_ENABLE_REBOOT_UNLOCK_ANIMATION,
             Flags.FLAG_ENABLE_RECENTS_IN_TASKBAR,
             Flags.FLAG_ENABLE_RECENTS_WINDOW_PROTO_LOG,
@@ -870,7 +862,6 @@ public class CustomFeatureFlags implements FeatureFlags {
             Flags.FLAG_ENABLE_PREDICTIVE_BACK_GESTURE,
             Flags.FLAG_ENABLE_PRIVATE_SPACE,
             Flags.FLAG_ENABLE_PRIVATE_SPACE_INSTALL_SHORTCUT,
-            Flags.FLAG_ENABLE_QSB_ON_HOTSEAT,
             Flags.FLAG_ENABLE_REBOOT_UNLOCK_ANIMATION,
             Flags.FLAG_ENABLE_RECENTS_IN_TASKBAR,
             Flags.FLAG_ENABLE_RECENTS_WINDOW_PROTO_LOG,

@@ -5960,7 +5960,6 @@ SPLcom/android/launcher3/FeatureFlagsImpl;->enableLauncherVisualRefresh()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enableOverviewIconMenu()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enableOverviewOnConnectedDisplays()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enablePrivateSpace()Z
-SPLcom/android/launcher3/FeatureFlagsImpl;->enableQsbOnHotseat()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enableRefactorDigitalWellbeingToast()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enableRefactorTaskContentView()Z
 SPLcom/android/launcher3/FeatureFlagsImpl;->enableRefactorTaskThumbnail()Z
@@ -5999,7 +5998,6 @@ SPLcom/android/launcher3/Flags;->enableLauncherVisualRefresh()Z
 SPLcom/android/launcher3/Flags;->enableOverviewIconMenu()Z
 SPLcom/android/launcher3/Flags;->enableOverviewOnConnectedDisplays()Z
 SPLcom/android/launcher3/Flags;->enablePrivateSpace()Z
-SPLcom/android/launcher3/Flags;->enableQsbOnHotseat()Z
 SPLcom/android/launcher3/Flags;->enableRefactorDigitalWellbeingToast()Z
 SPLcom/android/launcher3/Flags;->enableRefactorTaskContentView()Z
 SPLcom/android/launcher3/Flags;->enableRefactorTaskThumbnail()Z

@@ -278,13 +278,6 @@ public final class FeatureFlagsImpl implements FeatureFlags {
     @Override
 
 
-    public boolean enableQsbOnHotseat() {
-        return false;
-    }
-
-    @Override
-
-
     public boolean enableRebootUnlockAnimation() {
         return false;
     }

@@ -162,10 +162,6 @@ public interface FeatureFlags {
 
 
 
-    boolean enableQsbOnHotseat();
-
-
-
     boolean enableRebootUnlockAnimation();
 
 

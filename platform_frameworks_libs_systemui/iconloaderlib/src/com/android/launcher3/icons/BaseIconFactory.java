@@ -315,11 +315,10 @@ public class BaseIconFactory implements AutoCloseable {
         plate.drawColor(BLACK);
         if (icon.getBackground() != null) icon.getBackground().draw(plate);
         Drawable foreground = icon.getForeground();
-        if (foreground == null) return mShaderBitmap;
 
         // Keep alpha-only masks, synthetic layers and non-launcher previews out of the effect.
         if (style == IconRelief.FLAT || size < 12 || size > 512) {
-            foreground.draw(plate);
+            if (foreground != null) foreground.draw(plate);
             return mShaderBitmap;
         }
 
@@ -327,12 +326,16 @@ public class BaseIconFactory implements AutoCloseable {
             mForeground = Bitmap.createBitmap(size, size, Config.ARGB_8888);
             mRelief = new IconRelief(size);
         }
-        mForeground.eraseColor(Color.TRANSPARENT);
-        Canvas layer = new Canvas(mForeground);
-        layer.translate(-bounds.left, -bounds.top);
-        foreground.draw(layer);
-        plate.drawBitmap(mForeground, bounds.left, bounds.top, null);
-        mForeground.getPixels(mRelief.mask, 0, size, 0, 0, size, size);
+        if (foreground == null) {
+            java.util.Arrays.fill(mRelief.mask, 0);
+        } else {
+            mForeground.eraseColor(Color.TRANSPARENT);
+            Canvas layer = new Canvas(mForeground);
+            layer.translate(-bounds.left, -bounds.top);
+            foreground.draw(layer);
+            plate.drawBitmap(mForeground, bounds.left, bounds.top, null);
+            mForeground.getPixels(mRelief.mask, 0, size, 0, 0, size, size);
+        }
         mShaderBitmap.getPixels(mRelief.pixels, 0, size, 0, 0, size, size);
         mRelief.render(style);
         mShaderBitmap.setPixels(mRelief.pixels, 0, size, 0, 0, size, size);

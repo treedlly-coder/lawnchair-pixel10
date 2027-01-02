@@ -39,6 +39,10 @@ public final class IconReliefTest {
         assert (full[7450] & 255) < (light[7450] & 255);
         assert (full[7450] & 255) < (full[7410] & 255);
         assert Arrays.equals(full, run(fx, 2, plate, plate));
+        assert Arrays.equals(full, run(fx, 2, plate, new int[n * n]));
+        int[] screen = plate.clone();
+        for (int y = 42; y <= 56; y++) Arrays.fill(screen, y*n+46, y*n+55, plate[0]);
+        assert run(fx, 2, screen, screen)[5050] == plate[0] : "shadow inside printed glyph";
         int[] blank = new int[n * n];
         Arrays.fill(blank, 0xffffffff);
         run(fx, 2, blank, blank);
@@ -57,7 +61,7 @@ public final class IconReliefTest {
             assert !Arrays.equals(raised, run(assets, 1, art, art));
             int percent = (int) Arrays.stream(assets.mask).average().orElseThrow() * 100 / 255;
             System.out.println(new File(file).getName() + " foreground " + percent + "%");
-            if (file.matches(".*(amap|youtube|telegram|chatgpt|alipay|spotify|taobao|ideal|mi)\\.png")) {
+            if (!file.endsWith("_earth.png")) {
                 assert percent > 5 && percent < 55 : file;
             }
         }

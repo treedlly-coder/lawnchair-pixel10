@@ -72,7 +72,21 @@ public final class IconRelief {
             mask[p] = clamp((delta - 30) * 6);
             coverage += mask[p];
         }
-        return coverage > 3 * mask.length && coverage < 181 * mask.length;
+        if (coverage > 3 * mask.length && coverage < 181 * mask.length) return true;
+        if (coverage > 181 * mask.length) return false;
+
+        // A white mark can extend all the way to the edge (Steam and WeRead). Only use this
+        // fallback for a small, well separated highlight on a predominantly coloured plate.
+        int dark = 0;
+        coverage = 0;
+        for (int p = 0; p < pixels.length; p++) {
+            int rgb = pixels[p];
+            int low = Math.min(rgb & 255, Math.min((rgb >> 8) & 255, (rgb >> 16) & 255));
+            if (low < 135) dark++;
+            mask[p] = clamp((low - 192) * 5);
+            coverage += mask[p];
+        }
+        return dark > mask.length / 2 && coverage > 6 * mask.length && coverage < 100 * mask.length;
     }
 
     // Separable sliding box sums. Two passes approximate a soft penumbra in linear time.
@@ -102,12 +116,41 @@ public final class IconRelief {
         boolean separate = weight > 2 * mask.length && weight < 191 * mask.length;
         if (!separate && !recoverMask()) Arrays.fill(mask, 0);
 
-        int radius = Math.max(1, Math.round(n * (high ? .039f : .028f)));
-        box(mask, scratch, radius, 1);
-        box(scratch, blur, radius, n);
-        box(blur, scratch, radius, 1);
-        box(scratch, blur, radius, n);
-        int offset = n * Math.max(1, Math.round(n * (high ? .045f : .025f)));
+        // A dense light tile (e.g. a video screen) casts one shadow, including its printed
+        // centre. Preserve punched-out details on line art and the real adaptive alpha channel.
+        int samples = 0, darkInk = 0, whiteInk = 0;
+        int left = n, right = 0, topY = n, bottom = 0;
+        for (int y = 0; y < n; y += 2) {
+            for (int x = 0; x < n; x += 2) {
+                int pos = y * n + x;
+                if (mask[pos] < 128) continue;
+                int c = pixels[pos];
+                int lightness = (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255);
+                if (lightness < 150) darkInk++;
+                if (lightness > 702) whiteInk++;
+                samples++;
+                left = Math.min(left, x);
+                topY = Math.min(topY, y);
+                bottom = y;
+                right = Math.max(right, x);
+            }
+        }
+        if (samples == 0) {
+            Arrays.fill(blur, 0);
+        } else {
+            if (!separate && whiteInk * 4 > (right - left + 2) * (bottom - topY + 2) * .78f) {
+                for (int row = topY; row <= bottom; row++) {
+                    int lo = row * n, hi = lo + n - 1;
+                    while (lo < hi && mask[lo] < 224) lo++;
+                    while (lo < hi && mask[hi] < 224) hi--;
+                    if (lo < hi) Arrays.fill(mask, lo, hi + 1, 255);
+                }
+            }
+            soften(high);
+        }
+        boolean dark = darkInk * 2 > samples;
+        int castWeight = dark ? (high ? 72 : 46) : (high ? 116 : 72);
+        int offset = n * Math.max(1, Math.round(n * (dark ? .7f : 1f) * (high ? .045f : .025f)));
         int bevel = n * Math.max(1, n / 110);
         for (int y = 0, p = 0; y < n; y++) {
             float v = y / (n - 1f);
@@ -126,7 +169,7 @@ public final class IconRelief {
                 int light = (shine * free + Math.max(0, ink - above) * (high ? 78 : 42)) >> 8;
                 // Reduce the specular lift on black plates, keep highlights on the glyph.
                 if (ink < 40 && r + g + b < 160) light /= 3;
-                int cast = shadow * (high ? 116 : 72) + above * (high ? 26 : 15);
+                int cast = shadow * castWeight + above * (high ? 26 : 15);
                 int shade = ((baseShade + (cast >> 8)) * free
                         + Math.max(0, ink - below) * (high ? 49 : 29)) >> 8;
                 // Multiplicative shadows retain local hue; slightly cooler in the penumbra.
@@ -136,5 +179,13 @@ public final class IconRelief {
                 pixels[p] = (c & 0xff000000) | (red << 16) | (green << 8) | blue;
             }
         }
+    }
+
+    private void soften(boolean high) {
+        int radius = Math.max(1, Math.round(n * (high ? .039f : .028f)));
+        box(mask, scratch, radius, 1);
+        box(scratch, blur, radius, n);
+        box(blur, scratch, radius, 1);
+        box(scratch, blur, radius, n);
     }
 }

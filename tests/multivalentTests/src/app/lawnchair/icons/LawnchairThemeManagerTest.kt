@@ -65,6 +65,20 @@ class LawnchairThemeManagerTest {
         assertThat(callbackCalled).isTrue()
     }
 
+    @Test
+    fun `icon relief defaults to floating and every style change invalidates cached icons`() {
+        assertThat(prefs.iconRelief.defaultValue).isEqualTo(2)
+        var changes = 0
+        themeManager.addChangeListener { changes++ }
+        for (style in listOf(0, 1, 2)) {
+            val previous = themeManager.iconState
+            prefs.iconRelief.set(style)
+            waitForPreferenceChanges()
+            assertThat(themeManager.iconState).isNotEqualTo(previous)
+        }
+        assertThat(changes).isEqualTo(3)
+    }
+
     private fun waitForPreferenceChanges() {
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
     }

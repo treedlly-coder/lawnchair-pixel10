@@ -116,7 +116,7 @@ public final class GoogleSearchDock extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 0 && h > 0) {
-            if (mWidget == null) scheduleRefresh();
+            if (!mListening || mWidget == null) scheduleRefresh();
             else post(this::resize);
         }
     }
@@ -124,7 +124,9 @@ public final class GoogleSearchDock extends FrameLayout {
     @Override
     protected void onVisibilityChanged(View view, int visibility) {
         super.onVisibilityChanged(view, visibility);
-        if (view == this && visibility == VISIBLE && getChildCount() == 0) scheduleRefresh();
+        if (view == this && visibility == VISIBLE && (!mListening || getChildCount() == 0)) {
+            scheduleRefresh();
+        }
     }
 
     private void scheduleRefresh() {
@@ -134,8 +136,9 @@ public final class GoogleSearchDock extends FrameLayout {
     }
 
     private void refresh() {
-        if (!isAttachedToWindow() || getVisibility() == GONE || getWidth() <= 0 || getHeight() <= 0
-                || mPendingId != INVALID_APPWIDGET_ID) return;
+        if (!isAttachedToWindow() || getVisibility() == GONE || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
         try {
             if (!mListening) {
                 mHost.startListening();
@@ -145,6 +148,9 @@ public final class GoogleSearchDock extends FrameLayout {
             failed(e);
             return;
         }
+        // Even a host recreated during consent must listen before the result mounts its view.
+        // Do not reclaim the outstanding widget or request a second one while waiting.
+        if (mPendingId != INVALID_APPWIDGET_ID) return;
         final int generation = ++mGeneration;
         UI_HELPER_EXECUTOR.execute(() -> {
             try {

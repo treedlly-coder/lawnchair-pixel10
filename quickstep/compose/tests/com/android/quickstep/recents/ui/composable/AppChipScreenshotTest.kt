@@ -120,7 +120,7 @@ class AppChipScreenshotTest(emulationSpec: DeviceEmulationSpec) {
     private companion object {
         const val SHORT_APP_NAME = "App name"
         const val LONG_APP_NAME = "Very long name for the app"
-        const val APP_ICON = "ic_super_g_color"
+        const val APP_ICON = "test_chip_icon"
         val COLLAPSED_WIDTH_OFFSET = 156.dp + 6.dp
 
         @Parameters(name = "{0}")

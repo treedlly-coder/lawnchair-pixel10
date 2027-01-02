@@ -113,6 +113,7 @@ public class IconCache extends BaseIconCache {
     private final LauncherIcons.IconPool mIconPool;
 
     private final SparseArray<BitmapInfo> mWidgetCategoryBitmapInfos;
+    private int mWidgetRelief = -1;
 
     private int mPendingIconRequestCount = 0;
     
@@ -622,6 +623,11 @@ public class IconCache extends BaseIconCache {
                 .get(infoInOut.widgetCategory);
         infoInOut.title = context.getString(widgetSection.mSectionTitle);
         infoInOut.contentDescription = getUserBadgedLabel(infoInOut.title, infoInOut.user);
+        int style = app.lawnchair.icons.IconPreferencesKt.iconRelief(context);
+        if (style != mWidgetRelief) {
+            mWidgetCategoryBitmapInfos.clear();
+            mWidgetRelief = style;
+        }
         final BitmapInfo cachedBitmap = mWidgetCategoryBitmapInfos.get(infoInOut.widgetCategory);
         if (cachedBitmap != null) {
             infoInOut.bitmap = getBadgedIcon(cachedBitmap, infoInOut.user);

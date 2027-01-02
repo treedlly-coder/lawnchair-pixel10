@@ -83,8 +83,6 @@ public final class Flags {
     /** @hide */
     public static final String FLAG_ENABLE_PRIVATE_SPACE_INSTALL_SHORTCUT = "com.android.launcher3.enable_private_space_install_shortcut";
     /** @hide */
-    public static final String FLAG_ENABLE_QSB_ON_HOTSEAT = "com.android.launcher3.enable_qsb_on_hotseat";
-    /** @hide */
     public static final String FLAG_ENABLE_REBOOT_UNLOCK_ANIMATION = "com.android.launcher3.enable_reboot_unlock_animation";
     /** @hide */
     public static final String FLAG_ENABLE_RECENTS_IN_TASKBAR = "com.android.launcher3.enable_recents_in_taskbar";
@@ -436,12 +434,6 @@ public final class Flags {
     public static boolean enablePrivateSpaceInstallShortcut() {
         
         return FEATURE_FLAGS.enablePrivateSpaceInstallShortcut();
-    }
-
-
-    public static boolean enableQsbOnHotseat() {
-        
-        return FEATURE_FLAGS.enableQsbOnHotseat();
     }
 
 

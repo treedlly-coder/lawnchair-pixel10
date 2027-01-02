@@ -371,7 +371,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     override fun setDirectFocus(directFocus: Boolean) {
         isDirectFocus = directFocus
-        // Dock and search gestures can open a one-off session even when the drawer bar is hidden.
+        // A hardware keyboard can start a local search even with the drawer input hidden.
         if (directFocus && hideSearchBar && isGone) {
             isGone = false
             updateSearchBarLayout()

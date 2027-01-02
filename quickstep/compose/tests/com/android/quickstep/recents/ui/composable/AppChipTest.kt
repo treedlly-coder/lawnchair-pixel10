@@ -48,7 +48,7 @@ class AppChipTest {
     private fun AppChipForTest(expanded: Boolean, onClick: () -> Unit = {}) =
         AppChip(
             title = APP_NAME,
-            icon =  getGoogleDrawable()!!,
+            icon = getGoogleDrawable()!!,
             expanded = expanded,
             onClick = onClick,
         )
@@ -103,6 +103,6 @@ class AppChipTest {
 
     private companion object {
         const val APP_NAME = "Very long name for the app that won't fit in the chip"
-        const val APP_ICON = "ic_super_g_color"
+        const val APP_ICON = "test_chip_icon"
     }
 }
