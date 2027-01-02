@@ -37,6 +37,7 @@ V3_APPS = {
     "com.MobileTicket": "rail",
     "com.chinamworld.bocmbci": "boc",
     "com.icbc": "icbc",
+    "notion.id": "notion",
     "com.spotify.music": "spotify",
     "org.telegram.messenger": "telegram",
     "org.telegram.messenger.web": "telegram",
@@ -275,7 +276,7 @@ def check_resources(path):
     check_icon_pixels(path, table.decode())
     assert b"layout/search_container_hotseat" not in table
     required = set("""
-        enable_cover_mode launch_cover_app icon_pack sarasa_ui_sc
+        enable_cover_mode launch_cover_app icon_pack
         icon_relief icon_relief_flat icon_relief_light icon_relief_floating
         google_dock_connect google_dock_unavailable
         home_screen_rotation_label hidden_apps_label app_drawer_folder_settings
@@ -286,7 +287,7 @@ def check_resources(path):
         glass_live_wallpaper_capture_label glass_live_wallpaper_fps_label glass_live_wallpaper_fps_display
         glass_live_wallpaper_capture_no_shizuku glass_blur_radius glass_blur_max_opacity
         infinite_scrolling_label gesture_swipe_up gesture_swipe_down restore_backup
-        font_weight_regular auto_add_shortcuts_label auto_add_shortcuts_description
+        sarasa_ui_sc font_weight_regular auto_add_shortcuts_label auto_add_shortcuts_description
         accessibility_service_config sleep_policy backup_restore backup_and_restore_label font_picker_label
         hotseat_auto_enrolled taskbar_edu_suggested_app_animation_description taskbar_edu_suggestions
         action_dismiss_prediction action_pin_prediction all_apps_predicted_icon_vertical_padding

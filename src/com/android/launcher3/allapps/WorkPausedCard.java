@@ -88,18 +88,15 @@ public class WorkPausedCard extends LinearLayout implements View.OnClickListener
         TextView title = findViewById(R.id.work_apps_paused_title);
         title.setText(R.string.work_apps_paused_title);
         title.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
-        title.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         TextView body = findViewById(R.id.work_apps_paused_content);
         body.setText(R.string.work_apps_paused_body);
         body.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
-        body.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         Button button = findViewById(R.id.enable_work_apps);
         button.setText(R.string.work_apps_enable_btn_text);
         button.setBackground(DrawableTokens.WorkAppsPausedActionButton.resolve(getContext()));
         button.setTextColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
-        button.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
         button.setOnClickListener(this);
     }
 

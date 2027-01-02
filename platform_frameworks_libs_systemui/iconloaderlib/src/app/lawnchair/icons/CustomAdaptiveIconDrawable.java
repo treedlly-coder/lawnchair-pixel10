@@ -202,6 +202,15 @@ public class CustomAdaptiveIconDrawable extends AdaptiveIconDrawable
         mLayerState.invalidateCache();
     }
 
+    /** Fraction of the artwork eligible to cast a shadow, persisted in drawable clones. */
+    public int getReliefEndPercent() {
+        return mLayerState.mReliefEndPercent;
+    }
+
+    public void setReliefEndPercent(int percent) {
+        mLayerState.mReliefEndPercent = Math.max(0, Math.min(100, percent));
+    }
+
     static int resolveDensity(@Nullable Resources r, int parentDensity) {
         final int densityDpi = r == null ? parentDensity : r.getDisplayMetrics().densityDpi;
         return densityDpi == 0 ? DisplayMetrics.DENSITY_DEFAULT : densityDpi;
@@ -778,6 +787,7 @@ public class CustomAdaptiveIconDrawable extends AdaptiveIconDrawable
         int mSrcDensityOverride = 0;
 
         int mOpacityOverride = PixelFormat.UNKNOWN;
+        int mReliefEndPercent = 100;
 
         @Config int mChangingConfigurations;
         @Config int mChildrenChangingConfigurations;
@@ -814,6 +824,7 @@ public class CustomAdaptiveIconDrawable extends AdaptiveIconDrawable
                 mAutoMirrored = orig.mAutoMirrored;
                 mThemeAttrs = orig.mThemeAttrs;
                 mOpacityOverride = orig.mOpacityOverride;
+                mReliefEndPercent = orig.mReliefEndPercent;
                 mSrcDensityOverride = orig.mSrcDensityOverride;
             } else {
                 for (int i = 0; i < N_CHILDREN; i++) {

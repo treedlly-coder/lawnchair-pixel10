@@ -17,10 +17,5 @@ dependencies {
     implementation libs.javax.inject
     implementation libs.google.guava
     ksp libs.dagger.compiler
-    implementation libs.dagger.hilt.android
-    ksp libs.dagger.hilt.compiler
-}
-
-ksp {
-    arg("dagger.hilt.disableModulesHaveInstallInCheck", "true")
+    implementation libs.dagger
 }

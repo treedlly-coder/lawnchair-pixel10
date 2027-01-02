@@ -51,6 +51,15 @@ data class AllAppsProfile(
         return copy(cellHeightPx = newCellHeightPx)
     }
 
+    /** Tighten only the vertical gap. Keep the user's icon size and a full touch target. */
+    fun withoutLabels(reductionPx: Int, minTouchPx: Int): AllAppsProfile =
+        copy(
+            cellHeightPx = maxOf(cellHeightPx - reductionPx, iconSizePx, minTouchPx),
+            iconTextSizePx = 0f,
+            iconDrawablePaddingPx = 0,
+            maxAllAppsTextLineCount = 1,
+        )
+
     companion object Factory {
 
         private fun calculateAllAppsBorderSpacePx(

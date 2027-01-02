@@ -47,6 +47,7 @@ import androidx.annotation.Nullable;
 import com.android.launcher3.accessibility.DragAndDropAccessibilityDelegate;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.qsb.GoogleSearchDock;
+import com.android.launcher3.qsb.WorkspaceSearchSpan;
 import com.android.launcher3.util.HorizontalInsettableView;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
@@ -104,6 +105,7 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final MultiPropertyFactory mIconsTranslationXFactory;
 
     private final View mQsb;
+    private final Rect mQsbSpan = new Rect();
     private final CellLayout mIconsContainer;
 
     private final ActivityContext mActivity;
@@ -392,6 +394,9 @@ public class Hotseat extends FrameLayout implements Insettable {
         int width;
         if (dp.isQsbInline) {
             width = dp.hotseatQsbWidth;
+        } else if (!dp.isVerticalBarLayout() && dp.getPanelCount() == 1) {
+            WorkspaceSearchSpan.measure(dp, widthSize, mQsbSpan);
+            width = mQsbSpan.width();
         } else {
             width = mIconsContainer.getMeasuredWidth();
         }
@@ -419,6 +424,8 @@ public class Hotseat extends FrameLayout implements Insettable {
             int qsbSpace = dp.hotseatBorderSpace;
             left = Utilities.isRtl(getResources()) ? r - getPaddingRight() + qsbSpace
                     : l + getPaddingLeft() - qsbMeasuredWidth - qsbSpace;
+        } else if (!dp.isVerticalBarLayout() && dp.getPanelCount() == 1) {
+            left = mQsbSpan.left;
         } else {
             left = (width - qsbMeasuredWidth) / 2;
         }

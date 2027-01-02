@@ -1,5 +1,7 @@
 package com.android.launcher3.icons;
 
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Random;
@@ -9,17 +11,40 @@ import javax.imageio.ImageIO;
 /** Run the actual raster pipeline on the host, without Android framework stubs. */
 public final class IconReliefTest {
     private static int[] run(IconRelief fx, int style, int[] plate, int[] foreground) {
+        return run(fx, style, plate, foreground, 100);
+    }
+
+    private static int[] run(IconRelief fx, int style, int[] plate, int[] foreground, int end) {
         System.arraycopy(plate, 0, fx.pixels, 0, plate.length);
         System.arraycopy(foreground, 0, fx.mask, 0, foreground.length);
-        fx.render(style);
+        fx.render(style, end);
         for (int i = 0; i < plate.length; i++) {
             assert (fx.pixels[i] >>> 24) == (plate[i] >>> 24);
         }
         return fx.pixels.clone();
     }
 
+    private static void checkSteam(BufferedImage source, int size) {
+        // The fractional inset rounds down at these sizes, leaving a one-pixel overscan.
+        BufferedImage scaled = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        var canvas = scaled.createGraphics();
+        try {
+            canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            canvas.drawImage(source, -1, -1, size + 2, size + 2, null);
+        } finally {
+            canvas.dispose();
+        }
+        int[] pixels = scaled.getRGB(0, 0, size, size, null, 0, size);
+        var fx = new IconRelief(size);
+        run(fx, IconRelief.LIGHT, pixels, pixels);
+        assert fx.mask[(size * 143 / 384) * size + size * 250 / 384] == 255 : "Steam hub lost at " + size;
+        assert Arrays.stream(fx.mask).sum() > pixels.length * 255 / 8 : "Steam arm lost at " + size;
+    }
+
     public static void main(String[] args) throws Exception {
-        assert IconRelief.normalize(999) == IconRelief.FLOATING;
+        assert IconRelief.normalize(999) == IconRelief.LIGHT;
+        for (int style = 0; style <= 2; style++) assert IconRelief.normalize(style) == style;
+        assert IconRelief.suffix(1).equals("|relief2:1");
         assert !IconRelief.suffix(0).equals(IconRelief.suffix(1));
         assert !IconRelief.suffix(1).equals(IconRelief.suffix(2));
         int n = 100;
@@ -52,20 +77,59 @@ public final class IconReliefTest {
             int[] noise = new Random(size).ints(size*size).toArray();
             run(new IconRelief(size), 2, noise, noise);
         }
+        // The last row of the glyph sits directly above the illustrated base in a small
+        // preview. Neither a bevel nor an offset blur should leak past the mask boundary.
+        for (int size = 12; size <= 96; size++) {
+            int split = size * (size * 72 / 100);
+            int[] cover = new int[size * size];
+            Arrays.fill(cover, 0xff1677ff);
+            Arrays.fill(cover, split - 2 * size, cover.length, 0xffffffff);
+            var preview = new IconRelief(size);
+            for (int style = 1; style <= 2; style++) {
+                int[] out = run(preview, style, cover, cover, 72);
+                assert Arrays.equals(cover, split, cover.length, out, split, out.length);
+            }
+        }
+        int[] navy = plate.clone();
+        for (int i = 0; i < navy.length; i++) if (foreground[i] == 0) navy[i] = 0xff101520;
+        int[] lit = run(fx, 1, navy, foreground);
+        assert (lit[2350] & 255) > (lit[2310] & 255) : "missing reflected rim on navy";
+        assert (lit[7250] & 255) < (lit[7210] & 255) : "missing shadow on navy";
         var assets = new IconRelief(384);
         for (String file : args) {
-            int[] art = ImageIO.read(new File(file)).getRGB(0, 0, 384, 384, null, 0, 384);
+            BufferedImage source = ImageIO.read(new File(file));
+            if (file.endsWith("_steam.png")) {
+                checkSteam(source, 84);
+                checkSteam(source, 132);
+            }
+            int[] art = source.getRGB(0, 0, 384, 384, null, 0, 384);
             assert Arrays.equals(run(assets, 0, art, art), art);
-            int[] raised = run(assets, 2, art, art);
+            boolean earth = file.endsWith("_earth.png");
+            boolean book = file.endsWith("_weread.png");
+            int end = earth ? 0 : book ? 72 : 100;
+            int[] raised = run(assets, 2, art, art, end);
             assert !Arrays.equals(raised, art);
-            assert !Arrays.equals(raised, run(assets, 1, art, art));
+            int[] lightArt = run(assets, 1, art, art, end);
+            assert !Arrays.equals(raised, lightArt);
+            if (book) {
+                assert assets.mask[218 * 384 + 288] == 255;
+                assert assets.mask[193 * 384 + 272] == 0;
+                for (int p = 293 * 384; p < art.length; p++) {
+                    assert assets.mask[p] == 0;
+                    if (art[p] == 0xffffffff) assert lightArt[p] == art[p] && raised[p] == art[p];
+                }
+            }
             int percent = (int) Arrays.stream(assets.mask).average().orElseThrow() * 100 / 255;
             System.out.println(new File(file).getName() + " foreground " + percent + "%");
-            if (!file.endsWith("_earth.png")) {
+            if (earth) {
+                assert Arrays.stream(assets.mask).sum() == 0;
+            } else if (book) {
+                assert percent >= 4 && percent <= 6;
+            } else {
                 assert percent > 5 && percent < 55 : file;
             }
         }
-        assert args.length == 18;
+        assert args.length == 19;
         System.out.println("PASS styles, alpha, light direction, workspace reuse, scale, fallback and bundled art");
     }
 }

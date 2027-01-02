@@ -337,7 +337,9 @@ public class BaseIconFactory implements AutoCloseable {
             mForeground.getPixels(mRelief.mask, 0, size, 0, 0, size, size);
         }
         mShaderBitmap.getPixels(mRelief.pixels, 0, size, 0, 0, size, size);
-        mRelief.render(style);
+        int end = icon instanceof CustomAdaptiveIconDrawable custom
+                ? custom.getReliefEndPercent() : 100;
+        mRelief.render(style, end);
         mShaderBitmap.setPixels(mRelief.pixels, 0, size, 0, 0, size, size);
         return mShaderBitmap;
     }

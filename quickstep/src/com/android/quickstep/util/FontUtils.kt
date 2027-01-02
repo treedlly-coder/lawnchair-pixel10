@@ -19,12 +19,11 @@ package com.android.quickstep.util
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Typeface
-import com.android.launcher3.R
 
 object FontUtils {
     @JvmStatic
     fun getTypeFace(resources: Resources): Typeface {
-        val typeface = resources.getFont(R.font.sarasa_ui_sc)
+        val typeface = Typeface.DEFAULT
         val adjustment = resources.configuration.fontWeightAdjustment
         if (adjustment == Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED || adjustment == 0) {
             return typeface

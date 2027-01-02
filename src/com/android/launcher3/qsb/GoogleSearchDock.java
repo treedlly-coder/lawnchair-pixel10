@@ -34,7 +34,7 @@ import com.android.launcher3.R;
 
 import java.util.List;
 
-/** Displays the Google app's RemoteViews. No search input, click forwarding or query handling. */
+/** Hosts the Google app's own RemoteViews. Google owns the search action and query. */
 public final class GoogleSearchDock extends FrameLayout {
     private static final String TAG = "GoogleSearchDock";
     // Separate from LauncherWidgetHolder and preview hosts. Only this host's IDs may be reclaimed.
@@ -64,12 +64,7 @@ public final class GoogleSearchDock extends FrameLayout {
             @Override
             protected AppWidgetHostView onCreateView(Context context, int id,
                     AppWidgetProviderInfo widget) {
-                return new AppWidgetHostView(context) {
-                    @Override
-                    public void setPadding(int left, int top, int right, int bottom) {
-                        super.setPadding(0, 0, 0, 0);
-                    }
-
+                return new GoogleSearchWidget(context) {
                     @Override
                     protected View getErrorView() {
                         return retryButton(R.string.google_dock_unavailable);
@@ -190,7 +185,12 @@ public final class GoogleSearchDock extends FrameLayout {
                 }
             }
             if (existing != null) {
-                if (mWidget == null || mWidget.getAppWidgetId() != saved) mount(saved, existing);
+                if (mWidget == null || mWidget.getAppWidgetId() != saved) {
+                    mount(saved, existing);
+                } else {
+                    // Consent may have mounted the widget before the host's first layout.
+                    resize();
+                }
                 return;
             }
             if (provider == null) {

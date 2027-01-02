@@ -18,19 +18,13 @@ android {
     }
 }
 
-ksp {
-    arg("dagger.hilt.disableModulesHaveInstallInCheck", "true")
-}
-
 addFrameworkJar('framework-16.jar')
 compileOnlyCommonJars()
 
 dependencies {
-    implementation libs.dagger.hilt.android
-    ksp libs.dagger.hilt.compiler
+    implementation libs.dagger
+    ksp libs.dagger.compiler
 
-    implementation libs.androidx.concurrent.futures
-    implementation libs.androidx.lifecycle.common
 
     compileOnly projects.androidxLib
 }

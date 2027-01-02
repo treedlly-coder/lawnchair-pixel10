@@ -66,8 +66,8 @@ class LawnchairThemeManagerTest {
     }
 
     @Test
-    fun `icon relief defaults to floating and every style change invalidates cached icons`() {
-        assertThat(prefs.iconRelief.defaultValue).isEqualTo(2)
+    fun `icon relief defaults to light and every style change invalidates cached icons`() {
+        assertThat(prefs.iconRelief.defaultValue).isEqualTo(1)
         var changes = 0
         themeManager.addChangeListener { changes++ }
         for (style in listOf(0, 1, 2)) {

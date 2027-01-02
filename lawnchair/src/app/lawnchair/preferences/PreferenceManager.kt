@@ -70,7 +70,7 @@ class PreferenceManager @Inject constructor(
     val iconPackPackage = StringPref("pref_iconPackPackage", "", reloadIcons)
     val allowRotation = BoolPref("pref_allowRotation", false)
 
-    val iconRelief = IntPref(IconRelief.PREF, IconRelief.FLOATING)
+    val iconRelief = IntPref(IconRelief.PREF, IconRelief.LIGHT)
     val shadowBGIcons = BoolPref("pref_shadowBGIcons", true)
 
     private val isPhone: Boolean get() = deviceType == InvariantDeviceProfile.TYPE_PHONE

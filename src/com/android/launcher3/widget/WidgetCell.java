@@ -160,15 +160,11 @@ public class WidgetCell extends LinearLayout {
         mWidgetTextContainer = findViewById(R.id.widget_text_container);
         mWidgetAddButton = findViewById(R.id.widget_add_button);
 
-        mWidgetName.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
-        mWidgetDescription.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
-        
         // LC: Allow customisability to the Add Button, Test: Press on any Widget on the Widget sheet.
         mWidgetAddButton.setBackground(DrawableTokens.WidgetAddButtonBackground.resolve(getContext()));
         int widgetAddButtonTextColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
         mWidgetAddButton.setTextColor(widgetAddButtonTextColor);
         mWidgetAddButton.setCompoundDrawableTintList(ColorStateList.valueOf(widgetAddButtonTextColor));
-        mWidgetAddButton.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         setAccessibilityDelegate(new AccessibilityDelegate() {
             @Override

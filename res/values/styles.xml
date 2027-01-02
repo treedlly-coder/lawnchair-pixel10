@@ -29,8 +29,7 @@
         <item name="android:windowShowWallpaper">true</item>
     </style>
 
-    <style name="DynamicColorsBaseLauncherTheme" parent="@style/BaseLauncherTheme">
-    </style>
+    <style name="DynamicColorsBaseLauncherTheme" parent="@style/BaseLauncherTheme" />
 
     <style name="DynamicColorsBaseLauncherTheme.NoActionBar">
         <item name="windowActionBar">false</item>
@@ -38,8 +37,6 @@
     </style>
 
     <style name="LauncherTheme" parent="@style/DynamicColorsBaseLauncherTheme">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-        <item name="fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textColorSecondary">#DE000000</item>
         <item name="groupHighlight">@color/materialColorSurfaceContainerHigh</item>
         <item name="allAppsScrimColor">@color/materialColorSurfaceDim</item>
@@ -302,13 +299,7 @@
             @color/widget_cell_subtitle_color_dark</item>
     </style>
 
-    <style name="WidgetsTitle" parent="">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
-
-    <style name="WidgetSuggestionsTitle" parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="WidgetSuggestionsTitle" parent="@android:style/TextAppearance.DeviceDefault" />
 
     <style name="WidgetListHeader.Title" parent="@android:style/TextAppearance.DeviceDefault" >
         <!-- Title / Medium -->
@@ -316,12 +307,10 @@
         <item name="android:textSize">@dimen/widget_picker_header_app_title_font_size</item>
         <item name="android:lineHeight">@dimen/widget_picker_header_app_title_line_height</item>
         <item name="android:textColor">?attr/widgetPickerHeaderAppTitleColor</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <style name="WidgetListHeader.Title.Selected" parent="WidgetListHeader.Title">
         <!-- Title / Medium / Emphasized -->
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textFontWeight">
             @integer/widget_picker_header_app_subtitle_font_weight
         </item>
@@ -329,7 +318,6 @@
 
     <style name="WidgetListHeader.SubTitle" parent="@android:style/TextAppearance.DeviceDefault" >
         <!-- Title / Small -->
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textFontWeight">@integer/widget_picker_header_app_subtitle_font_weight</item>
         <item name="android:textSize">@dimen/widget_picker_header_app_subtitle_font_size</item>
         <item name="android:lineHeight">@dimen/widget_picker_header_app_subtitle_line_height</item>
@@ -338,14 +326,12 @@
 
     <style name="WidgetListHeader.SubTitle.Selected" parent="WidgetListHeader.SubTitle">
         <!-- Title / Small / Emphasized -->
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textFontWeight">
             @integer/widget_picker_header_app_subtitle_font_weight
         </item>
     </style>
 
     <style name="FastScrollerPopup" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:minWidth">@dimen/fastscroll_popup_width</item>
         <item name="android:layout_height">@dimen/fastscroll_popup_height</item>
@@ -360,9 +346,7 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="BaseIconRoot" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="BaseIconRoot" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle" />
 
     <style name="BaseIconUnBounded" parent="BaseIconRoot">
         <item name="android:layout_width">match_parent</item>
@@ -374,7 +358,6 @@
         <item name="android:defaultFocusHighlightEnabled">false</item>
         <!-- No shadows in the base theme -->
         <item name="android:shadowRadius">0</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <!-- Base theme for BubbleTextView and sub classes -->
@@ -389,7 +372,6 @@
         <item name="android:stateListAnimator">@animator/all_apps_fastscroll_icon_anim</item>
         <item name="android:paddingLeft">@dimen/dynamic_grid_cell_padding_x</item>
         <item name="android:paddingRight">@dimen/dynamic_grid_cell_padding_x</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
 
@@ -406,8 +388,7 @@
     </style>
 
     <!-- Intentionally empty so we can override -->
-    <style name="BaseIcon.Workspace" parent="BaseIcon.Workspace.Shadows">
-    </style>
+    <style name="BaseIcon.Workspace" parent="BaseIcon.Workspace.Shadows" />
 
     <!-- Theme for the popup container -->
     <style name="PopupItem">
@@ -431,19 +412,13 @@
         <item name="android:background">@drawable/drop_target_background</item>
     </style>
 
-    <style name="DropTargetButton" parent="DropTargetButtonBase">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="DropTargetButton" parent="DropTargetButtonBase" />
 
-    <style name="TextHeadline" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="TextHeadline" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle" />
 
     <style name="PrimaryHeadline" parent="TextHeadline"/>
 
-    <style name="TextTitle" parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="TextTitle" parent="@android:style/TextAppearance.DeviceDefault" />
 
     <style name="Button.TopRounded.Bordered" parent="@android:style/Widget.Material.Button">
         <item name="android:background">@drawable/button_top_rounded_bordered_ripple</item>
@@ -504,25 +479,14 @@
     <style name="PrivateSpaceHeaderTextStyle">
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:ellipsize">end</item>
     </style>
 
-    <style name="PrivateSpaceLockTextStyle" parent="TextHeadline">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="PrivateSpaceLockTextStyle" parent="TextHeadline" />
 
-    <style name="AllAppsPersonalWorkTabStyle" parent="@style/Widget.AppCompat.Button.Borderless">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="AllAppsPersonalWorkTabStyle" parent="@style/Widget.AppCompat.Button.Borderless" />
 
-    <style name="WorkModeFabTextStyle" parent="TextHeadline">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
-
-    <style name="WorkPausedBodyTextStyle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="WorkModeFabTextStyle" parent="TextHeadline" />
 
     <style name="WidgetPickerActivityTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowBackground">@android:color/transparent</item>

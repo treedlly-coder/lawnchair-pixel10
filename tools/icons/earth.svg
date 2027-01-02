@@ -1,11 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384">
   <defs>
-    <linearGradient id="ice"><stop stop-color="#a3d6ff"/><stop offset="1" stop-color="#bce5ff"/></linearGradient>
-    <linearGradient id="ocean"><stop stop-color="#a6a4ff"/><stop offset=".65" stop-color="#3385ff"/></linearGradient>
-    <linearGradient id="sky"><stop stop-color="#8fccff"/><stop offset=".53" stop-color="#76b9ff"/></linearGradient>
+    <linearGradient id="aqua" x2="0" y2="1">
+      <stop stop-color="#c5e8ff"/><stop offset="1" stop-color="#a7dcff"/>
+    </linearGradient>
+    <linearGradient id="mid" x2=".63" y2=".9">
+      <stop stop-color="#99d2ff"/><stop offset=".56" stop-color="#79beff"/><stop offset="1" stop-color="#70b5ff"/>
+    </linearGradient>
+    <linearGradient id="lilac" y1=".55" x2=".77" y2=".66">
+      <stop stop-color="#aaa4ff"/><stop offset=".33" stop-color="#7f99ff"/>
+      <stop offset=".86" stop-color="#3987ff"/><stop offset="1" stop-color="#3385fe"/>
+    </linearGradient>
+    <linearGradient id="royal" x2="0" y2="1">
+      <stop stop-color="#214fdc"/><stop offset="1" stop-color="#1844cd"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#ice)"/>
-  <path fill="url(#sky)" d="M0 0H101C302 0 292 176 400 176Q465 176 512 76V512H0Z"/>
-  <path fill="url(#ocean)" d="M0 184C60 96 164 107 222 208S310 383 404 380Q470 380 512 316V512H0Z"/>
-  <path fill="#214edb" d="M0 430C79 271 140 337 197 420Q240 485 331 512H0Z"/>
+  <rect width="384" height="384" fill="url(#royal)"/>
+  <path fill="url(#lilac)" d="M-16 327C16 280 41 249 80 249C154 249 201 359 304 368C352 372 378 348 410 314V-30H-16Z"/>
+  <path fill="url(#mid)" d="M-16 149C11 119 39 98 72 98C159 98 208 259 311 259C357 259 374 235 410 204V-30H-16Z"/>
+  <path fill="url(#aqua)" d="M-16 93C36 37 78 17 121 17C207 17 241 114 314 114C355 114 375 86 410 36V-30H-16Z"/>
 </svg>

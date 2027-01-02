@@ -11,18 +11,27 @@ import java.util.Map;
 
 /** Fixed slots in the personal drawer, after visibility, profile and folder filtering. */
 final class PersonalDrawerOrder {
-    private static final int DEEPAL = 5;
-    private static final Map<String, Integer> SLOTS = Map.of(
-            "com.autonavi.minimap", 0,
-            "com.brave.browser", 1,
-            "com.dianping.v1", 2,
-            "com.taobao.taobao", 3,
-            "com.jingdong.app.mall", 4,
-            "deepal.com.cn.app", DEEPAL,
-            "com.eg.android.AlipayGphone", 6,
-            "com.google.android.apps.messaging", 7);
+    private static final int STEAM = 5;
+    private static final int DEEPAL = 8;
+    private static final Map<String, Integer> SLOTS = Map.ofEntries(
+            Map.entry("com.autonavi.minimap", 0),
+            Map.entry("com.brave.browser", 1),
+            Map.entry("com.dianping.v1", 2),
+            Map.entry("com.taobao.taobao", 3),
+            Map.entry("com.jingdong.app.mall", 4),
+            Map.entry("com.valvesoftware.android.steam.community", STEAM),
+            Map.entry("com.nintendo.znca", 6),
+            Map.entry("com.microsoft.xboxone.smartglass", 7),
+            Map.entry("deepal.com.cn.app", DEEPAL),
+            Map.entry("com.eg.android.AlipayGphone", 9),
+            Map.entry("com.google.android.apps.messaging", 10));
 
     private PersonalDrawerOrder() {}
+
+    private static Integer slotFor(AppInfo app) {
+        String pkg = app.getTargetPackage();
+        return pkg == null ? null : SLOTS.get(pkg);
+    }
 
     static void arrange(List<AdapterItem> items, int columns, List<FastScrollSectionInfo> sections) {
         if (items.isEmpty()) return;
@@ -31,41 +40,45 @@ final class PersonalDrawerOrder {
         for (AdapterItem item : items) {
             AppInfo app = item.itemInfo;
             if (app == null || !Process.myUserHandle().equals(app.user)) continue;
-            String pkg = app.getTargetPackage();
-            Integer slot = pkg == null ? null : SLOTS.get(pkg);
+            Integer slot = slotFor(app);
             if (slot != null && pins[slot] == null) pins[slot] = item;
         }
 
-        // A folder counts as one cell. Keep the unpinned order, and collapse absent pins.
-        int head = 0;
-        for (int i = 0; i < DEEPAL; i++) {
-            if (pins[i] != null) {
-                items.remove(pins[i]);
-                items.add(head++, pins[i]);
-            }
+        // Remove all pins before computing positions. A folder counts as one ordinary cell.
+        for (AdapterItem pin : pins) {
+            if (pin != null) items.remove(pin);
         }
-        int end = items.size();
-        for (int i = pins.length - 1; i > DEEPAL; i--) {
+        int head = 0;
+        for (int i = 0; i < STEAM; i++) {
+            if (pins[i] != null) items.add(head++, pins[i]);
+        }
+
+        // Anchor to the actual row even if a first-row app or another game is hidden.
+        // On narrow grids, any overflow from the first five continues after the games.
+        for (int i = STEAM; i < DEEPAL; i++) {
             if (pins[i] != null) {
-                items.remove(pins[i]);
-                items.add(--end, pins[i]);
+                int position = columns > 0 ? columns + (i - STEAM) : head++;
+                items.add(Math.min(position, items.size()), pins[i]);
             }
         }
         if (pins[DEEPAL] != null) {
-            items.remove(pins[DEEPAL]);
-            // In a short list, keep the two final slots and use the last available middle cell.
-            int index = columns > 0 ? Math.min(5 * columns - 1, end - 1) : end - 1;
-            items.add(Math.max(head, index), pins[DEEPAL]);
+            int index = columns >= 3 ? Math.min(5 * columns - 1, items.size()) : items.size();
+            items.add(index, pins[DEEPAL]);
+        }
+        int end = items.size();
+        for (int i = DEEPAL + 1; i < pins.length; i++) {
+            if (pins[i] != null) items.add(pins[i]);
         }
 
-        // Index actual adapter positions. Pinned letters must not split or duplicate A-Z groups.
-        if (head > 0 || items.get(0).itemInfo == null || items.get(0) == pins[DEEPAL]) {
-            sections.add(new FastScrollSectionInfo("★", 0));
-        }
+        // Only the pinned instance is outside the A-Z groups, even for multi-activity apps.
         String previous = null;
-        for (int i = head; i < end; i++) {
+        for (int i = 0; i < end; i++) {
             AdapterItem item = items.get(i);
-            if (item == pins[DEEPAL] || item.itemInfo == null) continue;
+            Integer slot = item.itemInfo == null ? null : slotFor(item.itemInfo);
+            if (item.itemInfo == null || (slot != null && item == pins[slot])) {
+                if (i == 0) sections.add(new FastScrollSectionInfo("★", 0));
+                continue;
+            }
             String section = item.itemInfo.sectionName;
             if (!section.equals(previous)) {
                 sections.add(new FastScrollSectionInfo(section, i));

@@ -57,7 +57,6 @@
             android:paddingStart="12dp"
             android:switchPadding="12dp"
             android:layout_weight="1"
-            android:fontFamily="@font/sarasa_ui_sc"
             android:lines="1"
             android:textSize="14sp"
             android:textColor="?android:attr/textColorPrimary"

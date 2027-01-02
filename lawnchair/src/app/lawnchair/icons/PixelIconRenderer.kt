@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.util.Log
+import com.android.launcher3.R
 
 internal fun PixelIconRule.render(
     resources: Resources,
@@ -26,7 +27,14 @@ internal fun PixelIconRule.render(
         val foreground = InsetDrawable(art.mutate(), (1f - scalePercent / 150f) / 2f)
         // Integer bounds can leave a pixel uncovered on the right or bottom edge.
         val background = ColorDrawable(0xFF000000.toInt() or edgeRgb)
-        CustomAdaptiveIconDrawable(background, foreground)
+        CustomAdaptiveIconDrawable(background, foreground).apply {
+            // Full-bleed waves are a surface. The white base of the book is part of its plate.
+            reliefEndPercent = when (drawableId) {
+                R.drawable.p10_v3_earth -> 0
+                R.drawable.p10_v3_weread -> 72
+                else -> 100
+            }
+        }
     } catch (e: RuntimeException) {
         Log.w("PixelIconRenderer", "Cannot load bundled icon $drawableId, keeping original", e)
         fallback()

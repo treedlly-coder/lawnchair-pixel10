@@ -8,7 +8,7 @@ import javax.imageio.ImageIO
 /** verify.py supplies an independent list of (package, fixture resource ID, PNG) triples. */
 fun main(args: Array<String>) {
     val expected = args.toList().chunked(3)
-    check(expected.size == 20 && pixelIconRules.keys == expected.map { it.first() }.toSet())
+    check(expected.size == 21 && pixelIconRules.keys == expected.map { it.first() }.toSet())
     val revisions = mutableSetOf<String>()
     for ((pkg, id, path) in expected) {
         val rule = pixelIconRules.getValue(pkg)
@@ -22,6 +22,7 @@ fun main(args: Array<String>) {
             "com.eg.android.AlipayGphone" -> ":p114"
             "org.telegram.messenger", "org.telegram.messenger.web", "com.autonavi.minimap", "com.google.android.youtube",
             "com.MobileTicket", "com.chinarailway.globalticketing", "deepal.com.cn.app",
+            "com.tencent.weread", "com.spotify.music", "notion.id",
             "com.tencent.mobileqq", "com.openai.chatgpt", "com.taobao.taobao", "com.google.earth" -> ":p100"
             else -> ""
         }
@@ -44,6 +45,34 @@ fun main(args: Array<String>) {
                 check(rgb(96, 96) == 0xC9F39E && rgb(288, 288) == 0x7CDEFB)
                 check(rgb(96, 288) == 0xEBEFF1 && rgb(192, 96) == 0xFFFFFF)
                 check(rgb(96, 192) == 0x0087FC && rgb(192, 192) == 0x004FDE)
+                // The inset arrow tip leaves the old upper-right footprint clear.
+                check(rgb(305, 75) == 0x0087FC && rgb(319, 59) == 0xEBEFF1)
+            }
+            "com.tencent.weread" -> {
+                // The book is a continuous white base, including the corners below the notch.
+                check((324 until 384).all { y -> (0 until 384).all { x -> rgb(x, y) == 0xFFFFFF } })
+                check(rgb(0, 294) == 0xFFFFFF && rgb(383, 294) == 0xFFFFFF && rgb(192, 310) < 0x400000)
+                check(rgb(288, 193) > 0xF00000 && rgb(272, 193) < 0x400000 && rgb(306, 193) < 0x400000)
+            }
+            "com.MobileTicket" -> {
+                check(rgb(192, 96) == 0xD94F4F && rgb(192, 192) == 0xD94F4F)
+                check(rgb(192, 310) == 0xD94F4F)
+            }
+            "com.spotify.music" -> {
+                check(pixels.indices.all { i ->
+                    (i % 384 in 64..321 && i / 384 in 110..275) || (pixels[i] and 0xffffff) == 0x41BF71
+                })
+                check((1..383).count { y -> rgb(192, y - 1) != 0 && rgb(192, y) == 0 } == 3)
+            }
+            "notion.id" -> {
+                check(rgb(192, 192) == 0x0B0B0B)
+                // There is no page curl or outline outside the N.
+                check(pixels.indices.all { i ->
+                    val color = pixels[i]
+                    (i % 384 in 94..290 && i / 384 in 109..274) ||
+                        ((color ushr 16 and 255) in 249..252 && (color ushr 8 and 255) in 244..248 &&
+                            (color and 255) in 238..243)
+                })
             }
             "com.google.android.youtube" -> {
                 // Variant A uses a full red tile, a 73.6% white screen and a 25% red play glyph.
@@ -66,6 +95,16 @@ fun main(args: Array<String>) {
                     if (x in 12..371 && y in 12..371) continue
                     check((pixels[i] ushr 16 and 255) < 230) { "Pale outer ring in $pkg" }
                 }
+                if (pkg == "deepal.com.cn.app") {
+                    val mark = pixels.indices.filter { (pixels[it] ushr 16 and 255) > 128 }
+                    check(mark.maxOf { it % 384 } - mark.minOf { it % 384 } + 1 in 162..168)
+                    check(mark.maxOf { it / 384 } - mark.minOf { it / 384 } + 1 in 204..210)
+                }
+                if (pkg == "com.google.earth") {
+                    // The center line crosses four broad bands of progressively darker blue.
+                    val bandGreens = listOf(0, 96, 192, 370).map { rgb(192, it) ushr 8 and 255 }
+                    check(bandGreens.zipWithNext().all { (a, b) -> a - b > 30 })
+                }
             }
             "com.taobao.taobao", "com.openai.chatgpt", "com.eg.android.AlipayGphone" -> {
                 val ink = pixels.indices.filter { pixels[it] != pixels[0] }
@@ -85,7 +124,7 @@ fun main(args: Array<String>) {
             check(rule.edgeRgb ushr shift and 255 == average) { "Stale edge color for $pkg" }
         }
     }
-    check(revisions.size == 18)
+    check(revisions.size == 19)
     check(pixelIconRules["org.telegram.messenger"] === pixelIconRules["org.telegram.messenger.web"])
     check(pixelIconRules["com.MobileTicket"] === pixelIconRules["com.chinarailway.globalticketing"])
     check(pixelIconRules["com.mobileticket"] == null && pixelIconCacheSuffix(null).isEmpty())

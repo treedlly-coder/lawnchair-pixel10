@@ -18,7 +18,6 @@ package com.android.launcher3.compose.core.widgetpicker
 
 import com.android.launcher3.widgetpicker.WidgetPickerActivity
 import com.android.launcher3.widgetpicker.WidgetPickerConfig
-import javax.annotation.Nonnull
 import javax.inject.Inject
 
 /**
@@ -28,7 +27,6 @@ import javax.inject.Inject
 interface WidgetPickerComposeWrapper {
     fun showAllWidgets(
         activity: WidgetPickerActivity,
-        @Nonnull
         widgetPickerConfig: WidgetPickerConfig
     )
 }
@@ -40,7 +38,6 @@ interface WidgetPickerComposeWrapper {
 class NoOpWidgetPickerComposeWrapper @Inject constructor() : WidgetPickerComposeWrapper {
     override fun showAllWidgets(
         activity: WidgetPickerActivity,
-        @Nonnull
         widgetPickerConfig: WidgetPickerConfig
     ) {
         error("Widget picker with compose is not supported")

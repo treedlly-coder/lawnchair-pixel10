@@ -41,7 +41,6 @@ import android.content.res.TypedArray;
 import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.util.DisplayMetrics;
 import android.util.SparseArray;
 import android.view.Surface;
@@ -736,9 +735,6 @@ public class DeviceProfile {
         boolean showNotificationCount = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getShowNotificationCount());
 
-        Typeface typeface = showNotificationCount
-                ? context.getResources().getFont(R.font.sarasa_ui_sc) : null;
-
         // Load dot color
         ColorOption dotColorOption = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getNotificationDotColor());
         int dotColor = dotColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
@@ -749,9 +745,11 @@ public class DeviceProfile {
         int countColor = counterColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
 
         // This is done last, after iconSizePx is calculated above.
-        mDotRendererWorkSpace = createDotRenderer(themeManager, iconSizePx, dotRendererCache, showNotificationCount, typeface, dotColor, countColor);
+        mDotRendererWorkSpace = createDotRenderer(themeManager, iconSizePx, dotRendererCache,
+                showNotificationCount, dotColor, countColor);
         mDotRendererAllApps = createDotRenderer(themeManager,
-                getAllAppsProfile().getIconSizePx(), dotRendererCache, showNotificationCount, typeface, dotColor, countColor);
+                getAllAppsProfile().getIconSizePx(), dotRendererCache, showNotificationCount,
+                dotColor, countColor);
     }
 
     public DeviceProperties getDeviceProperties() {
@@ -790,32 +788,12 @@ public class DeviceProfile {
     }
 
     private static DotRenderer createDotRenderer(
-            @NonNull ThemeManager themeManager, int size, @NonNull SparseArray<DotRenderer> cache) {
+            @NonNull ThemeManager themeManager, int size, @NonNull SparseArray<DotRenderer> cache,
+            boolean showNotificationCount, int dotColor, int countColor) {
         DotRenderer renderer = cache.get(size);
         if (renderer == null) {
-            renderer = new DotRenderer(
-                    size,
-                    themeManager.getIconShape().getPath(DEFAULT_DOT_SIZE),
-                    DEFAULT_DOT_SIZE);
-            cache.put(size, renderer);
-        }
-        return renderer;
-    }
-
-    // Lawnchair
-    private static DotRenderer createDotRenderer(
-        @NonNull ThemeManager themeManager, int size, @NonNull SparseArray<DotRenderer> cache, boolean showNotificationCount, Typeface typeface, int dotColor, int countColor) {
-        DotRenderer renderer = cache.get(size);
-
-        if (renderer == null) {
-            renderer = new DotRenderer(
-                size,
-                themeManager.getIconShape().getPath(DEFAULT_DOT_SIZE),
-                DEFAULT_DOT_SIZE,
-                showNotificationCount,
-                typeface,
-                dotColor,
-                countColor);
+            renderer = new DotRenderer(size, themeManager.getIconShape().getPath(DEFAULT_DOT_SIZE),
+                    DEFAULT_DOT_SIZE, showNotificationCount, dotColor, countColor);
             cache.put(size, renderer);
         }
         return renderer;
@@ -1114,8 +1092,10 @@ public class DeviceProfile {
             iconDrawablePaddingPx = 0;
             cellHeightPx = getIconSizeWithOverlap(iconSizePx);
             maxIconTextLineCount = 0;
-            // TODO(420933882) Group all modifications of AllAppsProfile in one place
-            mAllAppsProfile = AllAppsProfile.Factory.autoResizeAllAppsCells(getAllAppsProfile());
+            // Do not replace an icon-only drawer's row height with workspace text metrics.
+            if (mTextFactors.getAllAppsIconTextSizeFactor() != 0f) {
+                mAllAppsProfile = AllAppsProfile.Factory.autoResizeAllAppsCells(getAllAppsProfile());
+            }
         }
     }
 
@@ -1381,7 +1361,10 @@ public class DeviceProfile {
             hideWorkspaceLabelsIfNotEnoughSpace();
         }
 
-        if (inv.enableTwoLinesInAllApps
+        if (mTextFactors.getAllAppsIconTextSizeFactor() == 0f) {
+            mAllAppsProfile = getAllAppsProfile().withoutLabels(
+                    pxFromDp(4, mMetrics), pxFromDp(48, mMetrics));
+        } else if (inv.enableTwoLinesInAllApps
                 && !(mIsResponsiveGrid && getAllAppsProfile().getMaxAllAppsTextLineCount() == 2)) {
             // Add extra textHeight to the existing allAppsCellHeight.
             mAllAppsProfile = getAllAppsProfile().copyWithCellHeightPx(

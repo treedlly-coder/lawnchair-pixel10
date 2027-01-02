@@ -54,18 +54,15 @@ public class ExtendedEditText extends EditText {
     public ExtendedEditText(Context context) {
         // ctor chaining breaks the touch handling
         super(context);
-        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public ExtendedEditText(Context context, AttributeSet attrs) {
         // ctor chaining breaks the touch handling
         super(context, attrs);
-        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public ExtendedEditText(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
     }
 
     public void setOnBackKeyListener(OnBackKeyListener listener) {

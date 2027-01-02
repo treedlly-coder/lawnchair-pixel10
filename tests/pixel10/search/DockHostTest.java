@@ -86,6 +86,26 @@ public final class DockHostTest {
 
         dock.child.tap();
         id = bind();
+        var pending = new Bundle();
+        dock.savePending(pending);
+        dock.onDetachedFromWindow();
+        dock = new GoogleSearchDock(launcher);
+        dock.width = 0;
+        dock.restorePending(pending, launcher.request);
+        dock.onAttachedToWindow();
+        self.hosts.put(id, self.current);
+        result(Activity.RESULT_OK, null);
+        assert ((AppWidgetHostView) dock.child).size == null;
+        dock.width = 900;
+        dock.onSizeChanged(900, 192, 0, 0);
+        mounted(id);
+        assert ((AppWidgetHostView) dock.child).size.w() == 300;
+        dock.width = 810;
+        dock.onSizeChanged(810, 192, 900, 192);
+        assert ((AppWidgetHostView) dock.child).size.w() == 270;
+        self.hosts.clear();
+        AppWidgetHost.latest.change();
+        id = bind();
         recreate(true);
         assert id == AppWidgetHost.lastId;
         self.hosts.put(id, self.current);

@@ -71,9 +71,6 @@ public class WidgetsBottomSheet extends BaseWidgetSheet {
     protected void onFinishInflate() {
         super.onFinishInflate();
         mContent = findViewById(R.id.widgets_bottom_sheet);
-        TextView mTitle = findViewById(R.id.title);
-
-        mTitle.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         mContent.setBackground(DrawableTokens.WidgetsBottomSheetBackground.resolve(getContext()));
     }

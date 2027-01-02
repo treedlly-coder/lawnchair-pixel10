@@ -44,7 +44,6 @@ allprojects {
         }
         dependencies {
             implementation libs.androidx.core.ktx
-            implementation libs.androidx.core.animation
         }
     }
 
@@ -118,8 +117,8 @@ allprojects {
 }
 
 // Source archives can be built without a Git checkout.
-final def buildCommit = "a64f523+pixelchair.0.8.0"
-final def versionDisplayName = "0.8.0"
+final def buildCommit = "a64f523+pixelchair.0.9.0"
+final def versionDisplayName = "0.9.0"
 final def quickstepMinSdk = "37"
 final def quickstepMaxSdk = "37"
 
@@ -127,7 +126,7 @@ android {
     namespace = "com.android.launcher3"
     defaultConfig {
         ndk { abiFilters "arm64-v8a" }
-        versionCode = 800
+        versionCode = 900
         versionName = "${versionDisplayName}"
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "COMMIT_HASH", "\"${buildCommit}\""
@@ -343,8 +342,8 @@ dependencies {
     withQuickstepImplementation projects.flags
     withQuickstepImplementation projects.dagger
     withQuickstepImplementation projects.concurrent
-//    withQuickstepImplementation projects.compose
     withQuickstepImplementation projects.modules.widgetpicker
+    implementation libs.androidx.core.animation
     implementation libs.androidx.dynamicanimation
 
     implementation fileTree(dir: FRAMEWORK_PREBUILTS_DIR, include: 'WindowManager-Shell-16.jar')
@@ -394,15 +393,13 @@ dependencies {
     implementation libs.androidx.window
 
     ksp libs.dagger.compiler
-    implementation libs.dagger.hilt.android
-    ksp libs.dagger.hilt.compiler
+    implementation libs.dagger
 
     implementation libs.google.guava
 }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
-    arg("dagger.hilt.disableModulesHaveInstallInCheck", "true")
 }
 
 

@@ -26,8 +26,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PathMeasure;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.util.Log;
 import android.view.ViewDebug;
 import androidx.annotation.ColorInt;
@@ -61,25 +59,23 @@ public class DotRenderer {
     private final float[] mRightDotPosition;
     private final float[] mLeftDotPosition;
 
-    private boolean mDisplayCount;
+    private final boolean mDisplayCount;
     
     // Lawnchair
     @ColorInt
-    private int mColor;
+    private final int mColor;
     @ColorInt
-    private int mCounterColor;
+    private final int mCounterColor;
     private final Rect mTextRect = new Rect();
 
     private static final int MIN_DOT_SIZE = 1;
     
-    /**
-     * AOSP's dot renderer with Lawnchair related change to show notification count on a dot.
-     *
-     * @param iconSizePx
-     * @param iconShapePath
-     * @param pathSize
-     */
-    public DotRenderer(int iconSizePx, Path iconShapePath, int pathSize, Boolean displayCount, Typeface typeface, @ColorInt int color, @ColorInt int counterColor) {
+    public DotRenderer(int iconSizePx, Path iconShapePath, int pathSize) {
+        this(iconSizePx, iconShapePath, pathSize, false, 0, 0);
+    }
+
+    public DotRenderer(int iconSizePx, Path iconShapePath, int pathSize, boolean displayCount,
+            @ColorInt int color, @ColorInt int counterColor) {
         mDisplayCount = displayCount;
         mColor = color;
         mCounterColor = counterColor;
@@ -100,32 +96,6 @@ public class DotRenderer {
         
         mTextPaint.setTextSize(size * 0.65f);
         mTextPaint.setTextAlign(Paint.Align.LEFT);
-        mTextPaint.setTypeface(typeface);
-    }
-
-
-    /**
-     * AOSP's dot renderer. To use notification count on the dot see {@link #DotRenderer(int, Path, int, Boolean, Typeface, int, int)}
-     * 
-     * @param iconSizePx 
-     * @param iconShapePath
-     * @param pathSize
-     */
-    public DotRenderer(int iconSizePx, Path iconShapePath, int pathSize) {
-        int size = Math.round(SIZE_PERCENTAGE * iconSizePx);
-        if (size <= 0) {
-            size = MIN_DOT_SIZE;
-        }
-        ShadowGenerator.Builder builder = new ShadowGenerator.Builder(Color.TRANSPARENT);
-        builder.ambientShadowAlpha = 88;
-        mBackgroundWithShadow = builder.setupBlurForSize(size).createPill(size, size);
-        mCircleRadius = builder.radius;
-
-        mBitmapOffset = -mBackgroundWithShadow.getHeight() * 0.5f; // Same as width.
-
-        // Find the points on the path that are closest to the top left and right corners.
-        mLeftDotPosition = getPathPoint(iconShapePath, pathSize, -1);
-        mRightDotPosition = getPathPoint(iconShapePath, pathSize, 1);
     }
 
     private static float[] getPathPoint(Path path, float size, float direction) {
@@ -209,39 +179,8 @@ public class DotRenderer {
         canvas.restore();
     }
 
-    /**
-     * Draw a circle on top of the canvas according to the given params.
-     * 
-     * This is the original AOSP method without notification count feature. To use it with count see {@link #draw(Canvas, DrawParams, int)}
-     */
     public void draw(Canvas canvas, DrawParams params) {
-        if (params == null) {
-            Log.e(TAG, "Invalid null argument(s) passed in call to draw.");
-            return;
-        }
-        canvas.save();
-
-        Rect iconBounds = params.iconBounds;
-        float[] dotPosition = params.leftAlign ? mLeftDotPosition : mRightDotPosition;
-        float dotCenterX = iconBounds.left + iconBounds.width() * dotPosition[0];
-        float dotCenterY = iconBounds.top + iconBounds.height() * dotPosition[1];
-
-        // Ensure dot fits entirely in canvas clip bounds.
-        Rect canvasBounds = canvas.getClipBounds();
-        float offsetX = params.leftAlign
-                ? Math.max(0, canvasBounds.left - (dotCenterX + mBitmapOffset))
-                : Math.min(0, canvasBounds.right - (dotCenterX - mBitmapOffset));
-        float offsetY = Math.max(0, canvasBounds.top - (dotCenterY + mBitmapOffset));
-
-        // We draw the dot relative to its center.
-        canvas.translate(dotCenterX + offsetX, dotCenterY + offsetY);
-        canvas.scale(params.scale, params.scale);
-
-        mCirclePaint.setColor(Color.BLACK);
-        canvas.drawBitmap(mBackgroundWithShadow, mBitmapOffset, mBitmapOffset, mCirclePaint);
-        mCirclePaint.setColor(params.dotColor);
-        canvas.drawCircle(0, 0, mCircleRadius, mCirclePaint);
-        canvas.restore();
+        draw(canvas, params, 0);
     }
 
     /**

@@ -29,7 +29,6 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <style name="HomeSettings.PreferenceTheme" parent="@style/PreferenceThemeOverlay">
@@ -39,7 +38,6 @@
         <item name="preferenceScreenStyle">@style/HomeSettings.PreferenceScreenStyle</item>
         <item name="preferenceStyle">@style/HomeSettings.PreferenceStyle</item>
         <item name="switchPreferenceStyle">@style/HomeSettings.SwitchPreferenceStyle</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <style name="HomeSettings.CategoryStyle" parent="@style/Preference.Category.Material">
@@ -64,13 +62,10 @@
 
     <style name="HomeSettings.PreferenceTitle"
             parent="@android:style/TextAppearance.Material.Subhead">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">20sp</item>
     </style>
 
-    <style name="HomeSettings.CategoryTitle" parent="@android:style/TextAppearance.Material.Body2">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+    <style name="HomeSettings.CategoryTitle" parent="@android:style/TextAppearance.Material.Body2" />
 
     <style name="HomeSettings.CollapsingToolbar" parent="@style/Theme.MaterialComponents.DayNight">
         <item name="colorAccent">@color/home_settings_header_accent</item>
@@ -81,12 +76,10 @@
 
     <style name="HomeSettings.CollapsedToolbarTitle"
             parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">20sp</item>
     </style>
 
     <style name="HomeSettings.ExpandedToolbarTitle" parent="HomeSettings.CollapsedToolbarTitle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">36sp</item>
     </style>
 </resources>

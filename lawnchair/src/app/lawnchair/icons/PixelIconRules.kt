@@ -21,18 +21,18 @@ internal class PixelIconRule(
         if (preferBundled) ":p$scalePercent" else ""
 }
 
-private val rail = PixelIconRule(R.drawable.p10_v3_rail, 0x01A7F7, "29fbe3a4cefc6fdf", preferBundled = true)
+private val rail = PixelIconRule(R.drawable.p10_v3_rail, 0x01A7F7, "de65f5665c9a480e", preferBundled = true)
 private val telegram = PixelIconRule(R.drawable.p10_v3_telegram, 0x06A7BA, "18d0c934b8763aac", preferBundled = true)
 
 // Case-sensitive package matching only. Regional variants share artwork.
 internal val pixelIconRules = mapOf(
-    "com.autonavi.minimap" to PixelIconRule(R.drawable.p10_v3_amap, 0xF5F7F8, "5bd5ba554b0c7b67", preferBundled = true),
+    "com.autonavi.minimap" to PixelIconRule(R.drawable.p10_v3_amap, 0xF5F7F8, "b39123ab161635a8", preferBundled = true),
     "com.google.android.youtube" to PixelIconRule(R.drawable.p10_v3_youtube, 0xFF0808, "111cfbf7060a401f", preferBundled = true),
     "com.taobao.taobao" to PixelIconRule(R.drawable.p10_v3_taobao, 0xFF5300, "b4f38181bc4a03c7", preferBundled = true),
     "com.openai.chatgpt" to PixelIconRule(R.drawable.p10_v3_chatgpt, 0xFFFFFF, "8156bf7fc803aa33", preferBundled = true),
     "com.tencent.mobileqq" to PixelIconRule(R.drawable.p10_v3_qq, 0x18A7F0, "a9e7d574a76a897d", preferBundled = true),
-    "deepal.com.cn.app" to PixelIconRule(R.drawable.p10_v3_deepal, 0x22282F, "90336ae458433b19", preferBundled = true),
-    "com.google.earth" to PixelIconRule(R.drawable.p10_v3_earth, 0x4B83ED, "544482ff98f0120b", preferBundled = true),
+    "deepal.com.cn.app" to PixelIconRule(R.drawable.p10_v3_deepal, 0x22282F, "7e74e9076dfbe930", preferBundled = true),
+    "com.google.earth" to PixelIconRule(R.drawable.p10_v3_earth, 0x447DE6, "6b51b1785a8c510a", preferBundled = true),
     "com.eg.android.AlipayGphone" to PixelIconRule(R.drawable.p10_v3_alipay, 0x1677FF, "49c1860de17235b7", 114, true),
     "com.kanlixiang.android" to PixelIconRule(R.drawable.p10_v3_ideal, 0x171717, "84f88b2c0b5b1d70"),
     "cn.samsclub.app" to PixelIconRule(R.drawable.p10_v3_sams, 0x002E7E, "91ac8e008b94bec4"),
@@ -40,11 +40,12 @@ internal val pixelIconRules = mapOf(
     "com.chinarailway.globalticketing" to rail,
     "com.chinamworld.bocmbci" to PixelIconRule(R.drawable.p10_v3_boc, 0xFDF9F3, "03ff3e91d2661587"),
     "com.icbc" to PixelIconRule(R.drawable.p10_v3_icbc, 0xBB0E14, "0204e27c26a9ae9a"),
-    "com.spotify.music" to PixelIconRule(R.drawable.p10_v3_spotify, 0x1ED760, "28a2f5c7d04daaa9"),
+    "notion.id" to PixelIconRule(R.drawable.p10_v3_notion, 0xF9F4EE, "16f93a151f8389d9", preferBundled = true),
+    "com.spotify.music" to PixelIconRule(R.drawable.p10_v3_spotify, 0x41BF71, "18475c893acf2fbf", preferBundled = true),
     "org.telegram.messenger" to telegram,
     "org.telegram.messenger.web" to telegram,
     "com.valvesoftware.android.steam.community" to PixelIconRule(R.drawable.p10_v3_steam, 0x135F91, "923430b1665627d4"),
-    "com.tencent.weread" to PixelIconRule(R.drawable.p10_v3_weread, 0x91CFFE, "67e6d31d3b01ac4a"),
+    "com.tencent.weread" to PixelIconRule(R.drawable.p10_v3_weread, 0x83CFFE, "8db98991d9a5246e", preferBundled = true),
     "com.xiaomi.smarthome" to PixelIconRule(R.drawable.p10_v3_mi, 0x19CA8B, "722b13a1c65413a1"),
 )
 

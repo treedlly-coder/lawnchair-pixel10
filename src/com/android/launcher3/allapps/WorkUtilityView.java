@@ -146,7 +146,6 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
         int onPrimaryColor = ColorTokens.TextColorPrimaryInverse.resolveColor(getContext());
         mPauseText.setTextColor(onPrimaryColor);
         mWorkIcon.setImageTintList(ColorStateList.valueOf(onPrimaryColor));
-        mPauseText.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
 
         mSchedulerButton.setBackground(DrawableTokens.WorkSchedulerBackground.resolve(getContext()));
         mSchedulerButton.setImageTintList(ColorStateList.valueOf(onPrimaryColor));

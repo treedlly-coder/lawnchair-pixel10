@@ -1,5 +1,4 @@
 """Single-language, package continuity and runtime cleanup checks for PixelChair."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -60,7 +59,7 @@ def check_apk(apk, tools, label):
         return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
     info = dump("badging")
     assert f"application-label:'{label}'" in info, label
-    assert "versionCode='800' versionName='0.8.0'" in info
+    assert "versionCode='900' versionName='0.9.0'" in info
     locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
     assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
     manifest = dump("xmltree", "--file", "AndroidManifest.xml")
@@ -72,11 +71,12 @@ def check_apk(apk, tools, label):
                       "APPWIDGET_HOST_RESTORED", "rikka.shizuku", "EXPAND_STATUS_BAR"):
         assert forbidden not in manifest, forbidden
     with ZipFile(apk) as z:
-        fonts = [path for path in z.namelist() if path.lower().endswith((".ttf", ".otf"))]
-        digest = "d353d39e948f6f826a9db6cf86ee93a68c435fc7133c33fbf29ff9d0e2edd2c0"
-        assert len(fonts) == 1 and hashlib.sha256(z.read(fonts[0])).hexdigest() == digest, fonts
-        assert b"SIL Open Font License" in z.read("assets/licenses/sarasa-ui-sc.txt")
-        print("PASS bundled Sarasa UI SC and OFL, removed permissions and platform backup disabled")
+        fonts = [path for path in z.namelist()
+                 if path.lower().endswith((".ttf", ".otf", ".ttc", ".woff", ".woff2"))
+                 or "sarasa" in path.lower()]
+        assert not fonts, fonts
+        assert not re.search(r"resource 0x[0-9a-fA-F]+ font/", dump("resources"))
+        print("PASS system fonts only, removed permissions and platform backup disabled")
         libs = {(s["groupId"], s["artifactId"]) for s in json.loads(z.read("assets/licenses.json"))}
         assert not any(group.startswith(("com.github.topjohnwu.libsu", "dev.rikka.shizuku",
                                          "com.kieronquinn.smartspacer")) for group, _ in libs)

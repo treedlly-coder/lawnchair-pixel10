@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.google.ksp)
 }
 
 android {
@@ -24,15 +23,11 @@ addFrameworkJar('framework-16.jar')
 compileOnlyCommonJars()
 
 dependencies {
-    implementation libs.dagger.hilt.android
-    ksp libs.dagger.hilt.compiler
+    implementation libs.androidx.core.animation
+    implementation libs.javax.inject
     implementation libs.androidx.dynamicanimation
     compileOnly projects.iconloaderlib
     compileOnly projects.msdllib
     compileOnly projects.flags
     compileOnly projects.utils
-}
-
-ksp {
-    arg("dagger.hilt.disableModulesHaveInstallInCheck", "true")
 }

@@ -64,7 +64,6 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
 //            background.setDrawableByLayerId(android.R.id.mask, DrawableTokens.AllAppsTabsMaskDrawable.resolve(getContext()));
             tab.setBackground(DrawableTokens.AllAppsTabsBackground.resolve(getContext()));
             tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
-            tab.setTypeface(getResources().getFont(R.font.sarasa_ui_sc));
         }
     }
 

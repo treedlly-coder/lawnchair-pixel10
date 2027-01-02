@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384">
+  <defs>
+    <linearGradient id="sky" x2=".46" y2=".86">
+      <stop stop-color="#37bcfe"/><stop offset="1" stop-color="#049dfe"/>
+    </linearGradient>
+    <linearGradient id="bubble" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f5f9fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="384" height="384" fill="url(#sky)"/>
+  <path fill="url(#bubble)" fill-rule="evenodd" d="
+      M289 164C318 164 341 183 341 205S318 248 289 248Q279 248 270 245L253 254L257 239
+      C245 232 237 220 237 205C237 183 260 164 289 164Z
+      M265 193a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z
+      M299 193a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z"/>
+  <!-- One continuous white base. The book has no lower edge inside the launcher mask. -->
+  <path fill="#fff" d="M0 293H158C176 293 190 306 192 323C194 306 208 293 226 293H384V384H0Z"/>
+</svg>

@@ -5843,7 +5843,7 @@ SPLcom/android/launcher3/DeviceProfile;-><init>(Landroid/content/Context;Lcom/an
 SPLcom/android/launcher3/DeviceProfile;->calculateAndSetWorkspaceVerticalPadding(Landroid/content/Context;Lcom/android/launcher3/InvariantDeviceProfile;I)V
 SPLcom/android/launcher3/DeviceProfile;->calculateCellHeight(III)I
 SPLcom/android/launcher3/DeviceProfile;->calculateCellWidth(III)I
-SPLcom/android/launcher3/DeviceProfile;->createDotRenderer(Lcom/android/launcher3/graphics/ThemeManager;ILandroid/util/SparseArray;ZLandroid/graphics/Typeface;II)Lcom/android/launcher3/icons/DotRenderer;
+SPLcom/android/launcher3/DeviceProfile;->createDotRenderer(Lcom/android/launcher3/graphics/ThemeManager;ILandroid/util/SparseArray;ZII)Lcom/android/launcher3/icons/DotRenderer;
 SPLcom/android/launcher3/DeviceProfile;->getAllAppsIconStartMargin(Landroid/content/Context;)I
 SPLcom/android/launcher3/DeviceProfile;->getAllAppsProfile()Lcom/android/launcher3/deviceprofile/AllAppsProfile;
 SPLcom/android/launcher3/DeviceProfile;->getCellContentHeight(I)I
@@ -7898,7 +7898,7 @@ SPLcom/android/launcher3/icons/ColorExtractor;-><clinit>()V
 SPLcom/android/launcher3/icons/ColorExtractor;-><init>()V
 HSPLcom/android/launcher3/icons/ColorExtractor;->findDominantColorByHue(Landroid/graphics/Bitmap;)I
 Lcom/android/launcher3/icons/DotRenderer;
-SPLcom/android/launcher3/icons/DotRenderer;-><init>(ILandroid/graphics/Path;ILjava/lang/Boolean;Landroid/graphics/Typeface;II)V
+SPLcom/android/launcher3/icons/DotRenderer;-><init>(ILandroid/graphics/Path;IZII)V
 SPLcom/android/launcher3/icons/DotRenderer;->getPathPoint(Landroid/graphics/Path;FF)[F
 Lcom/android/launcher3/icons/DotRenderer$DrawParams;
 SPLcom/android/launcher3/icons/DotRenderer$DrawParams;-><init>()V

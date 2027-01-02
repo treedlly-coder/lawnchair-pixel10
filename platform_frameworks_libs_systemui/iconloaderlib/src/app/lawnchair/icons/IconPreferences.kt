@@ -77,4 +77,4 @@ fun drawableToBitmap(drawable: Drawable): Bitmap {
     return bitmap
 }
 
-fun Context.iconRelief(): Int = IconRelief.normalize(prefs.getInt(IconRelief.PREF, IconRelief.FLOATING))
+fun Context.iconRelief(): Int = IconRelief.normalize(prefs.getInt(IconRelief.PREF, IconRelief.LIGHT))

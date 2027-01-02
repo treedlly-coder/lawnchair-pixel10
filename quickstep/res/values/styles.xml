@@ -18,9 +18,7 @@
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
 
     <style name="TextAppearance.GestureTutorial"
-        parent="@android:style/Theme.DeviceDefault.DayNight">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
-    </style>
+        parent="@android:style/Theme.DeviceDefault.DayNight" />
 
     <style name="TextAppearance.GestureTutorial.CallToAction"
         parent="@android:style/Theme.DeviceDefault.DayNight" />
@@ -44,7 +42,6 @@
         parent="TextAppearance.GestureTutorial">
         <item name="android:gravity">start</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:letterSpacing">0.03</item>
         <item name="android:textSize">36sp</item>
         <item name="android:lineHeight">44sp</item>
@@ -81,7 +78,6 @@
     <style name="TextAppearance.GestureTutorial.Dialog.Title"
         parent="TextAppearance.GestureTutorial.Feedback.Title">
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:lineHeight">32sp</item>
         <item name="android:textSize">24sp</item>
     </style>
@@ -90,7 +86,6 @@
         parent="TextAppearance.GestureTutorial">
         <item name="android:gravity">start</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:letterSpacing">0.03</item>
         <item name="android:textSize">14sp</item>
         <item name="android:lineHeight">20sp</item>
@@ -105,7 +100,6 @@
     <style name="TextAppearance.GestureTutorial.Dialog.Subtitle"
         parent="TextAppearance.GestureTutorial.Feedback.Subtitle">
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:letterSpacing">0.025</item>
         <item name="android:lineHeight">20sp</item>
         <item name="android:textSize">14sp</item>
@@ -130,7 +124,6 @@
         <item name="android:letterSpacing">0.02</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <style name="TextAppearance.GestureTutorial.ButtonLabel.Home"
@@ -166,7 +159,6 @@
     <style name="TextAppearance.GestureTutorial.MainTitle"
         parent="TextAppearance.GestureTutorial">
         <item name="android:textSize">36sp</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
     </style>
 
     <style name="TextAppearance.GestureTutorial.MainTitle.Home"
@@ -203,7 +195,6 @@
         parent="TextAppearance.GestureTutorial.Subtitle">
         <item name="android:textSize">16sp</item>
         <item name="android:letterSpacing">0.02</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textColor">?attr/tutorialSubtitle</item>
     </style>
 
@@ -235,7 +226,6 @@
     </style>
 
     <style name="OverviewActionButton" parent="@android:style/Widget.DeviceDefault.Button.Borderless">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:maxHeight">@dimen/overview_actions_height</item>
         <item name="android:paddingVertical">4dp</item>
         <item name="android:paddingHorizontal">@dimen/overview_actions_button_horizontal_padding
@@ -263,7 +253,6 @@
     </style>
 
     <style name="TaskbarEdu.Button.Done" parent="@android:style/Widget.Material.Button">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:background">@drawable/button_taskbar_edu_colored</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textSize">16sp</item>
@@ -272,18 +261,15 @@
 
     <style name="TextAppearance.TaskbarEduTooltip.Title" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">24sp</item>
     </style>
 
     <style name="TextAppearance.TaskbarEduTooltip.Subtext" parent="android:TextAppearance.Material.Body1">
         <item name="android:layout_marginTop">16dp</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">14sp</item>
     </style>
 
     <style name="KeyboardQuickSwitchText">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="lineHeight">20sp</item>
@@ -334,7 +320,6 @@
     </style>
 
     <style name="IconAppChipMenuTextStyle">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">@dimen/task_thumbnail_icon_menu_text_size</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:includeFontPadding">false</item>
@@ -344,18 +329,15 @@
 
     <style name="TextAppearance.Nudge.Title" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">24sp</item>
     </style>
 
     <style name="TextAppearance.Nudge.Subtext" parent="android:TextAppearance.Material.Body1">
         <item name="android:layout_marginTop">16dp</item>
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:textSize">14sp</item>
     </style>
 
     <style name="Nudge.Button.Primary" parent="@android:style/Widget.Material.Button">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:background">@drawable/button_nudge_colored</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textSize">16sp</item>
@@ -363,7 +345,6 @@
     </style>
 
     <style name="Nudge.Button.Secondary" parent="@android:style/Widget.Material.Button">
-        <item name="android:fontFamily">@font/sarasa_ui_sc</item>
         <item name="android:background">@drawable/button_nudge_colored</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textSize">16sp</item>
