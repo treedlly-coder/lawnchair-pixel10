@@ -44,7 +44,7 @@ public final class IconReliefTest {
     public static void main(String[] args) throws Exception {
         assert IconRelief.normalize(999) == IconRelief.LIGHT;
         for (int style = 0; style <= 2; style++) assert IconRelief.normalize(style) == style;
-        assert IconRelief.suffix(1).equals("|relief2:1");
+        assert IconRelief.suffix(1).equals("|relief3:1");
         assert !IconRelief.suffix(0).equals(IconRelief.suffix(1));
         assert !IconRelief.suffix(1).equals(IconRelief.suffix(2));
         int n = 100;
@@ -60,6 +60,9 @@ public final class IconReliefTest {
         int[] light = run(fx, 1, plate, foreground);
         int[] full = run(fx, 2, plate, foreground);
         assert full[5050] == plate[5050];
+        assert ((light[110] >> 16) & 255) > ((light[189] >> 16) & 255) : "key light direction";
+        assert (light[5081] & 255) < (light[5018] & 255) : "directional cast";
+        assert (full[5081] & 255) == (full[5018] & 255) : "strong preset changed";
         assert (full[150] & 255) > (light[150] & 255);
         assert (full[7450] & 255) < (light[7450] & 255);
         assert (full[7450] & 255) < (full[7410] & 255);
@@ -70,12 +73,16 @@ public final class IconReliefTest {
         assert run(fx, 2, screen, screen)[5050] == plate[0] : "shadow inside printed glyph";
         int[] blank = new int[n * n];
         Arrays.fill(blank, 0xffffffff);
+        int[] porcelain = run(fx, 1, blank, blank);
+        assert (porcelain[9950] & 255) >= 247 : "grey fringe on white";
         run(fx, 2, blank, blank);
         assert Arrays.stream(fx.mask).sum() == 0;
         assert Arrays.equals(full, run(fx, 2, plate, foreground)) : "stale workspace";
         for (int size : new int[]{1, 11, 12, 35, 64, 143, 192, 512}) {
             int[] noise = new Random(size).ints(size*size).toArray();
-            run(new IconRelief(size), 2, noise, noise);
+            var workspace = new IconRelief(size);
+            run(workspace, 1, noise, noise);
+            run(workspace, 2, noise, noise);
         }
         // The last row of the glyph sits directly above the illustrated base in a small
         // preview. Neither a bevel nor an offset blur should leak past the mask boundary.

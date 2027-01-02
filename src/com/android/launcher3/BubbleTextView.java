@@ -678,14 +678,16 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 && shouldIgnoreTouchDown(event.getX(), event.getY())) {
             return false;
         }
+        boolean handled = super.onTouchEvent(event);
         if (isLongClickable()) {
-            super.onTouchEvent(event);
             mLongPressHelper.onTouchEvent(event);
-            // Keep receiving the rest of the events
-            return true;
-        } else {
-            return super.onTouchEvent(event);
+            handled = true;
         }
+        // A scroll/drag taking over a pressed icon should never play the tap rebound.
+        if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            clearPressedIconState();
+        }
+        return handled;
     }
 
     /**
@@ -712,6 +714,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         super.onVisibilityAggregated(isVisible);
         if (mIcon != null) {
             mIcon.setVisible(isVisible, false);
+            if (!isVisible) {
+                mIcon.resetScale();
+            }
         }
     }
 
@@ -1346,6 +1351,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Sets the icon for this view based on the layout direction.
      */
     protected void setIcon(FastBitmapDrawable icon) {
+        if (mIcon != null && mIcon != icon) {
+            mIcon.resetScale();
+        }
         if (mIsIconVisible) {
             applyCompoundDrawables(icon);
         }

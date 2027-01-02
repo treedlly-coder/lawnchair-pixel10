@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A4. Only the middle 320 units are normally visible through the adaptive mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="480" android:viewportHeight="480">
+    <path android:pathData="M190,292L218,300L190,346Q184,355 177,350Q172,346 175,339Z M270,301L298,293L316,339Q319,347 313,350Q306,354 301,347Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="240" android:startY="301" android:endX="240" android:endY="337"
+                android:startColor="#DADFF2" android:centerColor="#F5F6FD" android:endColor="#FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M157,214C152,195 162,181 180,181C195,181 203,190 207,202L217,233C222,249 230,254 247,254H308C325,254 335,264 335,280C335,296 324,306 308,306H220C195,306 181,294 174,270Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="190" android:startY="180" android:endX="260" android:endY="308"
+                android:startColor="#FFFFFF" android:endColor="#F8F8FF" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M175,132H193C202,132 207,138 207,147V160C207,170 202,175 193,175H175C165,175 160,170 160,160V147C160,138 165,132 175,132Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="167" android:startY="132" android:endX="195" android:endY="175"
+                android:startColor="#FFE539" android:endColor="#FFC82D" />
+        </aapt:attr>
+    </path>
+</vector>

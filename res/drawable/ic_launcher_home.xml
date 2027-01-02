@@ -16,11 +16,8 @@
      Modifications copyright 2021, Lawnchair
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background>
-        <bitmap android:src="@mipmap/ic_launcher_home_background" />
-    </background>
-    <foreground>
-        <bitmap android:src="@mipmap/ic_launcher_home_foreground"/>
-    </foreground>
-    <monochrome android:drawable="@drawable/ic_launcher_home_monochrome"/>
+    <background android:drawable="@drawable/pixelchair_plate" />
+    <foreground android:drawable="@drawable/pixelchair_seat" />
+    <!-- Android tints the alpha silhouette of the same vector for themed icons. -->
+    <monochrome android:drawable="@drawable/pixelchair_seat" />
 </adaptive-icon>

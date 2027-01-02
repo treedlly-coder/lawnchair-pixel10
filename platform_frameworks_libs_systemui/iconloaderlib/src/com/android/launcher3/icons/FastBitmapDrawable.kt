@@ -17,6 +17,7 @@ package com.android.launcher3.icons
 
 import android.R
 import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -31,9 +32,9 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Drawable.Callback
 import android.util.FloatProperty
-import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
+import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.ColorUtils
@@ -157,13 +158,14 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
     }
 
     fun resetScale() {
+        if (scaleAnimation == null && scale == 1f) return
         scaleAnimation?.cancel()
         scaleAnimation = null
         scale = 1f
         invalidateSelf()
     }
 
-    fun getAnimatedScale(): Float = if (scaleAnimation == null) 1f else scale
+    fun getAnimatedScale(): Float = scale
 
     override fun getIntrinsicWidth(): Int = bitmapInfo.icon.width
 
@@ -176,8 +178,12 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
     override fun isStateful(): Boolean = true
 
     public override fun onStateChange(state: IntArray): Boolean {
-        if (!isAnimationEnabled) {
-            return false
+        if (!isAnimationEnabled || !ValueAnimator.areAnimatorsEnabled()) {
+            if (!isPressed && !isHovered && scale == 1f && scaleAnimation == null) return false
+            isPressed = false
+            isHovered = false
+            resetScale()
+            return true
         }
 
         var isPressed = false
@@ -192,8 +198,10 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
             }
         }
         if (this.isPressed != isPressed || this.isHovered != isHovered) {
+            // Retarget from the currently drawn frame, including a quick second tap.
             scaleAnimation?.cancel()
-
+            scaleAnimation = null
+            val pressChanged = isPressed != this.isPressed
             val endScale =
                 when {
                     isPressed -> PRESSED_SCALE
@@ -204,15 +212,16 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
                 if (isVisible) {
                     scaleAnimation =
                         ObjectAnimator.ofFloat(this, SCALE, endScale).apply {
-                            duration =
-                                if (isPressed != this@FastBitmapDrawable.isPressed)
-                                    CLICK_FEEDBACK_DURATION.toLong()
-                                else HOVER_FEEDBACK_DURATION.toLong()
-
-                            interpolator =
-                                if (isPressed != this@FastBitmapDrawable.isPressed)
-                                    (if (isPressed) ACCEL else DEACCEL)
-                                else HOVER_EMPHASIZED_DECELERATE_INTERPOLATOR
+                            duration = when {
+                                !pressChanged -> HOVER_FEEDBACK_DURATION
+                                isPressed -> CLICK_FEEDBACK_DURATION
+                                else -> RELEASE_FEEDBACK_DURATION
+                            }.toLong()
+                            interpolator = when {
+                                !pressChanged -> HOVER_EMPHASIZED_DECELERATE_INTERPOLATOR
+                                isPressed || isHovered -> PRESS
+                                else -> RELEASE
+                            }
                         }
                     scaleAnimation?.start()
                 } else {
@@ -293,12 +302,12 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
     }
 
     companion object {
-        private val ACCEL: Interpolator = AccelerateInterpolator()
-        private val DEACCEL: Interpolator = DecelerateInterpolator()
+        private val PRESS: Interpolator = DecelerateInterpolator()
+        private val RELEASE: Interpolator = OvershootInterpolator(1.5f)
         private val HOVER_EMPHASIZED_DECELERATE_INTERPOLATOR: Interpolator =
             PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
 
-        @VisibleForTesting const val PRESSED_SCALE: Float = 1.1f
+        @VisibleForTesting const val PRESSED_SCALE: Float = 0.97f
 
         @VisibleForTesting const val HOVERED_SCALE: Float = 1.1f
         const val WHITE_SCRIM_ALPHA: Int = 138
@@ -307,7 +316,8 @@ open class FastBitmapDrawable(info: BitmapInfo?) : Drawable(), Callback {
         private const val DISABLED_BRIGHTNESS = 0.5f
         const val FULLY_OPAQUE: Int = 255
 
-        const val CLICK_FEEDBACK_DURATION: Int = 200
+        const val CLICK_FEEDBACK_DURATION: Int = 90
+        const val RELEASE_FEEDBACK_DURATION: Int = 165
         const val HOVER_FEEDBACK_DURATION: Int = 300
 
         // Animator and properties for the fast bitmap drawable's scale

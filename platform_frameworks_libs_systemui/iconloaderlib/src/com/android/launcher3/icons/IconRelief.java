@@ -32,7 +32,7 @@ public final class IconRelief {
     }
 
     public static String suffix(int style) {
-        return "|relief2:" + normalize(style);
+        return "|relief3:" + normalize(style);
     }
 
     private static int distance(int a, int b) {
@@ -170,12 +170,24 @@ public final class IconRelief {
         boolean dark = darkInk * 2 > samples;
         // A shadow alone disappears on navy and near-black backgrounds. Keep bright plates
         // subtle, raise contrast progressively on dark plates and add a narrow reflected rim.
-        int boost = surface == 0 ? 0 : Math.max(0, 144 - luminance / surface);
+        int plateLuma = surface == 0 ? 144 : luminance / surface;
+        int boost = Math.max(0, 144 - plateLuma);
+        int bright = high ? 0 : Math.max(0, plateLuma - 185);
         int castWeight = dark ? (high ? 72 : 54) : (high ? 116 : 78);
-        castWeight += boost / 4;
-        int rim = high ? boost / 4 : boost / 6;
-        int offset = n * Math.max(1, Math.round(n * (dark ? .78f : 1f) * (high ? .045f : .029f)));
-        int bevel = n * Math.max(1, Math.round(n / 110f));
+        castWeight += boost / 4 - bright / 5;
+        int rim = boost / 4;
+        // Light relief uses a soft upper-left key. Shift the cast down and to the right,
+        // limiting horizontal samples to the current row. Keep the strong preset vertical.
+        int dx = high ? 0 : Math.max(1, Math.round(n * .014f));
+        int dy = Math.max(1, Math.round(n * (dark ? .78f : 1f) * (high ? .045f : .029f)));
+        int offset = n * dy + dx;
+        int edge = Math.max(1, Math.round(n / 110f));
+        int bevel = n * edge;
+        int gloss = high ? 99 : 56 - bright / 3;
+        int floor = high ? 36 : 18 - bright / 6;
+        int bevelLight = high ? 78 : 46 - bright / 5;
+        int bevelShade = high ? 49 : 30 - bright / 7;
+        int horizontalStep = high ? 0 : 120 * 256 / (n - 1);
         // Limit the final blur as well as its source. Downsampling a small folder icon
         // otherwise lets the offset shadow bleed onto the illustrated white base.
         int rows = limit == 0 ? n : limit / n;
@@ -183,9 +195,8 @@ public final class IconRelief {
             float v = y / (n - 1f);
             float falloff = 1 - v;
             float top = falloff * falloff * falloff;
-            int shine = Math.round(top * top * (high ? 99 : 53));
-            int baseShade = rows != n ? 0
-                    : Math.round(v * v * v * (high ? 36 : 18));
+            int shine = Math.round(top * top * gloss);
+            int baseShade = rows != n ? 0 : Math.round(v * v * v * floor);
             for (int x = 0; x < n; x++, p++) {
                 int c = pixels[p];
                 int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
@@ -193,14 +204,22 @@ public final class IconRelief {
                 int free = 255 - ink;
                 int above = p >= bevel ? mask[p - bevel] : 0;
                 int below = p + bevel < mask.length ? mask[p + bevel] : 0;
-                int shadow = p >= offset ? blur[p - offset] : 0;
-                int light = (shine * free + Math.max(0, ink - above) * (high ? 78 : 48)) >> 8;
+                if (!high) {
+                    int leftInk = x >= edge ? mask[p - edge] : 0;
+                    int rightInk = x + edge < n ? mask[p + edge] : 0;
+                    above = (2 * above + leftInk) / 3;
+                    below = (2 * below + rightInk) / 3;
+                }
+                int shadow = y >= dy && x >= dx ? blur[p - offset] : 0;
+                int fromLeft = (high ? 256 : 316) - ((x * horizontalStep) >> 8);
+                int light = (((shine * fromLeft) >> 8) * free
+                        + Math.max(0, ink - above) * bevelLight) >> 8;
                 // Reduce the specular lift on black plates, keep highlights on the glyph.
-                if (ink < 40 && r + g + b < 160) light /= 3;
+                if (ink < 40 && r + g + b < 160) light /= high ? 3 : 2;
                 light += (Math.max(0, below - ink) * rim) >> 8;
                 int cast = shadow * castWeight + above * (high ? 26 : 19);
                 int shade = ((baseShade + (cast >> 8)) * free
-                        + Math.max(0, ink - below) * (high ? 49 : 34)) >> 8;
+                        + Math.max(0, ink - below) * bevelShade) >> 8;
                 // Multiplicative shadows retain local hue; slightly cooler in the penumbra.
                 int red = r + (((255 - r) * light - r * shade) >> 8);
                 int green = g + (((255 - g) * light - g * shade) >> 8);

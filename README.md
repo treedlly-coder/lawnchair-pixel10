@@ -1,10 +1,18 @@
-# PixelChair · 0.9.0
+# PixelChair · 0.9.1
 
-本项目面向运行 Android 17 的 Pixel 10 标准版，供个人测试。基于 [Lawnchair 16-dev](https://github.com/LawnchairLauncher/lawnchair/tree/a64f523f710d30f27eeb41d3fbc9bde0aed58879) 创建。本地分支为 `pixel10/0.9.0`，与上游包名分开。原有许可与作者说明见 [LICENSE.txt](LICENSE.txt) 和 [上游说明](README.upstream.md)。
+本项目面向运行 Android 17 的 Pixel 10 标准版，供个人测试。基于 [Lawnchair 16-dev](https://github.com/LawnchairLauncher/lawnchair/tree/a64f523f710d30f27eeb41d3fbc9bde0aed58879) 创建。本地分支为 `pixel10/0.9.1`，与上游包名分开。原有许可与作者说明见 [LICENSE.txt](LICENSE.txt) 和 [上游说明](README.upstream.md)。
 
-## 0.9.0 个人版
+## 0.9.1 个人版
 
-- 仅简体中文，Android 17，arm64-v8a。沿用 `app.lawnchair.pixel10`，版本码 900。适用于相同证书的 0.8.0 覆盖安装。
+- 启动器、设置和关于页面共用 A4 蓝底白色侧椅图标，黄色像素位于椅背上方。系统主题图标使用同一矢量轮廓。
+- 轻悬浮 2.0 统一左上方光源，减弱浅底灰边，改善深色图标的轮廓和文件夹缩略图的外影。校准深蓝汽车、看理想、米家、山姆和 Telegram 的视觉尺寸，Notion 的 N 单独放大 8%。
+- 桌面和抽屉按压时图标收至 97%，松开轻微回弹，取消或回收时复位。抽屉滑动时连续调整桌面透明度，边界拉伸使用增量。
+- 展开文件夹的默认背景在浅色模式下跟随壁纸色调，使用雾蓝瓷面，在深色模式下使用夜蓝缎面。保留手选颜色、不透明度和隐藏名称后的等距布局。
+- 更新 Fragment、AppCompat、CoordinatorLayout、Tracing、Okio 与 Guava Android。设置宽屏布局使用原生 Compose 行布局，移除折叠屏铰链监听及 Accompanist Adaptive。
+
+## 安装与使用
+
+- 仅简体中文，Android 17，arm64-v8a。沿用 `app.lawnchair.pixel10`，版本码 901。适用于相同证书的 0.9.0 覆盖安装。
 - 保留桌面、抽屉、手动分组、文件夹封面、小组件、通知角标、应用隐藏、网格、Dock 和本地应用搜索。系统导航、翻页、上划打开抽屉、拖动和文件夹封面上划照常使用。
 - 新安装的应用只出现在抽屉。用户可以自行添加到桌面。关闭首尾循环翻页，移除自定义手势、锁屏设备管理和辅助服务。
 - 移除 Google 和 Smartspacer 一目了然数据源以及依赖 Google 的天气读取，保留本地时间、日期等内容。移除背景模糊、动态壁纸抓取和相关存储权限。系统壁纸、滚动、缩放仍可用。

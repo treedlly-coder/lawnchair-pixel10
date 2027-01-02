@@ -66,6 +66,7 @@ public abstract class BaseSwipeDetector {
     protected PointF mSubtractDisplacement = new PointF();
     @VisibleForTesting ScrollState mState = ScrollState.IDLE;
     private boolean mIsSettingState;
+    private boolean mCancelled;
     protected boolean mIsTrackpadGesture;
 
     protected boolean mIgnoreSlopWhenSettling;
@@ -133,6 +134,11 @@ public abstract class BaseSwipeDetector {
         setState(ScrollState.IDLE);
     }
 
+    /** Available to drag-end listeners regardless of which touch entry point handled the event. */
+    final boolean wasCancelled() {
+        return mCancelled;
+    }
+
     public boolean isFling(float velocity) {
         return Math.abs(velocity) > mReleaseVelocity;
     }
@@ -149,6 +155,7 @@ public abstract class BaseSwipeDetector {
 
         switch (actionMasked) {
             case MotionEvent.ACTION_DOWN:
+                mCancelled = false;
                 mActivePointerId = ev.getPointerId(0);
                 mDownPos.set(ev.getX(), ev.getY());
                 mLastPos.set(mDownPos);
@@ -194,7 +201,8 @@ public abstract class BaseSwipeDetector {
                 break;
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
-                // These are synthetic events and there is no need to update internal values.
+                mCancelled = actionMasked == MotionEvent.ACTION_CANCEL
+                        || (ev.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
                 if (mState == ScrollState.DRAGGING) {
                     setState(ScrollState.SETTLING);
                 }

@@ -23,7 +23,6 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.util.FloatProperty
 import android.view.View
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA
@@ -313,21 +312,9 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             animationData: FolderAnimationData,
         ) {
             with(folder) {
-                val folderBackground = folder.background as GradientDrawable
-                // Set up the Folder background (respects Lawnchair folder color pref).
                 val isOpening = animationData.isOpening
-                val initialColor = app.lawnchair.util.resolveFolderPreviewColor(context)
-                val finalColor = app.lawnchair.util.resolveFolderBackgroundColor(context)
-                folderBackground.mutate()
-                folderBackground.setColor(if (isOpening) initialColor else finalColor)
-                // TODO: convert to spring animation?
                 animatorSet.play(
-                    ObjectAnimator.ofArgb(
-                            folderBackground,
-                            "color",
-                            if (isOpening) initialColor else finalColor,
-                            if (isOpening) finalColor else initialColor,
-                        )
+                    folder.mBackground.animator(isOpening)
                         .apply { duration = animationData.defaultDuration.toLong() }
                 )
 

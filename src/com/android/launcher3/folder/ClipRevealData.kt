@@ -17,7 +17,6 @@
 package com.android.launcher3.folder
 
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import com.android.launcher3.Utilities
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.ICON_OVERLAP_FACTOR
 import com.android.launcher3.graphics.ShapeDelegate
@@ -50,7 +49,6 @@ data class ClipRevealData(
             shapeDelegate: ShapeDelegate,
             folderAnimationData: FolderAnimationData,
         ): ClipRevealData {
-            val folderBackground = background as GradientDrawable
             val deviceProfile = mActivityContext.deviceProfile
 
             with(folderAnimationData) {
@@ -63,7 +61,7 @@ data class ClipRevealData(
                         Math.round((contentOffsetY + initialFolderSize)),
                     )
                 val backgroundEndRect = Rect(0, 0, layoutParams.width, layoutParams.height)
-                val finalBackgroundRadius = folderBackground.cornerRadius
+                val finalBackgroundRadius = mBackground.cornerRadius
 
                 // Get page for revealing Folder Content
                 var page = if (isOpening) content.currentPage else content.destinationPage

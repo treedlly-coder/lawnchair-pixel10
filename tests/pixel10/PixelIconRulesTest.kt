@@ -18,15 +18,25 @@ fun main(args: Array<String>) {
         val digest = MessageDigest.getInstance("SHA-256").digest(png.readBytes())
         val revision = HexFormat.of().formatHex(digest, 0, 8)
         revisions.add(revision)
+        val (scale, shift) = when (pkg) {
+            "deepal.com.cn.app" -> 112 to 1
+            "com.kanlixiang.android" -> 110 to 3
+            "com.xiaomi.smarthome" -> 105 to 0
+            "cn.samsclub.app" -> 103 to 0
+            "org.telegram.messenger", "org.telegram.messenger.web" -> 104 to -1
+            "com.eg.android.AlipayGphone" -> 114 to 0
+            else -> 100 to 0
+        }
+        check(rule.scalePercent == scale && rule.offsetYPercent == shift)
         val expectedSuffix = when (pkg) {
-            "com.eg.android.AlipayGphone" -> ":p114"
+            "com.eg.android.AlipayGphone",
             "org.telegram.messenger", "org.telegram.messenger.web", "com.autonavi.minimap", "com.google.android.youtube",
             "com.MobileTicket", "com.chinarailway.globalticketing", "deepal.com.cn.app",
             "com.tencent.weread", "com.spotify.music", "notion.id",
-            "com.tencent.mobileqq", "com.openai.chatgpt", "com.taobao.taobao", "com.google.earth" -> ":p100"
+            "com.tencent.mobileqq", "com.openai.chatgpt", "com.taobao.taobao", "com.google.earth" -> ":bundled"
             else -> ""
         }
-        check(pixelIconCacheSuffix(pkg) == "|px3:$revision:${rule.edgeRgb}$expectedSuffix") {
+        check(pixelIconCacheSuffix(pkg) == "|px3:$revision:${rule.edgeRgb}:$scale:$shift$expectedSuffix") {
             "Stale artwork revision for $pkg, expected $revision"
         }
         val image = ImageIO.read(png)
@@ -66,10 +76,13 @@ fun main(args: Array<String>) {
             }
             "notion.id" -> {
                 check(rgb(192, 192) == 0x0B0B0B)
+                // Both serifs reach the enlarged, centered footprint at the reference size.
+                check(rgb(87, 116) == 0x0B0B0B && rgb(296, 116) == 0x0B0B0B)
+                check(rgb(130, 104) == 0x0B0B0B && rgb(130, 279) == 0x0B0B0B)
                 // There is no page curl or outline outside the N.
                 check(pixels.indices.all { i ->
                     val color = pixels[i]
-                    (i % 384 in 94..290 && i / 384 in 109..274) ||
+                    (i % 384 in 85..298 && i / 384 in 102..281) ||
                         ((color ushr 16 and 255) in 249..252 && (color ushr 8 and 255) in 244..248 &&
                             (color and 255) in 238..243)
                 })
@@ -130,5 +143,8 @@ fun main(args: Array<String>) {
     check(pixelIconRules["com.mobileticket"] == null && pixelIconCacheSuffix(null).isEmpty())
     check(PixelIconRule(1, 0, "same").cacheSuffix == PixelIconRule(2, 0, "same").cacheSuffix)
     check(PixelIconRule(1, 0, "same").cacheSuffix != PixelIconRule(1, 1, "same").cacheSuffix)
+    check(PixelIconRule(1, 0, "same").cacheSuffix != PixelIconRule(1, 0, "same", 108).cacheSuffix)
+    check(PixelIconRule(1, 0, "same", 108).cacheSuffix != PixelIconRule(1, 0, "same", 108, offsetYPercent = 1).cacheSuffix)
+    check(PixelIconRule(1, 0, "same").cacheSuffix != PixelIconRule(1, 0, "same", preferBundled = true).cacheSuffix)
     println("PASS: ${expected.size} exact packages, ${revisions.size} opaque V3 PNGs, matching edges and per-image cache revisions")
 }

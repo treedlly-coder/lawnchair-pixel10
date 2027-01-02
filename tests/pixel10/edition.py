@@ -26,6 +26,19 @@ def check_sources():
         assert re.search(r"[\u4e00-\u9fff]", text[name]), name
     assert not any("persian" in name or "Lawnchair" in value for name, value in text.items())
     assert not (APP / "root/RootHelper.kt").exists()
+    android = "{http://schemas.android.com/apk/res/android}"
+    layers = ET.parse(ROOT / "res/drawable/ic_launcher_home.xml").getroot()
+    assert layers.tag == "adaptive-icon"
+    art = {layer.tag: layer.get(android + "drawable") for layer in layers}
+    assert art == {"background": "@drawable/pixelchair_plate", "foreground": "@drawable/pixelchair_seat",
+                   "monochrome": "@drawable/pixelchair_seat"}
+    for resource in set(art.values()):
+        vector = ET.parse(ROOT / ("res/" + resource[1:] + ".xml")).getroot()
+        assert vector.tag == "vector" and vector.get(android + "viewportWidth") == "480"
+    for directory, pattern in (("lawnchair", "ic_settings*"), (".", "ic_launcher_home*")):
+        assert not list((ROOT / directory / "res").glob("mipmap*/" + pattern))
+    assert not list((ROOT / "res").glob("drawable*/round_rect_folder.xml"))
+    print("PASS A4 adaptive, themed and settings icon cleanup, legacy folder plates removed")
     build = (ROOT / "build.gradle").read_text()
     for stale in ("libs.libsu.service", "coreLibraryDesugaring", "generateLocaleConfig = true",
                   "pseudoLocalesEnabled = true", 'Lawnchair P10'):
@@ -59,7 +72,7 @@ def check_apk(apk, tools, label):
         return subprocess.check_output([tools / "aapt2", "dump", *args, apk], text=True)
     info = dump("badging")
     assert f"application-label:'{label}'" in info, label
-    assert "versionCode='900' versionName='0.9.0'" in info
+    assert "versionCode='901' versionName='0.9.1'" in info
     locales = set(re.findall(r"'([^']+)'", next(s for s in info.splitlines() if s.startswith("locales:"))))
     assert locales and locales <= {"--_--", "zh", "zh-CN", "zh-Hans", "zh-Hans-CN"}, sorted(locales)
     manifest = dump("xmltree", "--file", "AndroidManifest.xml")

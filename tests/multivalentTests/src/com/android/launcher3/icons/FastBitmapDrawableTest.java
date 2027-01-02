@@ -19,6 +19,7 @@ import static com.android.launcher3.icons.FastBitmapDrawable.CLICK_FEEDBACK_DURA
 import static com.android.launcher3.icons.FastBitmapDrawable.HOVERED_SCALE;
 import static com.android.launcher3.icons.FastBitmapDrawable.HOVER_FEEDBACK_DURATION;
 import static com.android.launcher3.icons.FastBitmapDrawable.PRESSED_SCALE;
+import static com.android.launcher3.icons.FastBitmapDrawable.RELEASE_FEEDBACK_DURATION;
 import static com.android.launcher3.icons.FastBitmapDrawable.SCALE;
 
 import static org.junit.Assert.assertEquals;
@@ -32,8 +33,8 @@ import static org.mockito.Mockito.when;
 
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
-import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 
 import androidx.test.annotation.UiThreadTest;
@@ -97,7 +98,7 @@ public class FastBitmapDrawableTest {
                 (float) SCALE.get(mFastBitmapDrawable), PRESSED_SCALE, EPSILON);
         assertTrue("Wrong interpolator used.",
                 mFastBitmapDrawable.scaleAnimation.getInterpolator()
-                        instanceof AccelerateInterpolator);
+                        instanceof DecelerateInterpolator);
     }
 
     @Test
@@ -132,7 +133,7 @@ public class FastBitmapDrawableTest {
                 (float) SCALE.get(mFastBitmapDrawable), PRESSED_SCALE, EPSILON);
         assertTrue("Wrong interpolator used.",
                 mFastBitmapDrawable.scaleAnimation.getInterpolator()
-                        instanceof AccelerateInterpolator);
+                        instanceof DecelerateInterpolator);
     }
 
     @Test
@@ -150,7 +151,7 @@ public class FastBitmapDrawableTest {
                 (float) SCALE.get(mFastBitmapDrawable), PRESSED_SCALE, EPSILON);
         assertTrue("Wrong interpolator used.",
                 mFastBitmapDrawable.scaleAnimation.getInterpolator()
-                        instanceof AccelerateInterpolator);
+                        instanceof DecelerateInterpolator);
     }
 
     @Test
@@ -177,8 +178,9 @@ public class FastBitmapDrawableTest {
 
         boolean isHandled = mFastBitmapDrawable.onStateChange(state);
 
-        // No scale change from pressed state to hovered state.
+        // A touch press shrinks the icon while pointer hover enlarges it.
         assertTrue("State not changed.", isHandled);
+        mFastBitmapDrawable.scaleAnimation.end();
         assertEquals("End value not correct.",
                 (float) SCALE.get(mFastBitmapDrawable), HOVERED_SCALE, EPSILON);
     }
@@ -191,8 +193,9 @@ public class FastBitmapDrawableTest {
 
         boolean isHandled = mFastBitmapDrawable.onStateChange(state);
 
-        // No scale change from pressed state to hovered state.
+        // A touch press shrinks the icon while pointer hover enlarges it.
         assertTrue("State not changed.", isHandled);
+        mFastBitmapDrawable.scaleAnimation.end();
         assertEquals("End value not correct.",
                 (float) SCALE.get(mFastBitmapDrawable), PRESSED_SCALE, EPSILON);
     }
@@ -205,8 +208,9 @@ public class FastBitmapDrawableTest {
 
         boolean isHandled = mFastBitmapDrawable.onStateChange(state);
 
-        // No scale change from pressed state to hovered state.
+        // A touch press shrinks the icon while pointer hover enlarges it.
         assertTrue("State not changed.", isHandled);
+        mFastBitmapDrawable.scaleAnimation.end();
         assertEquals("End value not correct.",
                 (float) SCALE.get(mFastBitmapDrawable), HOVERED_SCALE, EPSILON);
     }
@@ -221,13 +225,14 @@ public class FastBitmapDrawableTest {
 
         // Animate to default state from pressed state.
         assertTrue("State change not handled.", isHandled);
-        assertEquals("Duration not correct.", mFastBitmapDrawable.scaleAnimation.getDuration(),
-                CLICK_FEEDBACK_DURATION);
+        assertEquals(RELEASE_FEEDBACK_DURATION, mFastBitmapDrawable.scaleAnimation.getDuration());
+        assertTrue(mFastBitmapDrawable.scaleAnimation.getInterpolator()
+                instanceof OvershootInterpolator);
+        mFastBitmapDrawable.scaleAnimation.setCurrentFraction(.6f);
+        assertTrue(mFastBitmapDrawable.getAnimatedScale() > 1f);
+        assertTrue(mFastBitmapDrawable.getAnimatedScale() < 1.005f);
         mFastBitmapDrawable.scaleAnimation.end();
-        assertEquals("End value not correct.", (float) SCALE.get(mFastBitmapDrawable), 1f, EPSILON);
-        assertTrue("Wrong interpolator used.",
-                mFastBitmapDrawable.scaleAnimation.getInterpolator()
-                        instanceof DecelerateInterpolator);
+        assertEquals(1f, mFastBitmapDrawable.getAnimatedScale(), EPSILON);
     }
 
     @Test
@@ -282,7 +287,7 @@ public class FastBitmapDrawableTest {
                 (float) SCALE.get(mFastBitmapDrawable), PRESSED_SCALE, EPSILON);
         assertTrue("Wrong interpolator used.",
                 mFastBitmapDrawable.scaleAnimation.getInterpolator()
-                        instanceof AccelerateInterpolator);
+                        instanceof DecelerateInterpolator);
     }
 
     @Test
@@ -317,6 +322,33 @@ public class FastBitmapDrawableTest {
         assertNull("Scale animation not null.", mFastBitmapDrawable.scaleAnimation);
         assertEquals("End value not correct.", (float) SCALE.get(mFastBitmapDrawable), 1f, EPSILON);
         verify(mFastBitmapDrawable).invalidateSelf();
+    }
+
+    @Test
+    public void testTapInterruptedByRecycleAndRetap() {
+        int[] pressed = {android.R.attr.state_pressed};
+        mFastBitmapDrawable.onStateChange(pressed);
+        mFastBitmapDrawable.scaleAnimation.end();
+        assertEquals(.97f, mFastBitmapDrawable.getAnimatedScale(), EPSILON);
+        mFastBitmapDrawable.onStateChange(new int[]{});
+        mFastBitmapDrawable.scaleAnimation.setCurrentFraction(.3f);
+        float frame = mFastBitmapDrawable.getAnimatedScale();
+        mFastBitmapDrawable.onStateChange(pressed);
+        assertEquals(frame, mFastBitmapDrawable.getAnimatedScale(), EPSILON);
+        mFastBitmapDrawable.resetScale();
+        assertNull(mFastBitmapDrawable.scaleAnimation);
+        assertEquals(1f, mFastBitmapDrawable.getAnimatedScale(), EPSILON);
+    }
+
+    @Test
+    public void testDisableDuringPressClearsScale() {
+        mFastBitmapDrawable.onStateChange(new int[]{android.R.attr.state_pressed});
+        mFastBitmapDrawable.scaleAnimation.end();
+        mFastBitmapDrawable.setAnimationEnabled(false);
+        mFastBitmapDrawable.onStateChange(new int[]{});
+        assertFalse(mFastBitmapDrawable.isPressed);
+        assertNull(mFastBitmapDrawable.scaleAnimation);
+        assertEquals(1f, mFastBitmapDrawable.getAnimatedScale(), EPSILON);
     }
 
     @Test

@@ -78,10 +78,14 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
 
     private static final Interpolator LINEAR_EARLY_MANUAL =
             Interpolators.clampToProgress(LINEAR, 0f, ALL_APPS_STATE_TRANSITION_MANUAL);
-    private static final Interpolator STEP_TRANSITION_ATOMIC =
-            Interpolators.clampToProgress(FINAL_FRAME, 0f, ALL_APPS_STATE_TRANSITION_ATOMIC);
-    private static final Interpolator STEP_TRANSITION_MANUAL =
-            Interpolators.clampToProgress(FINAL_FRAME, 0f, ALL_APPS_STATE_TRANSITION_MANUAL);
+    // Keep vertical travel linear under the finger. Fade icons with the scrim instead
+    // of toggling them in a single frame when the drag crosses the commit threshold.
+    public static final Interpolator WORKSPACE_FADE_ATOMIC =
+            Interpolators.clampToProgress(
+                    LINEAR, WORKSPACE_MOTION_START_ATOMIC, ALL_APPS_STATE_TRANSITION_ATOMIC);
+    public static final Interpolator WORKSPACE_FADE_MANUAL =
+            Interpolators.clampToProgress(
+                    LINEAR, SCRIM_FADE_START_MANUAL, ALL_APPS_STATE_TRANSITION_MANUAL);
 
     // The wallpaper zoom to All Apps is set to be complete when the interpolator is at 0.5.
     private static final Interpolator DEPTH_ADJUSTED =
@@ -92,17 +96,14 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
     public static final Interpolator DEPTH_MANUAL =
             Interpolators.clampToProgress(DEPTH_ADJUSTED, 0f, ALL_APPS_STATE_TRANSITION_MANUAL);
 
-    public static final Interpolator WORKSPACE_FADE_ATOMIC = STEP_TRANSITION_ATOMIC;
-    public static final Interpolator WORKSPACE_FADE_MANUAL = STEP_TRANSITION_MANUAL;
-
     public static final Interpolator WORKSPACE_SCALE_ATOMIC =
             Interpolators.clampToProgress(
                     EMPHASIZED_ACCELERATE, WORKSPACE_MOTION_START_ATOMIC,
                     ALL_APPS_STATE_TRANSITION_ATOMIC);
     public static final Interpolator WORKSPACE_SCALE_MANUAL = LINEAR_EARLY_MANUAL;
 
-    public static final Interpolator HOTSEAT_FADE_ATOMIC = STEP_TRANSITION_ATOMIC;
-    public static final Interpolator HOTSEAT_FADE_MANUAL = STEP_TRANSITION_MANUAL;
+    public static final Interpolator HOTSEAT_FADE_ATOMIC = WORKSPACE_FADE_ATOMIC;
+    public static final Interpolator HOTSEAT_FADE_MANUAL = WORKSPACE_FADE_MANUAL;
 
     public static final Interpolator HOTSEAT_SCALE_ATOMIC =
             Interpolators.clampToProgress(
@@ -110,16 +111,14 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
                     ALL_APPS_STATE_TRANSITION_ATOMIC);
     public static final Interpolator HOTSEAT_SCALE_MANUAL = LINEAR_EARLY_MANUAL;
 
-    public static final Interpolator HOTSEAT_TRANSLATE_ATOMIC = STEP_TRANSITION_ATOMIC;
-    public static final Interpolator HOTSEAT_TRANSLATE_MANUAL = STEP_TRANSITION_MANUAL;
+    public static final Interpolator HOTSEAT_TRANSLATE_ATOMIC = WORKSPACE_FADE_ATOMIC;
+    public static final Interpolator HOTSEAT_TRANSLATE_MANUAL = WORKSPACE_FADE_MANUAL;
 
     public static final Interpolator SCRIM_FADE_ATOMIC =
             Interpolators.clampToProgress(
                     Interpolators.mapToProgress(LINEAR, 0f, 0.8f),
                     SCRIM_FADE_START_ATOMIC, ALL_APPS_STATE_TRANSITION_ATOMIC);
-    public static final Interpolator SCRIM_FADE_MANUAL =
-            Interpolators.clampToProgress(
-                    LINEAR, SCRIM_FADE_START_MANUAL, ALL_APPS_STATE_TRANSITION_MANUAL);
+    public static final Interpolator SCRIM_FADE_MANUAL = WORKSPACE_FADE_MANUAL;
 
     public static final Interpolator ALL_APPS_FADE_ATOMIC =
             Interpolators.clampToProgress(
@@ -278,10 +277,5 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
                             ? ALL_APPS_VERTICAL_PROGRESS_MANUAL
                             : ALL_APPS_VERTICAL_PROGRESS_ATOMIC);
         }
-    }
-
-    /** Creates an interpolator that is 0 until the threshold, then follows given interpolator. */
-    private static Interpolator thresholdInterpolator(float threshold, Interpolator interpolator) {
-        return progress -> progress <= threshold ? 0 : interpolator.getInterpolation(progress);
     }
 }

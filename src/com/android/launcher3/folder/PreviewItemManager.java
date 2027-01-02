@@ -27,6 +27,7 @@ import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_SHOW_DOWNLO
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -43,6 +44,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.apppairs.AppPairIconDrawingParams;
 import com.android.launcher3.apppairs.AppPairIconGraphic;
+import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
@@ -58,6 +60,17 @@ import java.util.function.Predicate;
  * {@link FolderIcon}.
  */
 public class PreviewItemManager {
+
+    // Suppress faint outer shadow pixels on miniature tiles, where adjacent shadows
+    // merge. RGB and fully opaque pixels stay unchanged. The private preview drawable
+    // reuses the original bitmap; never modify the cache or re-render during scrolling.
+    private static final ColorMatrixColorFilter PREVIEW_SHADOW = new ColorMatrixColorFilter(
+            new float[] {
+                1, 0, 0, 0, 0,
+                0, 1, 0, 0, 0,
+                0, 0, 1, 0, 0,
+                0, 0, 0, 1.04f, -10.2f
+            });
 
     private final Context mContext;
     private final FolderIcon mIcon;
@@ -421,6 +434,12 @@ public class PreviewItemManager {
             p.drawable.setBounds(0, 0, iconSize, iconSize);
         }
 
+        // Do not touch progress, themed, dynamic or badged drawables, or disabled filters.
+        if (p.drawable.getClass() == FastBitmapDrawable.class
+                && ((FastBitmapDrawable) p.drawable).getBadge() == null
+                && p.drawable.getColorFilter() == null) {
+            p.drawable.setColorFilter(PREVIEW_SHADOW);
+        }
         p.item = item;
         // Set the callback to FolderIcon as it is responsible to drawing the icon. The
         // callback will be released when the folder is opened.

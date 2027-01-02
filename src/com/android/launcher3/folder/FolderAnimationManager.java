@@ -32,7 +32,6 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
-import android.graphics.drawable.GradientDrawable;
 import android.util.Property;
 import android.view.View;
 import android.view.animation.AnimationUtils;
@@ -74,7 +73,6 @@ public class FolderAnimationManager implements FolderAnimationCreator {
 
     private Folder mFolder;
     private FolderPagedView mContent;
-    private GradientDrawable mFolderBackground;
 
     private FolderIcon mFolderIcon;
     private PreviewBackground mPreviewBackground;
@@ -94,14 +92,11 @@ public class FolderAnimationManager implements FolderAnimationCreator {
     private final PreviewItemDrawingParams mTmpParams = new PreviewItemDrawingParams(0, 0, 0);
     private final FolderGridOrganizer mPreviewVerifier;
 
-    private ObjectAnimator mBgColorAnimator;
-
     private DeviceProfile mDeviceProfile;
 
     public FolderAnimationManager(Folder folder) {
         mFolder = folder;
         mContent = folder.mContent;
-        mFolderBackground = (GradientDrawable) mFolder.getBackground();
 
         mFolderIcon = folder.mFolderIcon;
         mPreviewBackground = mFolderIcon.mBackground;
@@ -124,13 +119,6 @@ public class FolderAnimationManager implements FolderAnimationCreator {
                 R.interpolator.large_folder_preview_item_open_interpolator);
         mLargeFolderPreviewItemCloseInterpolator = AnimationUtils.loadInterpolator(mContext,
                 R.interpolator.standard_accelerate_interpolator);
-    }
-
-    /**
-     * Returns the animator that changes the background color.
-     */
-    public ObjectAnimator getBgColorAnimator() {
-        return mBgColorAnimator;
     }
 
     /**
@@ -191,13 +179,6 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         final float xDistance = initialX - lp.x;
         final float yDistance = initialY - lp.y;
 
-        // Set up the Folder background (respects Lawnchair folder color pref).
-        int initialColor = LawnchairUtilsKt.resolveFolderPreviewColor(mContext);
-        int finalColor = LawnchairUtilsKt.resolveFolderBackgroundColor(mContext);
-
-        mFolderBackground.mutate();
-        mFolderBackground.setColor(mIsOpening ? initialColor : finalColor);
-
         // Set up the reveal animation that clips the Folder.
         int totalOffsetX = paddingOffsetX + previewItemOffsetX;
         Rect startRect = new Rect(totalOffsetX,
@@ -205,7 +186,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
                 Math.round((totalOffsetX + initialSize)),
                 Math.round((paddingOffsetY + initialSize)));
         Rect endRect = new Rect(0, 0, lp.width, lp.height);
-        float finalRadius = mFolderBackground.getCornerRadius();
+        float finalRadius = mFolder.mBackground.getCornerRadius();
 
         // Create the animators.
         AnimatorSet a = new AnimatorSet();
@@ -223,8 +204,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
             play(a, anim);
         }
 
-        mBgColorAnimator = getAnimator(mFolderBackground, "color", initialColor, finalColor);
-        play(a, mBgColorAnimator);
+        play(a, mFolder.mBackground.animator(mIsOpening));
         play(a, getAnimator(mFolder, View.TRANSLATION_X, xDistance, 0f));
         play(a, getAnimator(mFolder, View.TRANSLATION_Y, yDistance, 0f));
         // LC-Note: Fix cover icon scale
@@ -619,12 +599,6 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         return mIsOpening
                 ? ObjectAnimator.ofFloat(view, property, v1, v2)
                 : ObjectAnimator.ofFloat(view, property, v2, v1);
-    }
-
-    private ObjectAnimator getAnimator(GradientDrawable drawable, String property, int v1, int v2) {
-        return mIsOpening
-                ? ObjectAnimator.ofArgb(drawable, property, v1, v2)
-                : ObjectAnimator.ofArgb(drawable, property, v2, v1);
     }
 
     /**

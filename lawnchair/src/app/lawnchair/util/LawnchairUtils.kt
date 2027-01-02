@@ -179,19 +179,6 @@ fun resolveFolderPreviewColor(context: Context): Int {
     return ColorUtils.setAlphaComponent(base, getFolderPreviewAlpha(context))
 }
 
-/**
- * Open-folder background fill color.
- * Opacity is applied separately via [getFolderBackgroundAlpha] on the drawable.
- */
-fun resolveFolderBackgroundColor(context: Context): Int {
-    val custom = getCustomFolderColor(context)
-    return if (custom != 0) {
-        custom
-    } else {
-        ColorTokens.FolderBackgroundColor.resolveColor(context)
-    }
-}
-
 /** Get the actual folder anim duration with user's speed setting applied in milliseconds */
 fun getFolderAnimDuration(context: Context): Int {
     val prefs2 = PreferenceManager2.getInstance(context)

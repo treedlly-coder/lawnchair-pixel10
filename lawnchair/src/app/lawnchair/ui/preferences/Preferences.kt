@@ -18,6 +18,7 @@ package app.lawnchair.ui.preferences
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.window.layout.DisplayFeature
 import app.lawnchair.ui.preferences.destinations.PreferencesDashboard
 import app.lawnchair.ui.preferences.navigation.General
 import app.lawnchair.ui.preferences.navigation.IconPicker
@@ -51,8 +51,6 @@ import app.lawnchair.ui.preferences.navigation.Root
 import app.lawnchair.ui.preferences.navigation.SelectIcon
 import app.lawnchair.ui.util.ProvideBottomSheetHandler
 import app.lawnchair.util.ProvideLifecycleState
-import com.google.accompanist.adaptive.HorizontalTwoPaneStrategy
-import com.google.accompanist.adaptive.TwoPane
 
 // todo migrate away from implicit navcontroller
 val LocalNavController = staticCompositionLocalOf<NavController> {
@@ -73,7 +71,6 @@ val twoPaneBlacklist = setOf(
 @Composable
 fun Preferences(
     windowSizeClass: WindowSizeClass,
-    displayFeatures: List<DisplayFeature>,
     modifier: Modifier = Modifier,
     startDestination: PreferenceRoute? = null,
     intent: Intent? = null,
@@ -108,7 +105,6 @@ fun Preferences(
                         currentTopRoute = it
                     },
                     useTwoPane = useTwoPane,
-                    displayFeatures = displayFeatures,
                     isExpandedScreen = isExpandedScreen,
                     navController = navController,
                 ) {
@@ -128,7 +124,6 @@ private fun PreferenceScreen(
     currentTopRoute: PreferenceRootRoute,
     onRouteChange: (PreferenceRootRoute) -> Unit,
     useTwoPane: Boolean,
-    displayFeatures: List<DisplayFeature>,
     isExpandedScreen: Boolean,
     navController: NavHostController,
     navHost: @Composable () -> Unit,
@@ -136,8 +131,8 @@ private fun PreferenceScreen(
     val moveableNavHost = remember { movableContentOf { navHost() } }
     when {
         useTwoPane -> {
-            TwoPane(
-                first = {
+            Row(Modifier.fillMaxWidth()) {
+                Box(Modifier.requiredWidth(420.dp)) {
                     PreferencesDashboard(
                         currentRoute = currentTopRoute,
                         onNavigate = {
@@ -148,13 +143,9 @@ private fun PreferenceScreen(
                             onRouteChange(it)
                         },
                     )
-                },
-                second = {
-                    moveableNavHost()
-                },
-                strategy = HorizontalTwoPaneStrategy(splitOffset = 420.dp),
-                displayFeatures = displayFeatures,
-            )
+                }
+                Box(Modifier.weight(1f)) { moveableNavHost() }
+            }
         }
 
         isExpandedScreen -> {

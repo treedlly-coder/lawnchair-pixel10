@@ -30,7 +30,6 @@ import app.lawnchair.ui.preferences.navigation.PreferenceRoute
 import app.lawnchair.ui.theme.EdgeToEdge
 import app.lawnchair.ui.theme.LawnchairTheme
 import com.android.launcher3.LauncherPrefs
-import com.google.accompanist.adaptive.calculateDisplayFeatures
 import kotlinx.serialization.json.Json
 
 class PreferenceActivity : ComponentActivity() {
@@ -52,7 +51,6 @@ class PreferenceActivity : ComponentActivity() {
                 EdgeToEdge()
                 Preferences(
                     windowSizeClass = calculateWindowSizeClass(this),
-                    displayFeatures = calculateDisplayFeatures(this),
                     startDestination = initialRoute,
                     intent = intent,
                 )

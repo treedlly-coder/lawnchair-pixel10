@@ -78,7 +78,7 @@ public abstract class AbstractStateChangeTouchController
     private float mStartProgress;
     private float mDisplacementShift;
     private boolean mCanBlockFling;
-    private boolean mAllAppsOvershootStarted;
+    private float mAllAppsOvershoot;
 
     public AbstractStateChangeTouchController(Launcher l, SingleAxisSwipeDetector.Direction dir) {
         mLauncher = l;
@@ -191,17 +191,26 @@ public abstract class AbstractStateChangeTouchController
     protected void onReachedFinalState(LauncherState newToState) {
     }
 
+    private boolean isDrawerSwipe() {
+        return (mFromState == NORMAL && mToState == ALL_APPS)
+                || (mFromState == ALL_APPS && mToState == NORMAL);
+    }
+
     @Override
     public void onDragStart(boolean start, float startDisplacement) {
-        mStartState = mLauncher.getStateManager().getState();
+        // On recatch the state manager already reports the animation destination.
+        // Keep the drawer's actual origin until this transition settles.
+        mStartState = mCurrentAnimation != null && isDrawerSwipe()
+                ? mFromState : mLauncher.getStateManager().getState();
         mIsLogContainerSet = false;
+        // The detector reports displacement relative to the new pointer, even on recatch.
+        mDisplacementShift = 0;
 
         if (mCurrentAnimation == null) {
             mFromState = mStartState;
             mToState = null;
             cancelAnimationControllers();
             reinitCurrentAnimation(false, mDetector.wasInitialTouchPositive());
-            mDisplacementShift = 0;
         } else {
             mCurrentAnimation.pause();
             mStartProgress = mCurrentAnimation.getProgressFraction();
@@ -224,10 +233,7 @@ public abstract class AbstractStateChangeTouchController
                     mFlingBlockCheck.blockFling();
                 }
             }
-            if (mFromState == LauncherState.ALL_APPS) {
-                mAllAppsOvershootStarted = true;
-                mLauncher.getAppsView().onPull(-progress , -progress);
-            }
+            updateAllAppsOvershoot(mFromState == ALL_APPS ? -progress : 0f);
         } else if (progress >= 1) {
             if (reinitCurrentAnimation(true, isDragTowardPositive)) {
                 mDisplacementShift = displacement;
@@ -235,18 +241,26 @@ public abstract class AbstractStateChangeTouchController
                     mFlingBlockCheck.blockFling();
                 }
             }
-            if (mToState == LauncherState.ALL_APPS) {
-                mAllAppsOvershootStarted = true;
-                // 1f, value when all apps container hit the top
-                mLauncher.getAppsView().onPull(progress - 1f, progress - 1f);
-            }
-
+            updateAllAppsOvershoot(mToState == ALL_APPS ? progress - 1f : 0f);
         } else {
+            updateAllAppsOvershoot(0f);
             mFlingBlockCheck.onEvent();
-
         }
 
         return true;
+    }
+
+    private void updateAllAppsOvershoot(float distance) {
+        if (distance == mAllAppsOvershoot) return;
+        if (distance > 0f && ValueAnimator.areAnimatorsEnabled()) {
+            // EdgeEffect takes a delta. Replaying the total distance on every move
+            // makes the stretch depend on the input sampling rate.
+            mLauncher.getAppsView().onPull(distance - mAllAppsOvershoot);
+            mAllAppsOvershoot = distance;
+        } else {
+            mLauncher.getAppsView().onRelease();
+            mAllAppsOvershoot = 0f;
+        }
     }
 
     @Override
@@ -297,7 +311,11 @@ public abstract class AbstractStateChangeTouchController
         if (mIsTrackpadReverseScroll && mStartState == NORMAL) {
             velocity = -velocity;
         }
-        boolean fling = mDetector.isFling(velocity);
+        boolean cancelDrawer = isDrawerSwipe() && mDetector.wasCancelled();
+        if (cancelDrawer) {
+            velocity = 0f;
+        }
+        boolean fling = !cancelDrawer && mDetector.isFling(velocity);
 
         boolean blockedFling = fling && mFlingBlockCheck.isBlocked();
         if (blockedFling) {
@@ -308,7 +326,9 @@ public abstract class AbstractStateChangeTouchController
         final float progress = mCurrentAnimation.getProgressFraction();
         final float progressVelocity = velocity * mProgressMultiplier;
         final float interpolatedProgress = mCurrentAnimation.getInterpolatedProgress();
-        if (fling) {
+        if (cancelDrawer) {
+            targetState = mStartState;
+        } else if (fling) {
             targetState =
                     Float.compare(Math.signum(velocity), Math.signum(mProgressMultiplier)) == 0
                             ? mToState : mFromState;
@@ -353,6 +373,11 @@ public abstract class AbstractStateChangeTouchController
             // but don't cancel ourselves (we already clean up when the animation completes).
             mCurrentAnimation.getTarget().removeListener(mClearStateOnCancelListener);
             mCurrentAnimation.dispatchOnCancel();
+            if (isDrawerSwipe()) {
+                // Only the synthetic cancel above is ours. An external interruption
+                // of the settling animation must still reset the detector and player.
+                mCurrentAnimation.getTarget().addListener(mClearStateOnCancelListener);
+            }
 
             endProgress = 0;
             if (progress <= 0) {
@@ -370,13 +395,13 @@ public abstract class AbstractStateChangeTouchController
         anim.setFloatValues(startProgress, endProgress);
         updateSwipeCompleteAnimation(anim, duration, targetState, velocity, fling);
         mCurrentAnimation.dispatchOnStart();
-        if (targetState == LauncherState.ALL_APPS) {
-            if (mAllAppsOvershootStarted) {
-                mLauncher.getAppsView().onRelease();
-                mAllAppsOvershootStarted = false;
-            } else {
-                mLauncher.getAppsView().addSpringFromFlingUpdateListener(anim, velocity, progress);
-            }
+        if (mAllAppsOvershoot > 0f) {
+            updateAllAppsOvershoot(0f);
+        } else if (targetState == ALL_APPS && fling && ValueAnimator.areAnimatorsEnabled()
+                && anim.getDuration() > 0) {
+            // A recatch reuses the same player. Never retain a listener with a stale velocity.
+            mLauncher.getAppsView().absorbDrawerFling(velocity, mLauncher.getAllAppsController()
+                    .getProgress(), anim.getDuration());
         }
         anim.start();
     }
@@ -443,6 +468,7 @@ public abstract class AbstractStateChangeTouchController
     }
 
     protected void clearState() {
+        updateAllAppsOvershoot(0f);
         cancelAnimationControllers();
         mGoingBetweenStates = true;
         mDetector.finishedScrolling();

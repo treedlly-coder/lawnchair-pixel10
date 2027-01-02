@@ -11,4 +11,6 @@ open class AdaptiveIconDrawable(val background: Drawable?, val foreground: Drawa
 
 class BitmapDrawable : Drawable()
 class ColorDrawable(val color: Int) : Drawable()
-class InsetDrawable(val inner: Drawable, val inset: Float) : Drawable()
+class InsetDrawable(
+    val inner: Drawable, val left: Float, val top: Float, val right: Float, val bottom: Float,
+) : Drawable()

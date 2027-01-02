@@ -23,8 +23,10 @@ internal fun PixelIconRule.render(
         if (art.intrinsicWidth <= 0 || art.intrinsicWidth != art.intrinsicHeight) return fallback()
 
         // Both the adaptive drawable and launch animation expand the layers to 150%.
-        // Scale Alipay within its solid blue margin, without enlarging the One UI mask.
-        val foreground = InsetDrawable(art.mutate(), (1f - scalePercent / 150f) / 2f)
+        // Opposite vertical inset changes move the optical centre without stretching.
+        val inset = (1f - scalePercent / 150f) / 2f
+        val shift = offsetYPercent / 150f
+        val foreground = InsetDrawable(art.mutate(), inset, inset + shift, inset, inset - shift)
         // Integer bounds can leave a pixel uncovered on the right or bottom edge.
         val background = ColorDrawable(0xFF000000.toInt() or edgeRgb)
         CustomAdaptiveIconDrawable(background, foreground).apply {

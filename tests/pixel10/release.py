@@ -31,7 +31,7 @@ def dump(kind, *args):
 
 
 info = dump("badging")
-assert "name='app.lawnchair.pixel10' versionCode='900' versionName='0.9.0'" in info
+assert "name='app.lawnchair.pixel10' versionCode='901' versionName='0.9.1'" in info
 assert "minSdkVersion:'37'" in info and "targetSdkVersion:'37'" in info
 assert "application-debuggable" not in info
 assert "launchable-activity: name='app.lawnchair.LawnchairLauncher'" in info
@@ -41,7 +41,7 @@ assert "android.intent.action.MAIN" in manifest
 for permission in ("INTERNET", "READ_CONTACTS", "READ_MEDIA_AUDIO", "PACKAGE_USAGE_STATS",
                    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
     assert "android.permission." + permission + "'" not in info, permission
-print("PASS PixelChair 0.9.0 (900), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
+print("PASS PixelChair 0.9.1 (901), non-debuggable HOME, API 37, permission exclusions, 16 KiB alignment")
 
 from edition import check_apk
 check_apk(apk, tools, "PixelChair")
@@ -56,11 +56,11 @@ with ZipFile(apk) as z:
     assert abi == {"arm64-v8a"}, abi
     dex = b"".join(z.read(p) for p in z.namelist() if re.fullmatch(r"classes\d*\.dex", p))
     assert b"|px3:" in dex and b"|px2:" not in dex
-    for marker in (b"|relief2:", b"pref_iconRelief", b"google_dock_widget", b"com.autonavi.minimap",
+    for marker in (b"|relief3:", b"pref_iconRelief", b"google_dock_widget", b"com.autonavi.minimap",
                    b"com.brave.browser", b"com.dianping.v1", b"com.jingdong.app.mall",
                    b"com.nintendo.znca", b"com.microsoft.xboxone.smartglass", b"com.google.android.apps.messaging"):
         assert marker in dex, marker
-    for obsolete in (b"pref_hotseatQsbCornerRadius", b"pref_searchHotseatTranparency", b"pref_searchStrokeWidth"):
+    for obsolete in (b"|relief2:", b"pref_hotseatQsbCornerRadius", b"pref_searchHotseatTranparency", b"pref_searchStrokeWidth"):
         assert obsolete not in dex, obsolete
     for pkg, key in V3_APPS.items():
         assert pkg.encode() in dex, pkg
@@ -69,6 +69,21 @@ with ZipFile(apk) as z:
     assert not any("assets/flowerpot/" in p or p.endswith("google_fonts.json") for p in z.namelist())
     assert "assets/licenses.json" in z.namelist()
     libs = json.loads(z.read("assets/licenses.json"))
+    versions = {(x["groupId"], x["artifactId"]): x["version"] for x in libs}
+    required = {
+        ("androidx.fragment", "fragment"): "1.9.2",
+        ("androidx.fragment", "fragment-ktx"): "1.9.2",
+        ("androidx.appcompat", "appcompat"): "1.8.0",
+        ("androidx.appcompat", "appcompat-resources"): "1.8.0",
+        ("androidx.coordinatorlayout", "coordinatorlayout"): "1.4.0",
+        ("androidx.tracing", "tracing-android"): "2.0.5",
+        ("com.squareup.okio", "okio-jvm"): "3.19.0",
+        ("com.google.guava", "guava"): "33.8.0-android",
+    }
+    for key, version in required.items():
+        assert versions.get(key) == version, (key, versions.get(key), version)
+    assert ("com.google.accompanist", "accompanist-adaptive") not in versions
+    print("PASS resolved Android runtime dependencies", *sorted(k[1] + "=" + v for k, v in required.items()))
     forbidden = ("com.squareup.retrofit2", "com.squareup.okhttp3", "com.squareup.leakcanary",
                  "io.coil-kt", "io.github.mrsluffy")
     assert not any(lib["groupId"].startswith(forbidden) or

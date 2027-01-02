@@ -31,8 +31,6 @@ import static com.android.launcher3.views.RecyclerViewFastScroller.FastScrollerL
 import static com.android.window.flags2.Flags.predictiveBackThreeButtonNav;
 
 import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -129,7 +127,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
 
     private static final String TAG = "ActivityAllAppsContainerView";
-    public static final float PULL_MULTIPLIER = .02f;
+    private static final float PULL_MULTIPLIER = .25f;
     public static final float FLING_VELOCITY_MULTIPLIER = 1200f;
     protected static final String BUNDLE_KEY_CURRENT_PAGE = "launcher.allapps.current_page";
     private static final long DEFAULT_SEARCH_TRANSITION_DURATION_MS = 300;
@@ -369,15 +367,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mDrawerSlide.setDrawerProgress(progress);
     }
 
+    void endDrawerSlide() {
+        mDrawerSlide.setActive(false);
+    }
+
     @Override
     public void onVisibilityAggregated(boolean isVisible) {
         super.onVisibilityAggregated(isVisible);
-        if (!isVisible) mDrawerSlide.setActive(false);
+        if (!isVisible) endDrawerSlide();
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        mDrawerSlide.setActive(false);
+        endDrawerSlide();
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
     }
@@ -1526,31 +1528,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return mPrivateProfileManager;
     }
 
-    /**
-     * Adds an update listener to animator that adds springs to the animation.
-     */
-    public void addSpringFromFlingUpdateListener(ValueAnimator animator,
-            float velocity /* release velocity */,
-            float progress /* portion of the distance to travel*/) {
-        animator.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationStart(Animator animator) {
-                float distance = (1 - progress) * getHeight(); // px
-                float settleVelocity = Math.min(0, distance
-                        / (AllAppsTransitionController.INTERP_COEFF * animator.getDuration())
-                        + velocity);
-                absorbSwipeUpVelocity(Math.max(1000, Math.abs(
-                        Math.round(settleVelocity * FLING_VELOCITY_MULTIPLIER))));
-            }
-        });
+    /** Apply the native edge response once per fling, using remaining travel to the top. */
+    public void absorbDrawerFling(float velocity, float remainingFraction, long durationMs) {
+        float distance = remainingFraction * getHeight();
+        float settleVelocity = Math.min(0, distance
+                / (AllAppsTransitionController.INTERP_COEFF * durationMs) + velocity);
+        absorbSwipeUpVelocity(Math.max(1000, Math.abs(
+                Math.round(settleVelocity * FLING_VELOCITY_MULTIPLIER))));
     }
 
-    /** Invoked when the container is pulled. */
-    public void onPull(float deltaDistance, float displacement) {
-        absorbPullDeltaDistance(PULL_MULTIPLIER * deltaDistance, PULL_MULTIPLIER * displacement);
-        // Current motion spec is to actually push and not pull
-        // on this surface. However, until EdgeEffect.onPush (b/190612804) is
-        // implemented at view level, we will simply pull
+    /** Stretch along the vertical axis, centred on the drawer. */
+    public void onPull(float deltaDistance) {
+        absorbPullDeltaDistance(PULL_MULTIPLIER * deltaDistance, .5f);
     }
 
     @Override

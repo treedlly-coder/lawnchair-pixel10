@@ -387,10 +387,19 @@ public class AllAppsTransitionController
         Interpolator verticalProgressInterpolator = config.getInterpolator(ANIM_VERTICAL_PROGRESS,
                 config.isUserControlled() ? LINEAR : DECELERATE_1_7);
         Animator anim = createSpringAnimation(mProgress, targetProgress);
+        // The drag controller also dispatches cancel when settling back to the origin.
+        // It owns progress throughout that reversal, including the first settle frame.
+        final boolean userControlled = config.isUserControlled();
         anim.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationCancel(Animator animation) {
-                setProgress(targetProgress);
+                if (userControlled) {
+                    // Release the frame-rate vote even if a state change stops playback.
+                    // A continued drag or reversal will renew it on its next progress update.
+                    mAppsView.endDrawerSlide();
+                } else {
+                    setProgress(targetProgress);
+                }
             }
         });
         anim.setInterpolator(verticalProgressInterpolator);

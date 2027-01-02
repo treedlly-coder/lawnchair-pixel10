@@ -27,14 +27,20 @@ fun main() {
         val layer = result.foreground as InsetDrawable
         check(layer.inner is BitmapDrawable && layer.inner.mutated && layer.inner !== previousArt)
         previousArt = layer.inner
-        check(abs((1f - 2f * layer.inset) * 1.5f - 1f) < 1e-6f)
+        check(abs((1f - layer.left - layer.right) * 1.5f - 1f) < 1e-6f)
         check((result.background as ColorDrawable).color == 0xFF41BF71.toInt())
     }
 
     val rail = pixelIconRules.getValue("com.MobileTicket")
-    val oldId = "source|lc:ip=,ov=" + rail.cacheSuffix.removeSuffix(":p100")
-    check(!oldId.endsWith(rail.cacheSuffix))
-    check((oldId + ":p100").endsWith(rail.cacheSuffix))
+    for (item in pixelIconRules.values.distinct()) {
+        val layer = (item.render(Resources { BitmapDrawable() }, legacy) as CustomAdaptiveIconDrawable)
+            .foreground as InsetDrawable
+        check(abs((1f - layer.left - layer.right) * 150f - item.scalePercent) < .0001f)
+        check(abs(layer.left + layer.right - layer.top - layer.bottom) < .0001f)
+        check(abs((layer.top - layer.bottom) * 75f - item.offsetYPercent) < .0001f)
+        // No exposed plate beyond the edge of a translated, gradient-backed bitmap.
+        check(item.scalePercent >= 100 + 2 * abs(item.offsetYPercent))
+    }
     val missing = Resources { throw Resources.NotFoundException() }
     val before = rail.loadFailures.get()
     check(rail.render(missing, adaptive) === adaptive)
